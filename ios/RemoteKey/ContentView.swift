@@ -3,6 +3,7 @@ import UIKit
 
 struct ContentView: View {
     @EnvironmentObject var transport: TransportManager
+    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     @State private var tab: Tab = .trackpad
     @State private var pairingCode = ""
     @State private var pasteNotice = ""
@@ -24,8 +25,9 @@ struct ContentView: View {
                             .font(.system(size: 22, weight: .semibold))
                             .foregroundColor(.white)
                             .frame(width: 44, height: 44)
-                            .background(Color.blue)
+                            .background(LiquidGlass.accent)
                             .cornerRadius(12)
+                            .shadow(color: .blue.opacity(0.35), radius: 8, x: 0, y: 3)
                         VStack(alignment: .leading, spacing: 2) {
                             Text("RemoteKey")
                                 .font(.system(size: 22, weight: .bold))
@@ -102,8 +104,7 @@ struct ContentView: View {
                         if transport.isConnecting { ProgressView() }
                     }
                     .padding()
-                    .background(Color(.systemGray6))
-                    .cornerRadius(16)
+                    .glassCard(radius: 20)
                     .padding(.horizontal)
 
                     if transport.needsPairing {
@@ -206,7 +207,7 @@ struct ContentView: View {
 
                     if tab == .trackpad {
                         TrackpadView(sensitivity: transport.sensitivity) { msg in transport.send(msg) }
-                            .frame(maxWidth: .infinity, maxHeight: 320)
+                            .frame(maxWidth: .infinity, maxHeight: Adaptive.trackpadHeight())
                             .padding(.horizontal)
                         // Explicit click buttons (the trackpad gestures
                         // still work too: tap = left, 2-finger tap = right).
@@ -251,6 +252,9 @@ struct ContentView: View {
                     }
                 }
                 .padding(.vertical, 8)
+                // iPad / layar lebar: konten dibatasi lebarnya dan
+                // ditengahkan — tidak melebar penuh seperti di iPhone.
+                .frame(maxWidth: Adaptive.contentMaxWidth(horizontal: horizontalSizeClass))
             }
             .navigationBarHidden(true)
             .sheet(isPresented: $showAbout) { AboutView() }
@@ -296,8 +300,7 @@ private struct MediaKeyButton: View {
             }
             .frame(maxWidth: .infinity)
             .padding(.vertical, 8)
-            .background(Color(.systemGray6))
-            .cornerRadius(10)
+            .glassCard(radius: 12)
         }
         .buttonStyle(.plain)
     }
