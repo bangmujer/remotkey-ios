@@ -1,0 +1,125 @@
+# RemoteKey — Protokol (v1)
+
+Satu protokol untuk dua transport. Yang berubah cuma jalur jaringannya,
+isi pesannya sama persis.
+
+- Transport: TCP, satu koneksi per sesi, pesan = 1 baris JSON + `\n`
+- Port default: **8899**
+- Server listen: `0.0.0.0:8899` (jadi bisa dijangkau lewat WiFi MAUPUN
+  interface USB tethering)
+- Encoding: UTF-8
+
+## Transport
+
+| Mode | Jalur | IP tujuan |
+|---|---|---|
+| WiFi | iPhone dan laptop satu WiFi / LAN | IP LAN laptop, atau host Bonjour `_remotekey._tcp` |
+| USB | Personal Hotspot via kabel | Gateway tethering, macOS: `172.20.10.1` |
+| Otomatis | Coba berurutan, yang pertama nyambung menang | 1) IP terakhir yang berhasil, 2) `172.20.10.1` (USB), 3) host Bonjour, 4) IP WiFi manual |
+
+Catatan penting: USB di sini BUKAN USB HID. iPhone tidak bisa jadi
+keyboard USB. Kabel dipakai sebagai jaringan (tethering), server tetap
+yang menyuntik input lewat API sistem.
+
+## Plug-and-play (v1.1)
+
+Tujuan: buka app = langsung jalan, tanpa ketik IP dan tanpa ketik
+kode — kecuali sekali di awal untuk WiFi.
+
+- **Buka app = auto-connect.** App langsung mencoba semua jalur
+  SECARA PARALEL (IP terakhir, gateway USB `172.20.10.1`, IP WiFi
+  manual, host Bonjour). Yang pertama menjawab menang, sisanya
+  dibatalkan. Kalau server belum jalan / kabel belum dicolok, app
+  tetap mencari tiap 3 detik sampai ketemu — jadi colok kabel
+  belakangan pun tetap nyambung sendiri.
+- **WiFi tanpa ketik IP.** Server mengiklankan dirinya lewat Bonjour
+  (`dns-sd -R RemoteKey _remotekey._tcp local 8899`), app menemukan
+  laptop otomatis di LAN yang sama.
+- **USB = auto-pair.** Klien yang datang dari subnet tethering
+  `172.20.10.x` terbukti pegang kabelnya secara fisik — sama
+  seperti colok keyboard USB beneran — jadi koneksi USB pertama
+  langsung dapat token tanpa kode pairing. Ini TIDAK berlaku untuk
+  WiFi: klien WiFi tanpa token tetap harus kirim kode 6 digit.
+- **Setelah pairing pertama, semua koneksi berikutnya zero-touch**
+  lewat token yang tersimpan (iPhone: UserDefaults, laptop:
+  `~/.remote-key-token`).
+
+Yang TIDAK bisa dibuat plug-and-play murni (jujur): iPhone tidak
+bisa jadi keyboard USB/Bluetooth HID, jadi tetap butuh server ini
+di laptop, dan server itu tetap hanya jalan setelah login. Kalau
+mau benar-benar colok-dan-langsung-jalan bahkan di layar login /
+BIOS / OpenCore picker, butuh dongle hardware (misal ESP32-S3 /
+Raspberry Pi Pico yang tampil sebagai USB HID ke laptop, dan
+iPhone ngomong ke dongle itu) — itu proyek hardware terpisah,
+bukan app ini.
+
+## Handshake & pairing
+
+1. Client connect TCP.
+2. Client kirim pertama:
+   `{"type":"hello","token":"<token-atau-kosong>"}` — satu baris JSON.
+3. Server:
+   - Kalau token cocok dengan token yang tersimpan
+     (`~/.remote-key-token` di laptop), balas
+     `{"type":"welcome"}` dan sesi jalan.
+   - Kalau token kosong/salah dan ini pairing pertama, server balas
+     `{"type":"need_code"}`. Client kirim
+     `{"type":"pair","code":"123456"}` dengan kode 6 digit yang tampil
+     di server. Kalau cocok, server balas `{"type":"welcome","token":"<token-baru>"}`.
+     Client simpan token itu (UserDefaults) untuk koneksi berikutnya.
+   - Kalau kode salah, server tutup koneksi.
+
+Kenapa begini: tanpa pairing, siapa saja satu WiFi bisa mengetik di
+laptop. Jangan pernah menjalankan server tanpa pairing di jaringan
+publik.
+
+## Pesan (client -> server)
+
+Semua pesan adalah keydown/keyup dan event mouse, BUKAN teks.
+Itulah yang membuat shortcut, tombol F, dan kolom password bisa jalan.
+
+```json
+{"type":"key","code":8,"down":true,"mods":["cmd"]}
+{"type":"key","code":8,"down":false,"mods":[]}
+{"type":"mouse_move","dx":5,"dy":-3}
+{"type":"click","button":"left","action":"down"}
+{"type":"click","button":"left","action":"up"}
+{"type":"click","button":"left","action":"double"}
+{"type":"click","button":"right","action":"tap"}
+{"type":"scroll","dx":0,"dy":-2}
+{"type":"release_all"}
+```
+
+- `code`: keycode macOS (lihat tabel di `server/remote_key_server.py`).
+  Contoh: a=0, c=8, space=49, return=36, esc=53, delete=51,
+  F1=122, F2=120, F3=99, F4=118, F5=96, F6=97, F7=98, F8=100,
+  F9=101, F10=109, F11=103, F12=111, left=123, right=124,
+  down=125, up=126.
+- `mods`: subset dari `["shift","ctrl","alt","cmd"]`.
+  Di sisi iPhone, Alt = Option macOS, Win/Cmd = Command macOS.
+- `button`: `left`, `right`, `middle`.
+- `action`: `down`, `up`, `tap` (down+up), `double` (2x tap).
+- `release_all`: client WAJIB kirim saat disconnect / app ke background,
+  server melepas semua tombol dan klik yang masih tertahan.
+
+## Server -> client
+
+```json
+{"type":"welcome"}
+{"type":"welcome","token":"<token-baru>"}
+{"type":"need_code"}
+{"type":"error","message":"..."}
+```
+
+## Batasan yang jujur
+
+- Server jalan sebagai aplikasi user (LaunchAgent) = hanya aktif
+  SETELAH login. Untuk layar login pertama, app ini tidak bisa
+  dipakai. Solusi login pertama tetap: keyboard USB sekali, atau
+  Accessibility Keyboard yang sudah diaktifkan dari dalam.
+- iPhone harus tetap foreground dan layar menyala selama dipakai.
+  Kalau iPhone terkunci lama, iOS men-suspend socket dan koneksi putus.
+  Di app, nyalakan `isIdleTimerDisabled` selama sesi aktif.
+- Server macOS butuh izin Accessibility + Input Monitoring
+  (System Settings > Privacy & Security). Tanpa itu, macOS memblokir
+  semua injeksi input.
