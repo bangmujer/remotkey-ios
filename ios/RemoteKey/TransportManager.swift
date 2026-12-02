@@ -26,6 +26,10 @@ final class TransportManager: NSObject, ObservableObject {
     @Published var activeTransport = "-"
     @Published var needsPairing = false
 
+    /// v1.2: Touch Bar — what the Mac is playing right now
+    /// (pushed by the server as {"type":"now_playing", ...}).
+    @Published var nowPlaying: NowPlaying?
+
     /// v1.1: trackpad sensitivity 0.5x-2.0x (default 1.0x), persisted.
     @Published var sensitivity: Double = {
         let v = UserDefaults.standard.double(forKey: "remotekey.sensitivity")
@@ -283,6 +287,19 @@ final class TransportManager: NSObject, ObservableObject {
             status = "Masukkan kode pairing 6 digit dari server"
         case "error":
             status = obj["message"] as? String ?? "Error server"
+        case "now_playing":
+            // v1.2: Touch Bar update from the server.
+            let np = NowPlaying(
+                source: obj["source"] as? String ?? "",
+                state: obj["state"] as? String ?? "stopped",
+                title: obj["title"] as? String ?? "",
+                artist: obj["artist"] as? String ?? "",
+                album: obj["album"] as? String ?? "",
+                lyrics: obj["lyrics"] as? String ?? ""
+            )
+            DispatchQueue.main.async { [weak self] in
+                self?.nowPlaying = np.state == "stopped" ? nil : np
+            }
         default:
             break
         }
