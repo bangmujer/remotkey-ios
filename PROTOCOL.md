@@ -120,14 +120,31 @@ Itulah yang membuat shortcut, tombol F, dan kolom password bisa jalan.
 {"type":"now_playing","source":"Music","state":"playing","title":"...","artist":"...","album":"...","lyrics":"..."}
 ```
 
-- `now_playing` (v1.2, Touch Bar): pushed by the server every 4 seconds
-  to each connected client, but only when something changed. The server
-  asks macOS via AppleScript — Music app first, Spotify as fallback.
-  `state` is `playing` / `paused` / `stopped` (no track playing at all
-  is sent as `{"type":"now_playing","state":"stopped"}`). `lyrics`
-  only comes from the Music app: it is the track's stored lyrics
-  (empty string when the track has none). Spotify does not expose
-  lyrics via AppleScript, so its `lyrics` is always empty.
+- `now_playing` (v1.2, Touch Bar; sources extended in v1.3): pushed by
+  the server every 4 seconds to each connected client, but only when
+  something changed. Sources, in priority order (the first source
+  whose state is `playing` wins; if all are only paused, the first
+  paused one is reported):
+  1. **Music app** (AppleScript) — title, artist, album, `lyrics`
+     (the track's stored lyrics; empty when the track has none).
+  2. **Spotify** (AppleScript) — title, artist, album; no lyrics.
+  3. **mpv** (JSON IPC socket `/tmp/mpvsocket`, requires starting mpv
+     with `--input-ipc-server=/tmp/mpvsocket`) — title and the live
+     subtitle line in `subtitle` (current `sub-text`, empty when no
+     subtitle is showing).
+  4. **QuickTime Player** (AppleScript) — front document title only.
+  5. **Safari / Google Chrome** — the front tab's title when it is a
+     YouTube or YouTube Music page (title, and artist for YouTube
+     Music when the tab title carries it). Pause state cannot be
+     detected from a tab title, so browser sources are always
+     reported as `playing` while the tab is frontmost.
+  `state` is `playing` / `paused` / `stopped` (nothing playing at all
+  is sent as `{"type":"now_playing","state":"stopped"}`).
+  Musixmatch is deliberately not a source: its Mac app displays synced
+  lyrics on screen but exposes no lyrics (and no AppleScript
+  dictionary) to other apps, so there is nothing for the server to
+  read from it. To see lyrics in the Touch Bar, play the same song
+  in the Music app.
 
 ## Batasan yang jujur
 
