@@ -1,0 +1,55 @@
+name: RemoteKey
+options:
+  bundleIdPrefix: com.bangmujer
+  deploymentTarget:
+    iOS: "16.0"
+  xcodeVersion: "16.0"
+targets:
+  RemoteKey:
+    type: application
+    platform: iOS
+    deploymentTarget: "16.0"
+    sources:
+      - path: ios/RemoteKey
+    # LESSON from MDM: XcodeGen GENERATES AND OVERWRITES the file
+    # at info.path on every `xcodegen generate` run — custom keys
+    # MUST live in info.properties below, never in a hand-written
+    # Info.plist committed to the repo.
+    info:
+      path: Info.plist
+      properties:
+        LSRequiresIPhoneOS: true
+        UILaunchScreen: {}
+        CFBundleDisplayName: "RemoteKey"
+        CFBundleShortVersionString: "$(MARKETING_VERSION)"
+        # Local-network access (WiFi LAN + USB tethering gateway):
+        # without this description iOS blocks Bonjour/local discovery
+        # with no prompt at all.
+        NSLocalNetworkUsageDescription: "RemoteKey memerlukan akses jaringan lokal untuk menemukan dan terhubung ke server di laptop Anda, lewat WiFi maupun kabel USB (Personal Hotspot)."
+        NSBonjourServices:
+          - _remotekey._tcp
+        NSAppTransportSecurity:
+          NSAllowsLocalNetworking: true
+        UISupportedInterfaceOrientations:
+          - UIInterfaceOrientationPortrait
+          - UIInterfaceOrientationLandscapeLeft
+          - UIInterfaceOrientationLandscapeRight
+        UISupportedInterfaceOrientations~ipad:
+          - UIInterfaceOrientationPortrait
+          - UIInterfaceOrientationPortraitUpsideDown
+          - UIInterfaceOrientationLandscapeLeft
+          - UIInterfaceOrientationLandscapeRight
+    settings:
+      base:
+        PRODUCT_NAME: "RemoteKey"
+        PRODUCT_BUNDLE_IDENTIFIER: com.bangmujer.remotekey
+        MARKETING_VERSION: "1.0.0"
+        CURRENT_PROJECT_VERSION: "1"
+        SWIFT_VERSION: "5.10"
+        TARGETED_DEVICE_FAMILY: "1,2"
+        IPHONEOS_DEPLOYMENT_TARGET: "16.0"
+        INFOPLIST_KEY_CFBundleDisplayName: "RemoteKey"
+        CODE_SIGN_IDENTITY: ""
+        CODE_SIGNING_REQUIRED: NO
+        CODE_SIGNING_ALLOWED: NO
+        ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS: NO
