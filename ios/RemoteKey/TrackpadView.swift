@@ -27,9 +27,20 @@ struct TrackpadView: View {
                 onCursor: { point in cursor = point },
                 onCursorEnd: { cursor = nil }
             )
+            // Hint saat belum disentuh — area tidak terlihat kosong.
+            if cursor == nil {
+                VStack(spacing: 6) {
+                    Image(systemName: "cursorarrow")
+                        .font(.system(size: 28, weight: .light))
+                        .foregroundColor(.secondary.opacity(0.5))
+                    Text("Geser di sini untuk menggerakkan kursor")
+                        .font(.caption)
+                        .foregroundColor(.secondary.opacity(0.7))
+                }
+            }
             if let cursor {
                 Circle()
-                    .fill(Color.blue)
+                    .fill(LiquidGlass.accent)
                     .frame(width: 14, height: 14)
                     .position(cursor)
                 Circle()
@@ -38,6 +49,15 @@ struct TrackpadView: View {
                     .position(cursor)
             }
         }
+        // Kaca Liquid Glass: material tembus di belakang area sentuh
+        // (UIView-nya transparan), garis putih tipis, sudut besar.
+        .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 24, style: .continuous))
+        .overlay(
+            RoundedRectangle(cornerRadius: 24, style: .continuous)
+                .stroke(.white.opacity(0.35), lineWidth: 1)
+        )
+        .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
+        .shadow(color: .black.opacity(0.08), radius: 12, x: 0, y: 4)
     }
 }
 
@@ -53,8 +73,10 @@ private struct TrackpadPad: UIViewRepresentable {
         view.sensitivity = sensitivity
         view.onCursor = onCursor
         view.onCursorEnd = onCursorEnd
-        view.backgroundColor = UIColor.systemGray6
-        view.layer.cornerRadius = 16
+        // Transparan supaya material kaca SwiftUI di belakangnya
+        // yang terlihat; sudut mengikuti kartu kaca (24).
+        view.backgroundColor = .clear
+        view.layer.cornerRadius = 24
 
         let pan = UIPanGestureRecognizer(target: context.coordinator, action: #selector(Coordinator.pan(_:)))
         pan.maximumNumberOfTouches = 2
