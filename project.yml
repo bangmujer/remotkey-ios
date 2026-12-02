@@ -10,7 +10,15 @@ targets:
     platform: iOS
     deploymentTarget: "16.0"
     sources:
+      # AppIcon TIDAK ikut di sini: XcodeGen tidak meng-compile
+      # .xcassets yang didaftar di `sources` (terbukti di IPA v1.3.3 —
+      # tidak ada Assets.car sama sekali, logo tidak muncul).
+      # Katalog aset masuk lewat `resources` di bawah + nama ikon
+      # dinyatakan eksplisit di CFBundleIconName (pola MDM yang terbukti).
       - path: ios/RemoteKey
+        excludes:
+          - Assets.xcassets
+    resources:
       - path: ios/RemoteKey/Assets.xcassets
     # LESSON from MDM: XcodeGen GENERATES AND OVERWRITES the file
     # at info.path on every `xcodegen generate` run — custom keys
@@ -21,6 +29,7 @@ targets:
       properties:
         LSRequiresIPhoneOS: true
         UILaunchScreen: {}
+        CFBundleIconName: AppIcon
         CFBundleDisplayName: "RemoteKey"
         CFBundleShortVersionString: "$(MARKETING_VERSION)"
         # Local-network access (WiFi LAN + USB tethering gateway):
@@ -44,8 +53,8 @@ targets:
       base:
         PRODUCT_NAME: "RemoteKey"
         PRODUCT_BUNDLE_IDENTIFIER: com.bangmujer.remotekey
-        MARKETING_VERSION: "1.3.4"
-        CURRENT_PROJECT_VERSION: "8"
+        MARKETING_VERSION: "1.3.5"
+        CURRENT_PROJECT_VERSION: "9"
         SWIFT_VERSION: "5.10"
         TARGETED_DEVICE_FAMILY: "1,2"
         IPHONEOS_DEPLOYMENT_TARGET: "16.0"
