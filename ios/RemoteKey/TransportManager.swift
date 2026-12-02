@@ -49,6 +49,7 @@ final class TransportManager: NSObject, ObservableObject {
 
     override init() {
         manualHost = UserDefaults.standard.string(forKey: "remotekey.manualHost") ?? ""
+        super.init()
         startBonjour()
     }
 
