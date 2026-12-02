@@ -127,5 +127,6 @@ iphone-remote-keyboard/
     TransportManager.swift      # Auto/WiFi/USB + pairing + TCP
     TrackpadView.swift          # gesture trackpad
     KeyboardView.swift          # keyboard full + modifier sticky
+    ShortcutMenuView.swift      # tab Shortcut: salin/tempel/potong, format, sistem, navigasi
     ContentView.swift           # UI utama + picker transport
 ```
