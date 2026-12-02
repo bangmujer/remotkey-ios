@@ -52,8 +52,16 @@ struct TouchBarView: View {
             }
             .padding(.horizontal, 12)
             .padding(.vertical, 10)
-            .background(Color.black)
-            .cornerRadius(14)
+            // Kaca gelap ala Touch Bar macOS 26: material di atas
+            // hitam pekat, garis putih tipis.
+            .background(.ultraThinMaterial)
+            .background(Color.black.opacity(0.55))
+            .cornerRadius(18)
+            .overlay(
+                RoundedRectangle(cornerRadius: 18, style: .continuous)
+                    .stroke(.white.opacity(0.25), lineWidth: 1)
+            )
+            .shadow(color: .black.opacity(0.15), radius: 10, x: 0, y: 4)
             .disabled(!isConnected)
 
             // MARK: Lyrics / subtitle panel
@@ -94,8 +102,7 @@ struct TouchBarView: View {
                     }
                 }
                 .padding()
-                .background(Color(.systemGray6))
-                .cornerRadius(14)
+                .glassCard(radius: 18)
             }
         }
     }
