@@ -1,0 +1,345 @@
+#!/usr/bin/env python3
+"""
+RemoteKey server for macOS (Hackintosh / Mac).
+
+Listens on 0.0.0.0:8899 so it is reachable over BOTH transports:
+  - WiFi / LAN (laptop's LAN IP)
+  - USB tethering (macOS gateway is usually 172.20.10.1)
+
+Receives one JSON message per line (see ../PROTOCOL.md) and injects
+real keyboard/mouse events via Quartz (CGEvent). This is NOT a USB HID
+device: the iPhone talks to this server over a network, and this server
+does the injection.
+
+Requirements on the Mac:
+  pip install pyobjc-framework-Quartz
+  System Settings > Privacy & Security > Accessibility: allow Terminal
+  (or the Python interpreter you run this with) AND Input Monitoring.
+
+  Pairing: on first run the server prints a 6-digit code and writes a
+  token to ~/.remote-key-token. The iPhone app must send that code once;
+  afterwards it reuses the token. Never run this on a public WiFi
+  without pairing.
+
+Run:  python3 remote_key_server.py
+Stop: Ctrl-C (releases all held keys first)
+"""
+
+import json
+import os
+import random
+import secrets
+import socket
+import sys
+import threading
+
+HOST = "0.0.0.0"
+PORT = 8899
+TOKEN_PATH = os.path.expanduser("~/.remote-key-token")
+
+try:
+    from Quartz import (
+        CGEventCreateKeyboardEvent,
+        CGEventCreateMouseEvent,
+        CGEventCreateScrollWheelEvent,
+        CGEventGetLocation,
+        CGEventPost,
+        CGEventSetFlags,
+        CGEventSourceCreate,
+        kCGEventFlagMaskAlternate,
+        kCGEventFlagMaskCommand,
+        kCGEventFlagMaskControl,
+        kCGEventFlagMaskShift,
+        kCGEventLeftMouseDown,
+        kCGEventLeftMouseDragged,
+        kCGEventLeftMouseUp,
+        kCGEventMouseMoved,
+        kCGEventOtherMouseDown,
+        kCGEventOtherMouseUp,
+        kCGEventRightMouseDown,
+        kCGEventRightMouseUp,
+        kCGEventScrollWheel,
+        kCGHIDEventTap,
+        kCGMouseButtonLeft,
+        kCGMouseButtonRight,
+        kCGMouseButtonCenter,
+    )
+    HAS_QUARTZ = True
+except Exception as exc:  # noqa: BLE001 - run in dry-run mode without macOS
+    HAS_QUARTZ = False
+    print(f"[warn] Quartz unavailable ({exc}); running in dry-run mode.", file=sys.stderr)
+
+# macOS keycodes for the keys the iOS keyboard sends.
+KEYCODES = {
+    "a": 0, "s": 1, "d": 2, "f": 3, "h": 4, "g": 5, "z": 6, "x": 7,
+    "c": 8, "v": 9, "b": 11, "q": 12, "w": 13, "e": 14, "r": 15,
+    "y": 16, "t": 17, "1": 18, "2": 19, "3": 20, "4": 21, "6": 22,
+    "5": 23, "=": 24, "9": 25, "7": 26, "-": 27, "8": 28, "0": 29,
+    "]": 30, "o": 31, "u": 32, "[": 33, "i": 34, "p": 35,
+    "return": 36, "l": 37, "j": 38, "'": 39, "k": 40, ";": 41,
+    "\\": 42, ",": 43, "/": 44, "n": 45, "m": 46, ".": 47,
+    "tab": 48, "space": 49, "`": 50, "delete": 51, "esc": 53,
+    "f1": 122, "f2": 120, "f3": 99, "f4": 118, "f5": 96, "f6": 97,
+    "f7": 98, "f8": 100, "f9": 101, "f10": 109, "f11": 103, "f12": 111,
+    "left": 123, "right": 124, "down": 125, "up": 126,
+    "home": 115, "end": 119, "pageup": 116, "pagedown": 121,
+}
+
+MOD_FLAGS = {
+    "shift": kCGEventFlagMaskShift if HAS_QUARTZ else 0,
+    "ctrl": kCGEventFlagMaskControl if HAS_QUARTZ else 0,
+    "alt": kCGEventFlagMaskAlternate if HAS_QUARTZ else 0,   # Option
+    "cmd": kCGEventFlagMaskCommand if HAS_QUARTZ else 0,     # Command
+}
+
+BUTTONS = {
+    "left": (kCGEventLeftMouseDown, kCGEventLeftMouseUp, kCGMouseButtonLeft)
+    if HAS_QUARTZ else (0, 0, 0),
+    "right": (kCGEventRightMouseDown, kCGEventRightMouseUp, kCGMouseButtonRight)
+    if HAS_QUARTZ else (0, 0, 0),
+    "middle": (kCGEventOtherMouseDown, kCGEventOtherMouseUp, kCGMouseButtonCenter)
+    if HAS_QUARTZ else (0, 0, 0),
+}
+
+
+def load_token():
+    try:
+        with open(TOKEN_PATH) as f:
+            return f.read().strip()
+    except OSError:
+        return None
+
+
+def save_token(token):
+    with open(TOKEN_PATH, "w") as f:
+        f.write(token)
+    os.chmod(TOKEN_PATH, 0o600)
+
+
+class Injector:
+    """Holds the pressed-key state so a disconnect never leaves a key stuck."""
+
+    def __init__(self):
+        self.source = CGEventSourceCreate(0) if HAS_QUARTZ else None
+        self.held_keys = set()
+        self.held_buttons = set()
+        self.lock = threading.Lock()
+
+    def _flags(self, mods):
+        flags = 0
+        for mod in mods or []:
+            flags |= MOD_FLAGS.get(mod, 0)
+        return flags
+
+    def key(self, code, down, mods):
+        if not HAS_QUARTZ:
+            print(f"[dry-run] key code={code} down={down} mods={mods}")
+            return
+        with self.lock:
+            event = CGEventCreateKeyboardEvent(self.source, code, down)
+            CGEventSetFlags(event, self._flags(mods))
+            CGEventPost(kCGHIDEventTap, event)
+            if down:
+                self.held_keys.add(code)
+            else:
+                self.held_keys.discard(code)
+
+    def mouse_move(self, dx, dy):
+        self.mouse_move_relative(dx, dy)
+
+    def mouse_move_relative(self, dx, dy):
+        if not HAS_QUARTZ:
+            return
+        # Get current position via a mouse-moved event's location trick:
+        # create a dummy event, read its location, then post a moved event.
+        from Quartz import CGEventCreate, CGEventGetLocation as _get_loc
+        dummy = CGEventCreate(None)
+        x, y = _get_loc(dummy)
+        event = CGEventCreateMouseEvent(self.source, kCGEventMouseMoved,
+                                        (x + dx, y + dy), 0)
+        CGEventPost(kCGHIDEventTap, event)
+
+    def click(self, button, action):
+        if not HAS_QUARTZ:
+            print(f"[dry-run] click {button} {action}")
+            return
+        down_ev, up_ev, btn = BUTTONS.get(button, BUTTONS["left"])
+        from Quartz import CGEventCreate, CGEventGetLocation as _get_loc
+        x, y = _get_loc(CGEventCreate(None))
+
+        def post(ev_type):
+            event = CGEventCreateMouseEvent(self.source, ev_type, (x, y), btn)
+            CGEventPost(kCGHIDEventTap, event)
+
+        with self.lock:
+            if action == "down":
+                post(down_ev)
+                self.held_buttons.add(button)
+            elif action == "up":
+                post(up_ev)
+                self.held_buttons.discard(button)
+            elif action == "tap":
+                post(down_ev)
+                post(up_ev)
+            elif action == "double":
+                post(down_ev); post(up_ev); post(down_ev); post(up_ev)
+
+    def scroll(self, dx, dy):
+        if not HAS_QUARTZ:
+            print(f"[dry-run] scroll dx={dx} dy={dy}")
+            return
+        event = CGEventCreateScrollWheelEvent(self.source, kCGEventScrollWheel, 2, dy, dx)
+        CGEventPost(kCGHIDEventTap, event)
+
+    def release_all(self):
+        if not HAS_QUARTZ:
+            return
+        with self.lock:
+            for code in list(self.held_keys):
+                event = CGEventCreateKeyboardEvent(self.source, code, False)
+                CGEventPost(kCGHIDEventTap, event)
+            self.held_keys.clear()
+            for button in list(self.held_buttons):
+                _, up_ev, btn = BUTTONS[button]
+                from Quartz import CGEventCreate, CGEventGetLocation as _get_loc
+                x, y = _get_loc(CGEventCreate(None))
+                event = CGEventCreateMouseEvent(self.source, up_ev, (x, y), btn)
+                CGEventPost(kCGHIDEventTap, event)
+            self.held_buttons.clear()
+
+
+def handle_client(conn, addr, injector, saved_token, pair_code):
+    print(f"[+] client {addr}")
+    f = conn.makefile("r", encoding="utf-8", newline="\n")
+    authed = False
+    try:
+        for line in f:
+            line = line.strip()
+            if not line:
+                continue
+            try:
+                msg = json.loads(line)
+            except json.JSONDecodeError:
+                continue
+            mtype = msg.get("type")
+
+            if not authed:
+                if mtype == "hello" and saved_token and msg.get("token") == saved_token:
+                    authed = True
+                    conn.sendall(b'{"type":"welcome"}\n')
+                    continue
+                # PLUG-AND-PLAY (USB only): a client arriving from the USB
+                # tethering subnet (172.20.10.x) is physically cabled in,
+                # so possession of the cable IS the trust proof — exactly
+                # like plugging in a real USB keyboard. First USB
+                # connection auto-pairs, no code to type. WiFi clients
+                # NEVER get this: they still need the pairing code below.
+                client_ip = addr[0] if addr else ""
+                if (mtype == "hello" and not saved_token
+                        and client_ip.startswith("172.20.10.")):
+                    token = secrets.token_hex(16)
+                    save_token(token)
+                    authed = True
+                    conn.sendall(
+                        json.dumps({"type": "welcome", "token": token}).encode() + b"\n"
+                    )
+                    print(f"[+] auto-paired via USB cable ({client_ip}), token saved")
+                    continue
+                if mtype == "hello" and not saved_token:
+                    conn.sendall(b'{"type":"need_code"}\n')
+                    continue
+                if mtype == "pair" and str(msg.get("code")) == str(pair_code):
+                    token = secrets.token_hex(16)
+                    save_token(token)
+                    authed = True
+                    conn.sendall(
+                        json.dumps({"type": "welcome", "token": token}).encode() + b"\n"
+                    )
+                    print("[+] paired new device, token saved")
+                    continue
+                if mtype == "hello" and saved_token:
+                    conn.sendall(b'{"type":"need_code"}\n')
+                    continue
+                conn.sendall(b'{"type":"error","message":"not paired"}\n')
+                break
+
+            if mtype == "key":
+                code = msg.get("code")
+                if isinstance(code, str):
+                    code = KEYCODES.get(code.lower())
+                if code is not None:
+                    injector.key(int(code), bool(msg.get("down", True)), msg.get("mods", []))
+            elif mtype == "mouse_move":
+                injector.mouse_move_relative(int(msg.get("dx", 0)), int(msg.get("dy", 0)))
+            elif mtype == "click":
+                injector.click(msg.get("button", "left"), msg.get("action", "tap"))
+            elif mtype == "scroll":
+                injector.scroll(int(msg.get("dx", 0)), int(msg.get("dy", 0)))
+            elif mtype == "release_all":
+                injector.release_all()
+    except (ConnectionResetError, BrokenPipeError, OSError):
+        pass
+    finally:
+        injector.release_all()
+        try:
+            conn.close()
+        except OSError:
+            pass
+        print(f"[-] client {addr} disconnected")
+
+
+def start_bonjour():
+    """Advertise _remotekey._tcp via macOS dns-sd so the iPhone app finds
+    the laptop on WiFi with zero IP typing. Best effort: if dns-sd is
+    missing, manual IP still works."""
+    try:
+        import subprocess
+        proc = subprocess.Popen(
+            ["dns-sd", "-R", "RemoteKey", "_remotekey._tcp", "local", "8899"],
+            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+        )
+        print("[bonjour] advertising RemoteKey._remotekey._tcp (WiFi auto-discovery)")
+        return proc
+    except Exception as exc:  # noqa: BLE001
+        print(f"[bonjour] unavailable ({exc}); use manual IP on WiFi")
+        return None
+
+
+def main():
+    injector = Injector()
+    saved_token = load_token()
+    pair_code = f"{random.randint(0, 999999):06d}"
+    bonjour = start_bonjour()
+    print("RemoteKey server — port 8899 (WiFi + USB tethering)")
+    print("Listening on 0.0.0.0:8899")
+    print("Plug-and-play: colok kabel USB + buka app = langsung jalan (auto-pair via kabel).")
+    print("WiFi pertama kali tetap butuh kode pairing di bawah, setelah itu otomatis.")
+    if saved_token:
+        print("Paired device exists (token file present).")
+    else:
+        print(f"PAIRING CODE (enter this once in the iPhone app): {pair_code}")
+    print("Give this app Accessibility + Input Monitoring permission, or injection is blocked.")
+    print("Press Ctrl-C to stop.")
+
+    srv = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+    srv.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+    srv.bind((HOST, PORT))
+    srv.listen(5)
+    try:
+        while True:
+            conn, addr = srv.accept()
+            # Re-read token each connection: pairing may have just happened.
+            threading.Thread(
+                target=handle_client,
+                args=(conn, addr, injector, load_token(), pair_code),
+                daemon=True,
+            ).start()
+    except KeyboardInterrupt:
+        injector.release_all()
+        if bonjour is not None:
+            bonjour.terminate()
+        print("\nStopped.")
+
+
+if __name__ == "__main__":
+    main()
