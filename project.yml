@@ -11,6 +11,7 @@ targets:
     deploymentTarget: "16.0"
     sources:
       - path: ios/RemoteKey
+      - path: ios/RemoteKey/Assets.xcassets
     # LESSON from MDM: XcodeGen GENERATES AND OVERWRITES the file
     # at info.path on every `xcodegen generate` run — custom keys
     # MUST live in info.properties below, never in a hand-written
@@ -43,8 +44,8 @@ targets:
       base:
         PRODUCT_NAME: "RemoteKey"
         PRODUCT_BUNDLE_IDENTIFIER: com.bangmujer.remotekey
-        MARKETING_VERSION: "1.0.0"
-        CURRENT_PROJECT_VERSION: "1"
+        MARKETING_VERSION: "1.1.0"
+        CURRENT_PROJECT_VERSION: "2"
         SWIFT_VERSION: "5.10"
         TARGETED_DEVICE_FAMILY: "1,2"
         IPHONEOS_DEPLOYMENT_TARGET: "16.0"
