@@ -80,8 +80,12 @@ enum MacKey {
         [("shift", -1), ("z", 6), ("x", 7), ("c", 8), ("v", 9), ("b", 11),
          ("n", 45), ("m", 46), (",", 43), (".", 47), ("/", 44),
          ("up", 126)],
-        [("ctrl", -2), ("alt", -3), ("cmd", -4), ("space", 49),
-         ("left", 123), ("down", 125), ("right", 124)],
+        // Baris bawah ala keyboard MacBook: fn di kiri, Cmd + Option
+        // di KEDUA sisi Space, panah dalam formasi T terbalik (up di
+        // atas down). "cmd2"/"alt2" hanya supaya label unik di ForEach —
+        // modifiernya tetap "cmd"/"alt" yang sama.
+        [("fn", -5), ("ctrl", -2), ("alt", -3), ("cmd", -4), ("space", 49),
+         ("cmd2", -4), ("alt2", -3), ("left", 123), ("down", 125), ("right", 124)],
     ]
 
     /// Modifier keys are handled by the sticky-modifier state in
@@ -93,6 +97,7 @@ enum MacKey {
         case -2: return "ctrl"
         case -3: return "alt"   // Option on macOS
         case -4: return "cmd"   // Command on macOS
+        case -5: return "fn"    // Fn (globe) on macOS
         default: return ""
         }
     }
