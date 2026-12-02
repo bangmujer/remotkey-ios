@@ -24,6 +24,15 @@ struct ShortcutMenuView: View {
                 ShortcutItem(label: "Tab Baru", hint: "⌘T", systemName: "plus.square.on.square", mods: ["cmd"], code: 17),
                 ShortcutItem(label: "Keluar App", hint: "⌘Q", systemName: "power", mods: ["cmd"], code: 12),
                 ShortcutItem(label: "Duplikat", hint: "⌘D", systemName: "plus.square", mods: ["cmd"], code: 2),
+                ShortcutItem(label: "Tempel Polos", hint: "⇧⌥⌘V", systemName: "clipboard", mods: ["cmd", "alt", "shift"], code: 9),
+                ShortcutItem(label: "Cari & Ganti", hint: "⌥⌘F", systemName: "magnifyingglass", mods: ["cmd", "alt"], code: 3),
+                ShortcutItem(label: "Hapus Kata", hint: "⌥⌫", systemName: "delete.left", mods: ["alt"], code: 51),
+                ShortcutItem(label: "Hapus Baris", hint: "⌘⌫", systemName: "delete.left.fill", mods: ["cmd"], code: 51),
+                ShortcutItem(label: "Cetak", hint: "⌘P", systemName: "printer", mods: ["cmd"], code: 35),
+                ShortcutItem(label: "Simpan Sebagai", hint: "⇧⌘S", systemName: "square.and.arrow.down.on.square", mods: ["cmd", "shift"], code: 1),
+                ShortcutItem(label: "Jendela Baru", hint: "⌘N", systemName: "macwindow", mods: ["cmd"], code: 45),
+                ShortcutItem(label: "Perbesar", hint: "⌘=", systemName: "plus.magnifyingglass", mods: ["cmd"], code: 24),
+                ShortcutItem(label: "Perkecil", hint: "⌘-", systemName: "minus.magnifyingglass", mods: ["cmd"], code: 27),
             ])
             section(title: "Format Teks", icon: "textformat", items: [
                 ShortcutItem(label: "Tebal", hint: "⌘B", systemName: "bold", mods: ["cmd"], code: 11),
@@ -41,6 +50,34 @@ struct ShortcutMenuView: View {
                 ShortcutItem(label: "Paksa Keluar", hint: "⌥⌘Esc", systemName: "exclamationmark.triangle", mods: ["cmd", "alt"], code: 53),
                 ShortcutItem(label: "Sembunyikan", hint: "⌘H", systemName: "eye.slash", mods: ["cmd"], code: 4),
                 ShortcutItem(label: "Minimalkan", hint: "⌘M", systemName: "minus.square", mods: ["cmd"], code: 46),
+                ShortcutItem(label: "Sembunyikan Semua", hint: "⌥⌘H", systemName: "eye.slash.fill", mods: ["cmd", "alt"], code: 4),
+                ShortcutItem(label: "Keluar (Logout)", hint: "⇧⌘Q", systemName: "door.left.hand.open", mods: ["cmd", "shift"], code: 12),
+            ])
+            section(title: "App & Jendela", icon: "macwindow.on.rectangle", items: [
+                ShortcutItem(label: "Ganti Jendela", hint: "⌘`", systemName: "rectangle.2.swap", mods: ["cmd"], code: 50),
+                ShortcutItem(label: "Tab Berikut", hint: "⌃⇥", systemName: "arrow.right.square", mods: ["ctrl"], code: 48),
+                ShortcutItem(label: "Tab Sebelumnya", hint: "⌃⇧⇥", systemName: "arrow.left.square", mods: ["ctrl", "shift"], code: 48),
+                ShortcutItem(label: "Buka Ulang Tab", hint: "⇧⌘T", systemName: "arrow.uturn.backward.square", mods: ["cmd", "shift"], code: 17),
+                ShortcutItem(label: "Layar Penuh", hint: "⌃⌘F", systemName: "arrow.up.left.and.arrow.down.right", mods: ["ctrl", "cmd"], code: 3),
+                ShortcutItem(label: "Launchpad", hint: "F4", systemName: "square.grid.3x3.fill", mods: [], code: 118),
+                ShortcutItem(label: "Jendela App", hint: "⌃↓", systemName: "rectangle.stack", mods: ["ctrl"], code: 125),
+                ShortcutItem(label: "Awal Dokumen", hint: "⌘↑", systemName: "arrow.up.to.line.compact", mods: ["cmd"], code: 126),
+                ShortcutItem(label: "Akhir Dokumen", hint: "⌘↓", systemName: "arrow.down.to.line.compact", mods: ["cmd"], code: 125),
+            ])
+            section(title: "Browser & File", icon: "folder", items: [
+                ShortcutItem(label: "Refresh", hint: "⌘R", systemName: "arrow.clockwise", mods: ["cmd"], code: 15),
+                ShortcutItem(label: "Alamat Bar", hint: "⌘L", systemName: "link", mods: ["cmd"], code: 37),
+                ShortcutItem(label: "Riwayat", hint: "⌘Y", systemName: "clock.arrow.circlepath", mods: ["cmd"], code: 16),
+                ShortcutItem(label: "Unduhan", hint: "⌥⌘L", systemName: "arrow.down.circle", mods: ["cmd", "alt"], code: 37),
+                ShortcutItem(label: "Mode Privat", hint: "⇧⌘N", systemName: "eye.slash", mods: ["cmd", "shift"], code: 45),
+                ShortcutItem(label: "Ke Folder…", hint: "⇧⌘G", systemName: "folder.badge.plus", mods: ["cmd", "shift"], code: 5),
+                ShortcutItem(label: "Info File", hint: "⌘I", systemName: "info.circle", mods: ["cmd"], code: 34),
+                ShortcutItem(label: "File Tersembunyi", hint: "⇧⌘.", systemName: "eye", mods: ["cmd", "shift"], code: 47),
+                ShortcutItem(label: "Eject", hint: "⌘E", systemName: "eject", mods: ["cmd"], code: 14),
+                ShortcutItem(label: "Kosongkan Sampah", hint: "⇧⌘⌫", systemName: "trash", mods: ["cmd", "shift"], code: 51),
+                ShortcutItem(label: "Emoji", hint: "⌃⌘Space", systemName: "face.smiling", mods: ["ctrl", "cmd"], code: 49),
+                ShortcutItem(label: "Rekam Layar", hint: "⇧⌘5", systemName: "record.circle", mods: ["cmd", "shift"], code: 23),
+                ShortcutItem(label: "Screenshot Clipboard", hint: "⌃⇧⌘4", systemName: "doc.on.clipboard", mods: ["ctrl", "cmd", "shift"], code: 21),
             ])
             section(title: "Navigasi", icon: "arrow.left.arrow.right", items: [
                 ShortcutItem(label: "Awal", hint: "Home", systemName: "arrow.up.to.line", mods: [], code: 115),
