@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!-- Auto-start after login (LaunchAgent, NOT a login-window daemon).
+     Install: copy to ~/Library/LaunchAgents/, then:
+       launchctl load ~/Library/LaunchAgents/com.remotekey.server.plist
+     IMPORTANT: replace /Users/MUJER with your real macOS username and
+     make sure the script path matches where you saved it. -->
+<plist version="1.0">
+<dict>
+    <key>Label</key>
+    <string>com.remotekey.server</string>
+    <key>ProgramArguments</key>
+    <array>
+        <string>__PYTHON3__</string>
+        <string>/Users/MUJER/remote-keyboard/server/remote_key_server.py</string>
+    </array>
+    <key>RunAtLoad</key>
+    <true/>
+    <key>KeepAlive</key>
+    <true/>
+    <key>StandardOutPath</key>
+    <string>/tmp/remotekey.log</string>
+    <key>StandardErrorPath</key>
+    <string>/tmp/remotekey.err</string>
+</dict>
+</plist>
