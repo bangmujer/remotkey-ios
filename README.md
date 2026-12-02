@@ -94,6 +94,9 @@ iphone-remote-keyboard/
     ShortcutMenuView.swift      # Quick Shortcuts tab
     TouchBarView.swift          # Touch Bar: Now Playing + media + lyrics
     ContentView.swift           # main UI + transport picker
+    AboutView.swift             # About sheet: description, version, GitHub, credit
     Assets.xcassets/
       AppIcon.appiconset/       # app icon
 ```
+
+© 2026 MJR — All rights reserved.
