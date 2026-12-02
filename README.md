@@ -65,6 +65,7 @@ In the app (plug-and-play: it connects automatically on launch; no need to tap C
 - Trackpad with a visible cursor, click buttons, and adjustable sensitivity (0.5x–2.0x)
 - Media keys (volume, mute, play/pause) and paste from the iPhone clipboard
 - Quick Shortcuts tab: copy, paste, cut, undo, redo, select all, find, save, and more, plus system and navigation shortcuts
+- Touch Bar (v1.2): a MacBook Pro-style strip above the keyboard showing the currently playing song (Music app, Spotify fallback), media transport and brightness controls, and a lyrics panel (lyrics from the Music app)
 
 ## 4. Limitations
 
@@ -91,6 +92,7 @@ iphone-remote-keyboard/
     TrackpadView.swift          # trackpad gestures
     KeyboardView.swift          # full keyboard + sticky modifiers
     ShortcutMenuView.swift      # Quick Shortcuts tab
+    TouchBarView.swift          # Touch Bar: Now Playing + media + lyrics
     ContentView.swift           # main UI + transport picker
     Assets.xcassets/
       AppIcon.appiconset/       # app icon
