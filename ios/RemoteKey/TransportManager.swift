@@ -295,7 +295,8 @@ final class TransportManager: NSObject, ObservableObject {
                 title: obj["title"] as? String ?? "",
                 artist: obj["artist"] as? String ?? "",
                 album: obj["album"] as? String ?? "",
-                lyrics: obj["lyrics"] as? String ?? ""
+                lyrics: obj["lyrics"] as? String ?? "",
+                subtitle: obj["subtitle"] as? String ?? ""
             )
             DispatchQueue.main.async { [weak self] in
                 self?.nowPlaying = np.state == "stopped" ? nil : np
