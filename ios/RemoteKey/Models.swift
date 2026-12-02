@@ -46,16 +46,18 @@ enum RemoteMessage {
 
 // MARK: - Now Playing (Touch Bar, v1.2)
 
-/// What the Mac is currently playing, pushed by the server
-/// (AppleScript: Music app, fallback Spotify). `lyrics` only comes
-/// from the Music app — Spotify does not expose lyrics.
+/// What the Mac is currently playing, pushed by the server.
+/// `lyrics` only comes from the Music app (Spotify, YouTube and
+/// browsers do not expose lyrics). `subtitle` is the current film
+/// subtitle line, only from mpv (needs --input-ipc-server).
 struct NowPlaying: Equatable {
-    var source: String      // "Music" / "Spotify" / ""
+    var source: String      // "Music" / "Spotify" / "YouTube" / "YouTube Music" / "mpv" / "QuickTime" / ""
     var state: String       // "playing" / "paused" / "stopped"
     var title: String
     var artist: String
     var album: String
     var lyrics: String
+    var subtitle: String
 }
 
 // MARK: - macOS keycodes (same table as the Python server)
