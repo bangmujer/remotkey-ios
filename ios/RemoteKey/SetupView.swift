@@ -1,0 +1,137 @@
+import SwiftUI
+import UIKit
+
+/// Setup — semua pengaturan koneksi ke server Mac, dipisah dari layar
+/// Remote (v1.5.0) supaya layar kendali tidak kepanjangan: mode
+/// transport (Otomatis / WiFi / USB), IP WiFi manual, cara pakai USB,
+/// kartu status + Sambung/Putus, kode pairing, server yang ditemukan
+/// (Bonjour), dan sensitivitas trackpad.
+struct SetupView: View {
+    @EnvironmentObject var transport: TransportManager
+    @State private var pairingCode = ""
+
+    var body: some View {
+        VStack(spacing: 14) {
+            // MARK: Transport picker — Auto / WiFi / USB in one app
+            Picker("Transport", selection: $transport.mode) {
+                ForEach(TransportMode.allCases) { mode in
+                    Text(mode.rawValue).tag(mode)
+                }
+            }
+            .pickerStyle(.segmented)
+            .padding(.horizontal)
+
+            if transport.mode == .wifi || transport.mode == .auto {
+                HStack {
+                    TextField("IP WiFi laptop (cth. 192.168.1.10)", text: $transport.manualHost)
+                        .textFieldStyle(.roundedBorder)
+                        .autocapitalization(.none)
+                        .disableAutocorrection(true)
+                        .keyboardType(.numbersAndPunctuation)
+                    Button("Simpan") { transport.saveManualHost() }
+                }
+                .padding(.horizontal)
+            }
+            if transport.mode == .usb {
+                DisclosureGroup("Cara pakai mode USB") {
+                    Text("Mode USB = Personal Hotspot via kabel. Nyalakan hotspot di iPhone, colok kabel, server tetap di port 8899.")
+                        .font(.caption)
+                        .foregroundColor(.secondary)
+                }
+                .font(.caption)
+                .padding(.horizontal)
+            }
+
+            // MARK: Status card
+            HStack(spacing: 12) {
+                Circle()
+                    .fill(transport.isConnected ? Color.green : Color(.systemGray3))
+                    .frame(width: 12, height: 12)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(transport.status)
+                        .font(.subheadline)
+                        .fontWeight(.semibold)
+                        .lineLimit(1)
+                    Text(transport.isConnected ? transport.activeTransport : "Pilih mode, lalu Sambung")
+                        .font(.caption)
+                        .foregroundColor(.secondary)
+                        .lineLimit(1)
+                }
+                Spacer()
+                Button(transport.isConnected ? "Putus" : "Sambung") {
+                    UIImpactFeedbackGenerator(style: .medium).impactOccurred()
+                    if transport.isConnected { transport.disconnect(manual: true) }
+                    else { transport.connect() }
+                }
+                .buttonStyle(.borderedProminent)
+                .disabled(transport.isConnecting)
+                if transport.isConnecting { ProgressView() }
+            }
+            .padding()
+            .glassCard(radius: 20)
+            .padding(.horizontal)
+
+            if transport.needsPairing {
+                HStack {
+                    TextField("Kode pairing 6 digit", text: $pairingCode)
+                        .textFieldStyle(.roundedBorder)
+                        .keyboardType(.numberPad)
+                    Button("Pair") {
+                        transport.submitPairingCode(pairingCode)
+                        pairingCode = ""
+                    }
+                    .buttonStyle(.bordered)
+                }
+                .padding(.horizontal)
+            }
+
+            // MARK: Server ditemukan (Bonjour)
+            VStack(alignment: .leading, spacing: 6) {
+                Text("Server ditemukan")
+                    .font(.subheadline)
+                    .fontWeight(.semibold)
+                if transport.bonjourHosts.isEmpty {
+                    Text("Mencari server di WiFi...")
+                        .font(.caption)
+                        .foregroundColor(.secondary)
+                } else {
+                    ForEach(transport.bonjourHosts, id: \.self) { host in
+                        Button {
+                            UIImpactFeedbackGenerator(style: .light).impactOccurred()
+                            transport.connect(to: host)
+                        } label: {
+                            HStack {
+                                Image(systemName: "laptopcomputer")
+                                    .foregroundColor(.blue)
+                                Text(host)
+                                    .lineLimit(1)
+                                Spacer()
+                                Image(systemName: "chevron.right")
+                                    .font(.caption)
+                                    .foregroundColor(.secondary)
+                            }
+                            .padding(.vertical, 4)
+                        }
+                        .buttonStyle(.plain)
+                    }
+                }
+            }
+            .padding(.horizontal)
+
+            // MARK: Settings — trackpad sensitivity (0.5x-2.0x)
+            HStack(spacing: 10) {
+                Image(systemName: "cursorarrow.motionlines")
+                    .foregroundColor(.secondary)
+                Text("Sensitivitas")
+                    .font(.caption)
+                    .foregroundColor(.secondary)
+                Slider(value: $transport.sensitivity, in: 0.5...2.0, step: 0.1)
+                Text(String(format: "%.1fx", transport.sensitivity))
+                    .font(.caption)
+                    .monospacedDigit()
+                    .frame(width: 36, alignment: .trailing)
+            }
+            .padding(.horizontal)
+        }
+    }
+}
