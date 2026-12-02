@@ -96,12 +96,17 @@ Itulah yang membuat shortcut, tombol F, dan kolom password bisa jalan.
   F1=122, F2=120, F3=99, F4=118, F5=96, F6=97, F7=98, F8=100,
   F9=101, F10=109, F11=103, F12=111, left=123, right=124,
   down=125, up=126.
-- `mods`: subset dari `["shift","ctrl","alt","cmd"]`.
+- `mods`: subset dari `["shift","ctrl","alt","cmd","fn"]`.
   Di sisi iPhone, Alt = Option macOS, Win/Cmd = Command macOS.
   Modifier di keyboard iPhone (v1.3.3) bisa DITAHAN — tahan ⌘, tap V
   = Cmd+V beneran, dan berlaku untuk semua tombol selama ditahan —
   atau di-tap sekali (sticky, berlaku 1 tombol) / 2x (kunci). Format
   pesan di kabel tidak berubah: `mods` yang sama dikirim di tiap key.
+  Fn (v1.3.4, baru): tombol Fn di baris bawah + Cmd/Option kanan;
+  Fn+←/→/↑/↓ di-remap di iPhone jadi Home/End/PgUp/PgDn dan
+  Fn+⌫ jadi hapus ke depan (keycode 117) — flag fn tidak ikut
+  dikirim untuk tombol itu. Fn+F-key dikirim dengan flag fn
+  (`kCGEventFlagMaskSecondaryFn`) seperti keyboard Mac asli.
 - `button`: `left`, `right`, `middle`.
 - `action`: `down`, `up`, `tap` (down+up), `double` (2x tap).
 - `text` (v1.1, baru): tempel teks clipboard sebagai ketikan Unicode
