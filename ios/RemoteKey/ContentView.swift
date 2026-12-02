@@ -146,7 +146,12 @@ struct ContentView: View {
 
                         if tab == .trackpad {
                             TrackpadView(sensitivity: transport.sensitivity) { msg in transport.send(msg) }
-                                .frame(maxWidth: .infinity, maxHeight: Adaptive.trackpadHeight(vertical: verticalSizeClass))
+                                // minHeight, BUKAN maxHeight: maxHeight tidak
+                                // mengembangkan view — trackpad selama ini
+                                // hanya setinggi kontennya (~65pt) walau
+                                // maxHeight 320/400. minHeight memaksa
+                                // tinggi yang diminta.
+                                .frame(maxWidth: .infinity, minHeight: Adaptive.trackpadHeight(vertical: verticalSizeClass))
                                 .padding(.horizontal)
                             // Explicit click buttons (the trackpad gestures
                             // still work too: tap = left, 2-finger tap = right).
