@@ -6,7 +6,7 @@ RemoteKey turns an iPhone into a wireless mouse and full keyboard for a Mac over
 - **USB**: Personal Hotspot over cable (the cable is used as a network link, not as a USB HID device — the Mac server injects the input)
 - **Automatic**: tries the last known IP, the USB gateway `172.20.10.1`, the manual WiFi IP, and Bonjour hosts in parallel; the first host to respond wins
 
-The iPhone app includes a trackpad (tap = left click, two-finger tap = right click, double tap = double click, two-finger drag = scroll), a full keyboard (F1–F12, Esc, arrows, Delete, sticky Shift/Ctrl/Option/Command modifiers, shortcut bar), and a Quick Shortcuts tab (edit, text formatting, system, and navigation shortcuts). See `PROTOCOL.md` for the complete wire protocol (TCP port 8899, one JSON message per line, 6-digit pairing code + persistent token).
+The iPhone app includes a trackpad (tap = left click, two-finger tap = right click, double tap = double click, two-finger drag = scroll), a full keyboard (F1–F12, Esc, arrows, Delete, sticky or hold-to-apply Shift/Ctrl/Option/Command modifiers — hold ⌘ and tap V for a real Cmd+V, shortcut bar), and a Quick Shortcuts tab (edit, text formatting, system, and navigation shortcuts). See `PROTOCOL.md` for the complete wire protocol (TCP port 8899, one JSON message per line, 6-digit pairing code + persistent token).
 
 ## 1. Server on the Mac
 
@@ -59,7 +59,7 @@ In the app (plug-and-play: it connects automatically on launch; no need to tap C
 
 ## 3. Features (v1.1)
 
-- iOS-style keyboard: pressed keys pop up enlarged with haptic feedback; modifier lock state is clearly indicated; Shift / Caps Lock switches letter keys between lowercase and uppercase (and symbols to their shifted form), like the iOS system keyboard
+- iOS-style keyboard: pressed keys pop up enlarged with haptic feedback; modifier lock state is clearly indicated; Shift / Caps Lock switches letter keys between lowercase and uppercase (and symbols to their shifted form), like the iOS system keyboard; hold a modifier with one finger and tap keys with another for real shortcuts (Cmd+V, Cmd+C, Cmd+A, …) — tap once for one key only, tap twice to lock
 - Connection status card with active transport and host
 - Automatic server discovery (Bonjour) with a tappable server list
 - Trackpad with a visible cursor, click buttons, and adjustable sensitivity (0.5x–2.0x)
