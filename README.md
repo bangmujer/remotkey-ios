@@ -1,59 +1,25 @@
-# RemoteKey — iPhone jadi mouse + keyboard (WiFi + USB, 1 app)
+# RemoteKey — iPhone as a Mouse & Keyboard for macOS
 
-Plug-and-play: buka app = langsung cari & sambung sendiri.
-Colok kabel USB + buka app = langsung jalan tanpa kode pairing
-(kabel = bukti fisik, lihat `PROTOCOL.md`).
+RemoteKey turns an iPhone into a wireless mouse and full keyboard for a Mac over WiFi or a USB cable. It connects automatically on launch: no IP address to type, no pairing code after the first setup.
 
-Satu app iPhone, dua jalur, pilih otomatis atau manual:
+- **WiFi**: iPhone and Mac on the same network
+- **USB**: Personal Hotspot over cable (the cable is used as a network link, not as a USB HID device — the Mac server injects the input)
+- **Automatic**: tries the last known IP, the USB gateway `172.20.10.1`, the manual WiFi IP, and Bonjour hosts in parallel; the first host to respond wins
 
-- **WiFi**: iPhone + laptop satu jaringan
-- **USB**: Personal Hotspot via kabel (bukan USB HID — kabel dipakai
-  sebagai jaringan, server tetap yang menyuntik input)
-- **Otomatis**: coba IP terakhir → gateway USB `172.20.10.1` →
-  IP WiFi manual → host Bonjour, yang pertama nyambung menang
+The iPhone app includes a trackpad (tap = left click, two-finger tap = right click, double tap = double click, two-finger drag = scroll), a full keyboard (F1–F12, Esc, arrows, Delete, sticky Shift/Ctrl/Option/Command modifiers, shortcut bar), and a Quick Shortcuts tab (edit, text formatting, system, and navigation shortcuts). See `PROTOCOL.md` for the complete wire protocol (TCP port 8899, one JSON message per line, 6-digit pairing code + persistent token).
 
-Isi app: trackpad (tap = klik kiri, tap 2 jari = klik kanan,
-double tap = double klik, geser 2 jari = scroll) + keyboard full
-(F1–F12, Esc, panah, Delete, modifier sticky Shift/Ctrl/Alt/Cmd,
-bar shortcut Copy/Paste/Cut/Undo/Cmd+Tab/Spotlight).
+## 1. Server on the Mac
 
-## Baru di v1.1
+The server is a Python application that injects real keyboard and mouse events via Quartz (CGEvent). It runs as a user process and starts automatically after login via a LaunchAgent.
 
-- **Keyboard ala iOS**: tombol yang ditekan muncul popup besar di
-  atas tombol + haptic ringan; label tidak ada lagi yang terpotong
-  ("shift" jadi simbol ⇧, "Tab App" jadi "Cmd Tab"); modifier aktif
-  jelas (biru + 🔒 kalau terkunci, • kalau sticky sekali pakai).
-- **Kartu status**: titik hijau/merah, status + transport/IP aktif,
-  tombol Sambung/Putus di dalam kartu; header baru dengan logo
-  keyboard + tagline.
-- **Server ditemukan**: server Bonjour yang ketemu di WiFi muncul
-  sebagai daftar yang bisa di-tap untuk langsung sambung; teks
-  bantuan USB jadi DisclosureGroup yang bisa dilipat.
-- **Trackpad berkursor**: titik kursor biru mengikuti jari di area
-  trackpad, plus tombol Klik Kiri / Klik Kanan di bawahnya; ada
-  slider sensitivitas 0,5x–2,0x (tersimpan, berlaku untuk gerak
-  dan scroll).
-- **Tombol media**: Volume − / + / Mute / Play-Pause (keycode
-  73 / 72 / 74 / F8=100).
-- **Tempel**: tempel teks clipboard iPhone ke Mac sebagai ketikan
-  (pesan baru `{"type":"text","text":"..."}` di `PROTOCOL.md`).
-- **AppIcon**: logo B — trackpad gelap dengan kursor panah putih
-  (`ios/RemoteKey/Assets.xcassets/AppIcon.appiconset/AppIcon-1024.png`,
-  1024x1024; ganti file itu saja kalau mau ganti logo).
-
-Protokol lengkap: lihat `PROTOCOL.md` (TCP port 8899, pesan JSON per
-baris, pairing kode 6 digit + token).
-
-## 1. Server di laptop (macOS / Hackintosh)
-
-Cara paling gampang (sekali klik, pasang auto-start + buka panel izin):
+Quick install (configures auto-start and opens the permission panels):
 
 ```bash
 cd server
 bash install.sh
 ```
 
-Atau manual:
+Manual install:
 
 ```bash
 cd server
@@ -61,72 +27,71 @@ pip3 install -r requirements.txt   # pyobjc-framework-Quartz
 python3 -u remote_key_server.py
 ```
 
-Saat pertama jalan, server mencetak kode pairing 6 digit. Masukkan
-kode itu sekali di app iPhone, setelah itu app memakai token yang
-tersimpan otomatis.
+On first launch, the server prints a 6-digit pairing code. Enter it once in the iPhone app; subsequent connections use a stored token automatically.
 
-**Izin wajib** (tanpa ini injeksi diblokir macOS):
-System Settings > Privacy & Security > Accessibility + Input
-Monitoring → izinkan Terminal / Python yang menjalankan server.
+**Required permissions** (without these, macOS blocks all input injection):
+System Settings > Privacy & Security > Accessibility and Input Monitoring — allow the Terminal or Python interpreter running the server.
 
-**Auto-start setelah login** (opsional):
-copy `server/com.remotekey.server.plist` ke
-`~/Library/LaunchAgents/`, ganti `/Users/MUJER` di dalamnya dengan
-username macOS kamu, lalu:
+**Auto-start after login** (optional): copy `server/com.remotekey.server.plist` to `~/Library/LaunchAgents/`, replace the username inside with the macOS username, then run:
+
 ```bash
 launchctl load ~/Library/LaunchAgents/com.remotekey.server.plist
 ```
 
-## 2. App di iPhone
+## 2. iPhone App
 
-Buka folder `ios/` di Xcode (di Hackintosh kamu), buat project iOS
-baru (App, SwiftUI, nama RemoteKey), lalu tambahkan semua file
-`.swift` dari `ios/RemoteKey/` ke target app. Build & run ke iPhone
-(kabel atau WiFi Xcode).
+Build from source with XcodeGen (no manual Xcode project configuration required):
 
-Di app (plug-and-play: buka app langsung auto-connect, tidak perlu
-tap Sambung kecuali habis tap Putus manual):
-1. Pilih transport di atas: **Otomatis / WiFi / USB** — Otomatis
-   adalah default dan mencoba semua jalur paralel
-2. Mode WiFi: isi IP LAN laptop sekali, tap Simpan
-   (atau jalankan di laptop `dns-sd -R RemoteKey _remotekey._tcp local 8899`
-   supaya app menemukan laptop via Bonjour)
-3. Mode USB: nyalakan Personal Hotspot di iPhone, colok kabel,
-   tap Trust kalau muncul, lalu Sambung — app akan connect ke
-   `172.20.10.1:8899`
-4. Mode Otomatis: tidak perlu pilih, app mencoba semua jalur di atas
-   berurutan
-5. Kalau diminta kode pairing, isi kode dari server, tap Pair
-6. Pindah tab Trackpad / Keyboard dan pakai
+```bash
+brew install xcodegen
+xcodegen generate
+```
 
-## 3. Catatan jujur
+Then open `RemoteKey.xcodeproj` in Xcode and build to an iPhone. Unsigned IPA builds are also produced automatically by the GitHub Actions workflow in `.github/workflows/build-ipa.yml` on every push to `main` (see Releases).
 
-- Server jalan setelah login (LaunchAgent). App ini **tidak bisa
-  membuka layar login pertama** — login pertama tetap butuh keyboard
-  USB sekali, atau Accessibility Keyboard yang sudah diaktifkan
-  dari dalam.
-- iPhone harus tetap foreground dan layar menyala selama dipakai.
-- iPhone TIDAK bisa jadi keyboard Bluetooth/USB HID — semua jalur
-  (WiFi dan USB) tetap lewat server ini.
-- Jangan jalankan server di WiFi publik tanpa pairing.
+In the app (plug-and-play: it connects automatically on launch; no need to tap Connect unless disconnected manually):
 
-## Struktur
+1. Select a transport: **Automatic / WiFi / USB** — Automatic is the default and tries all paths in parallel
+2. WiFi mode: enter the Mac's LAN IP once and tap Save (or run `dns-sd -R RemoteKey _remotekey._tcp local 8899` on the Mac so the app discovers it via Bonjour)
+3. USB mode: enable Personal Hotspot on the iPhone, connect the cable, tap Trust if prompted — the app connects to `172.20.10.1:8899`
+4. If prompted for a pairing code, enter the code shown by the server and tap Pair
+5. Switch between the Trackpad, Keyboard, and Shortcut tabs
+
+## 3. Features (v1.1)
+
+- iOS-style keyboard: pressed keys pop up enlarged with haptic feedback; modifier lock state is clearly indicated
+- Connection status card with active transport and host
+- Automatic server discovery (Bonjour) with a tappable server list
+- Trackpad with a visible cursor, click buttons, and adjustable sensitivity (0.5x–2.0x)
+- Media keys (volume, mute, play/pause) and paste from the iPhone clipboard
+- Quick Shortcuts tab: copy, paste, cut, undo, redo, select all, find, save, and more, plus system and navigation shortcuts
+
+## 4. Limitations
+
+- The server runs after login (LaunchAgent). This app **cannot unlock the Mac at the login screen** — the first login still requires a physical USB keyboard, or an Accessibility Keyboard enabled beforehand.
+- The iPhone must stay in the foreground with the screen on while in use; iOS suspends background sockets when the phone locks for an extended period.
+- An iPhone cannot act as a Bluetooth or USB HID keyboard. All paths (WiFi and USB) go through this server.
+- Do not run the server on a public WiFi network without pairing.
+
+## Structure
 
 ```
 iphone-remote-keyboard/
   README.md
   PROTOCOL.md
   server/
-    remote_key_server.py        # server macOS (Quartz CGEvent, Bonjour, USB auto-pair)
-    install.sh                  # installer sekali klik
+    remote_key_server.py        # macOS server (Quartz CGEvent, Bonjour, USB auto-pair)
+    install.sh                  # one-click installer
     requirements.txt
-    com.remotekey.server.plist  # auto-start setelah login
+    com.remotekey.server.plist  # auto-start after login
   ios/RemoteKey/
-    RemoteKeyApp.swift          # entry + layar tetap nyala
-    Models.swift                # mode transport + pesan + keycode
+    RemoteKeyApp.swift          # entry point + keep screen awake
+    Models.swift                # transport modes + messages + keycodes
     TransportManager.swift      # Auto/WiFi/USB + pairing + TCP
-    TrackpadView.swift          # gesture trackpad
-    KeyboardView.swift          # keyboard full + modifier sticky
-    ShortcutMenuView.swift      # tab Shortcut: salin/tempel/potong, format, sistem, navigasi
-    ContentView.swift           # UI utama + picker transport
+    TrackpadView.swift          # trackpad gestures
+    KeyboardView.swift          # full keyboard + sticky modifiers
+    ShortcutMenuView.swift      # Quick Shortcuts tab
+    ContentView.swift           # main UI + transport picker
+    Assets.xcassets/
+      AppIcon.appiconset/       # app icon
 ```
