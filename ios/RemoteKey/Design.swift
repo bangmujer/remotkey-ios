@@ -100,6 +100,11 @@ enum Adaptive {
         horizontal == .regular ? 860 : nil
     }
 
-    /// Tinggi area trackpad: iPad lebih lapang.
-    static func trackpadHeight() -> CGFloat { isPad ? 420 : 320 }
+    /// Tinggi area trackpad: iPad lebih lapang, iPhone portrait
+    /// lebih tinggi supaya enak digeser (v1.5.0: 400, dari 320),
+    /// iPhone landscape tetap pendek supaya muat di layar.
+    static func trackpadHeight(vertical: UserInterfaceSizeClass?) -> CGFloat {
+        if isPad { return 480 }
+        return vertical == .compact ? 280 : 400
+    }
 }
