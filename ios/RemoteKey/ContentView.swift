@@ -27,6 +27,7 @@ struct ContentView: View {
         case trackpad = "Trackpad"
         case keyboard = "Keyboard"
         case shortcut = "Shortcut"
+        case simbol = "Simbol"
     }
 
     var body: some View {
@@ -190,6 +191,12 @@ struct ContentView: View {
                                 // di antara Touch Bar dan baris F1 (v1.5.1).
                                 // Popup kini boleh sedikit menimpa Touch Bar
                                 // saat ditekan — seperti popup keyboard iOS.
+                        } else if tab == .simbol {
+                            SymbolsView(
+                                isConnected: transport.isConnected,
+                                onText: { text in transport.sendText(text) }
+                            )
+                            .padding(.horizontal)
                         } else {
                             ShortcutMenuView(
                                 onMessage: { msg in transport.send(msg) },
