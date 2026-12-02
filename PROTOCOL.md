@@ -87,6 +87,7 @@ Itulah yang membuat shortcut, tombol F, dan kolom password bisa jalan.
 {"type":"click","button":"left","action":"double"}
 {"type":"click","button":"right","action":"tap"}
 {"type":"scroll","dx":0,"dy":-2}
+{"type":"text","text":"halo dari iPhone"}
 {"type":"release_all"}
 ```
 
@@ -99,6 +100,13 @@ Itulah yang membuat shortcut, tombol F, dan kolom password bisa jalan.
   Di sisi iPhone, Alt = Option macOS, Win/Cmd = Command macOS.
 - `button`: `left`, `right`, `middle`.
 - `action`: `down`, `up`, `tap` (down+up), `double` (2x tap).
+- `text` (v1.1, baru): tempel teks clipboard sebagai ketikan Unicode
+  di Mac (`CGEventKeyboardSetUnicodeString`). Contoh:
+  `{"type":"text","text":"halo dari iPhone"}`. Bukan keydown/keyup
+  per huruf — satu pesan untuk seluruh string.
+- Media keycodes (v1.1, baru): volume up = 72, volume down = 73,
+  mute = 74, play/pause = F8 = 100. Dikirim sebagai pesan `key`
+  biasa, misal `{"type":"key","code":72,"down":true,"mods":[]}`.
 - `release_all`: client WAJIB kirim saat disconnect / app ke background,
   server melepas semua tombol dan klik yang masih tertahan.
 
