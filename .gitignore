@@ -1,0 +1,6 @@
+build/
+*.xcworkspace/
+RemoteKey.xcodeproj/
+DerivedData/
+*.ipa
+.DS_Store
