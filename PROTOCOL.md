@@ -117,7 +117,17 @@ Itulah yang membuat shortcut, tombol F, dan kolom password bisa jalan.
 {"type":"welcome","token":"<token-baru>"}
 {"type":"need_code"}
 {"type":"error","message":"..."}
+{"type":"now_playing","source":"Music","state":"playing","title":"...","artist":"...","album":"...","lyrics":"..."}
 ```
+
+- `now_playing` (v1.2, Touch Bar): pushed by the server every 4 seconds
+  to each connected client, but only when something changed. The server
+  asks macOS via AppleScript — Music app first, Spotify as fallback.
+  `state` is `playing` / `paused` / `stopped` (no track playing at all
+  is sent as `{"type":"now_playing","state":"stopped"}`). `lyrics`
+  only comes from the Music app: it is the track's stored lyrics
+  (empty string when the track has none). Spotify does not expose
+  lyrics via AppleScript, so its `lyrics` is always empty.
 
 ## Batasan yang jujur
 
