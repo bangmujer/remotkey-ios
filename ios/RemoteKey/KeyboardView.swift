@@ -21,10 +21,30 @@ struct KeyboardView: View {
     var onMessage: (RemoteMessage) -> Void
     @State private var sticky: Set<String> = []
     @State private var locked: Set<String> = []
+    /// Caps Lock lokal (untuk tampilan huruf besar/kecil). Tombol caps
+    /// tetap mengirim keycode 57 ke Mac, jadi Caps Lock Mac-nya ikut
+    /// berubah; state ini hanya cermin tampilannya di keyboard iPhone.
+    @State private var capsOn = false
 
     private var activeMods: [String] {
         Array(sticky.union(locked)).sorted()
     }
+
+    /// Shift aktif (sekali / terkunci) atau Caps Lock nyala.
+    private var shiftActive: Bool {
+        sticky.contains("shift") || locked.contains("shift")
+    }
+    private var showUppercase: Bool { shiftActive || capsOn }
+
+    /// Label tombol saat Shift ditekan (sama seperti keyboard Mac/iOS):
+    /// 1->!, 2->@, `->~, [->{, dst. Keycode yang dikirim TETAP sama —
+    /// yang berubah hanya tampilannya; Mac yang menghasilkan simbolnya.
+    private static let shiftedLabels: [String: String] = [
+        "`": "~", "1": "!", "2": "@", "3": "#", "4": "$", "5": "%",
+        "6": "^", "7": "&", "8": "*", "9": "(", "0": ")",
+        "-": "_", "=": "+", "[": "{", "]": "}", "\\": "|",
+        ";": ":", "'": "\"", ",": "<", ".": ">", "/": "?",
+    ]
 
     var body: some View {
         VStack(spacing: 6) {
@@ -33,7 +53,7 @@ struct KeyboardView: View {
                     ForEach(MacKey.rows[rowIndex], id: \.label) { key in
                         KeyButton(
                             label: displayLabel(for: key),
-                            isActive: isModifierActive(key),
+                            isActive: isModifierActive(key) || (key.label == "caps" && capsOn),
                             action: { press(key) }
                         )
                     }
@@ -66,6 +86,15 @@ struct KeyboardView: View {
             if sticky.contains(name) { return base + "•" }
             return base
         }
+        // Huruf besar/kecil ala keyboard iOS: tap Shift (atau Caps
+        // Lock) = semua huruf tampil besar; lepas Shift = kecil lagi.
+        if key.label.count == 1, let ch = key.label.first, ch.isLetter {
+            return showUppercase ? key.label.uppercased() : key.label
+        }
+        // Simbol ikut berubah saat Shift aktif (1->!, [->{, dst).
+        if shiftActive, let shifted = Self.shiftedLabels[key.label] {
+            return shifted
+        }
         return key.label
     }
 
@@ -79,6 +108,11 @@ struct KeyboardView: View {
         if MacKey.isModifier(code: key.code) {
             toggleModifier(MacKey.modName(code: key.code))
             return
+        }
+        // Caps Lock: kirim keycode 57 ke Mac (seperti biasa) + balik
+        // tampilan huruf besar/kecil di keyboard iPhone.
+        if key.label == "caps" {
+            capsOn.toggle()
         }
         // Send down + up as one tap, with current modifiers.
         onMessage(.key(code: key.code, down: true, mods: activeMods))
