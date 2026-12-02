@@ -98,7 +98,7 @@ struct ShortcutMenuView: View {
             HStack(spacing: 6) {
                 Image(systemName: icon)
                     .font(.system(size: 13, weight: .semibold))
-                    .foregroundColor(.blue)
+                    .foregroundStyle(LiquidGlass.accent)
                 Text(title)
                     .font(.subheadline)
                     .fontWeight(.semibold)
@@ -135,7 +135,7 @@ private struct ShortcutTile: View {
             VStack(spacing: 4) {
                 Image(systemName: item.systemName)
                     .font(.system(size: 18, weight: .semibold))
-                    .foregroundColor(.blue)
+                    .foregroundStyle(LiquidGlass.accent)
                 Text(item.label)
                     .font(.system(size: 12, weight: .semibold))
                     .lineLimit(1)
@@ -148,8 +148,11 @@ private struct ShortcutTile: View {
             }
             .frame(maxWidth: .infinity)
             .padding(.vertical, 10)
-            .background(isPressed ? Color(.systemGray4) : Color(.systemGray6))
-            .cornerRadius(12)
+            .glassCard(radius: 14)
+            .overlay(
+                RoundedRectangle(cornerRadius: 14, style: .continuous)
+                    .fill(isPressed ? Color.black.opacity(0.08) : Color.clear)
+            )
         }
         .buttonStyle(.plain)
         .simultaneousGesture(
