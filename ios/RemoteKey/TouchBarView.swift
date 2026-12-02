@@ -2,11 +2,12 @@ import SwiftUI
 import UIKit
 
 /// Touch Bar ala MacBook Pro — strip hitam di atas keyboard.
-/// Menampilkan lagu yang sedang diputar di Mac (judul + artis, dari
-/// server via AppleScript: Music app, fallback Spotify), kontrol
-/// media (sebelum / putar-jeda / berikut), kecerahan layar, dan
-/// panel lirik (lirik lagu dari Music app; Spotify tidak menyediakan
-/// lirik lewat AppleScript, jadi panel menampilkan pesan fallback).
+/// Menampilkan yang sedang diputar di Mac (judul + artis, dari server:
+/// Music app, Spotify, YouTube / YouTube Music di browser, mpv,
+/// QuickTime), kontrol media (sebelum / putar-jeda / berikut),
+/// kecerahan layar, dan panel lirik/subtitle. Lirik hanya dari Music
+/// app; subtitle film hanya dari mpv (butuh --input-ipc-server).
+/// Tombol "Lirik" membuka panel yang sama untuk keduanya.
 struct TouchBarView: View {
     var nowPlaying: NowPlaying?
     var isConnected: Bool
@@ -55,13 +56,13 @@ struct TouchBarView: View {
             .cornerRadius(14)
             .disabled(!isConnected)
 
-            // MARK: Lyrics panel
+            // MARK: Lyrics / subtitle panel
             if showLyrics {
                 VStack(alignment: .leading, spacing: 6) {
                     HStack {
-                        Image(systemName: "text.quote")
+                        Image(systemName: hasSubtitle ? "captions.bubble" : "text.quote")
                             .foregroundColor(.blue)
-                        Text("Lirik — \(trackTitle)")
+                        Text("\(hasSubtitle ? "Subtitle" : "Lirik") — \(trackTitle)")
                             .font(.subheadline)
                             .fontWeight(.semibold)
                             .lineLimit(1)
@@ -72,14 +73,25 @@ struct TouchBarView: View {
                                 .foregroundColor(.secondary)
                         }
                     }
-                    ScrollView {
-                        Text(lyricsText)
-                            .font(.body)
+                    if hasSubtitle {
+                        // Film subtitle: one live line, updates as the
+                        // film plays (server pushes every 4s).
+                        Text(subtitleText)
+                            .font(.title3)
+                            .fontWeight(.semibold)
                             .multilineTextAlignment(.center)
                             .frame(maxWidth: .infinity, alignment: .center)
-                            .padding(.vertical, 4)
+                            .padding(.vertical, 12)
+                    } else {
+                        ScrollView {
+                            Text(lyricsText)
+                                .font(.body)
+                                .multilineTextAlignment(.center)
+                                .frame(maxWidth: .infinity, alignment: .center)
+                                .padding(.vertical, 4)
+                        }
+                        .frame(maxHeight: 220)
                     }
-                    .frame(maxHeight: 220)
                 }
                 .padding()
                 .background(Color(.systemGray6))
@@ -88,12 +100,25 @@ struct TouchBarView: View {
         }
     }
 
+    private var hasSubtitle: Bool {
+        guard let sub = nowPlaying?.subtitle else { return false }
+        return !sub.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+    }
+
+    private var subtitleText: String { nowPlaying?.subtitle ?? "" }
+
     private var lyricsText: String {
         guard let lyrics = nowPlaying?.lyrics, !lyrics.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
-            if nowPlaying?.source == "Spotify" {
+            switch nowPlaying?.source {
+            case "Spotify":
                 return "Spotify tidak menyediakan lirik lewat Mac.\nPutar lagu yang sama di app Music untuk melihat liriknya di sini."
+            case "YouTube", "YouTube Music":
+                return "YouTube tidak menyediakan lirik lewat browser.\nPutar lagu yang sama di app Music untuk melihat liriknya di sini."
+            case "mpv", "QuickTime":
+                return "Ini video, bukan lagu — tidak ada lirik.\nKalau filmnya punya subtitle, baris subtitle-nya tampil di panel ini."
+            default:
+                return "Lirik tidak tersedia untuk lagu ini.\n(Lirik dibaca dari app Music di Mac — pastikan lagu punya lirik tersimpan.)"
             }
-            return "Lirik tidak tersedia untuk lagu ini.\n(Lirik dibaca dari app Music di Mac — pastikan lagu punya lirik tersimpan.)"
         }
         return lyrics
     }
