@@ -64,7 +64,8 @@ In the app (plug-and-play: it connects automatically on launch; no need to tap C
 - Automatic server discovery (Bonjour) with a tappable server list
 - Trackpad with a visible cursor, click buttons, and adjustable sensitivity (0.5x–2.0x)
 - Media keys (volume, mute, play/pause) and paste from the iPhone clipboard
-- Quick Shortcuts tab: copy, paste, cut, undo, redo, select all, find, save, and more, plus system and navigation shortcuts
+- Quick Shortcuts tab: 66 shortcuts — edit, text formatting, system, navigation, app & window, and browser & file
+- Shortcut bar under the keyboard: Copy, Paste, Cut, Undo, Cmd Tab, Spotlight, Force Quit (Cmd+Opt+Esc opens the Force Quit window — pick the frozen app and press Enter)
 - Touch Bar (v1.2, sources extended in v1.3): a MacBook Pro-style strip above the keyboard showing what is currently playing — Music app, Spotify, YouTube / YouTube Music in Safari or Chrome, mpv, QuickTime — with media transport and brightness controls, a lyrics panel (lyrics from the Music app), and live film subtitles (mpv only, requires `--input-ipc-server=/tmp/mpvsocket`)
 
 ## 4. Limitations
