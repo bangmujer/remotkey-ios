@@ -268,6 +268,48 @@ end tell
 return ""
 """
 
+# v1.3: more sources — films (mpv with live subtitles, QuickTime) and
+# browsers (YouTube / YouTube Music tab title). Musixmatch cannot be a
+# source: its Mac app shows synced lyrics on screen but exposes no
+# lyrics (and no AppleScript dictionary) to other apps, so there is
+# nothing for the server to read from it.
+
+_QUICKTIME_SCRIPT = """
+tell application "QuickTime Player"
+  if it is running then
+    if (count of documents) > 0 then
+      set d to front document
+      return (name of d) & "§" & (playing of d as text)
+    end if
+  end if
+end tell
+return ""
+"""
+
+_SAFARI_TAB_SCRIPT = """
+tell application "Safari"
+  if it is running then
+    try
+      return name of current tab of front window
+    end try
+  end if
+end tell
+return ""
+"""
+
+_CHROME_TAB_SCRIPT = """
+tell application "Google Chrome"
+  if it is running then
+    try
+      return title of active tab of front window
+    end try
+  end if
+end tell
+return ""
+"""
+
+MPV_SOCKET = "/tmp/mpvsocket"
+
 
 def _osascript(script):
     try:
@@ -278,22 +320,113 @@ def _osascript(script):
         return ""
 
 
-def query_now_playing():
-    """Return a now_playing dict, or None when nothing is playing."""
-    if not HAS_OSASCRIPT:
+def _parse_app_track(raw):
+    """Parse a 'Source§state§title§artist§album§lyrics' line, or None."""
+    if not raw:
         return None
-    for script in (_MUSIC_SCRIPT, _SPOTIFY_SCRIPT):
-        raw = _osascript(script)
-        if not raw:
-            continue
-        parts = raw.split("§")
-        if len(parts) < 6:
-            continue
+    parts = raw.split("§")
+    if len(parts) < 6:
+        return None
+    return {
+        "source": parts[0], "state": parts[1], "title": parts[2],
+        "artist": parts[3], "album": parts[4], "lyrics": parts[5],
+        "subtitle": "",
+    }
+
+
+def _query_mpv():
+    """mpv via its JSON IPC socket (needs: mpv --input-ipc-server=/tmp/mpvsocket).
+    Returns title + the CURRENT subtitle line (sub-text), or None."""
+    if not os.path.exists(MPV_SOCKET):
+        return None
+    try:
+        import socket as _socket
+        sock = _socket.socket(_socket.AF_UNIX, _socket.SOCK_STREAM)
+        sock.settimeout(1.0)
+        sock.connect(MPV_SOCKET)
+        f = sock.makefile("rw", encoding="utf-8", newline="\n")
+        props = {}
+        for name in ("media-title", "pause", "sub-text"):
+            f.write(json.dumps({"command": ["get_property", name]}) + "\n")
+            f.flush()
+            line = f.readline()
+            try:
+                props[name] = json.loads(line).get("data")
+            except (json.JSONDecodeError, AttributeError):
+                props[name] = None
+        sock.close()
+        title = props.get("media-title")
+        if not title:
+            return None
         return {
-            "source": parts[0], "state": parts[1], "title": parts[2],
-            "artist": parts[3], "album": parts[4], "lyrics": parts[5],
+            "source": "mpv", "state": "paused" if props.get("pause") else "playing",
+            "title": str(title), "artist": "", "album": "",
+            "lyrics": "", "subtitle": str(props.get("sub-text") or ""),
         }
+    except (OSError, ValueError):
+        return None
+
+
+def _query_browser_tab(script):
+    """YouTube / YouTube Music from the front browser tab title.
+    State cannot be detected from a tab title, so it is reported as
+    playing whenever a video/music tab is frontmost."""
+    title = _osascript(script)
+    if not title:
+        return None
+    for suffix, source in ((" - YouTube Music", "YouTube Music"),
+                           (" - YouTube", "YouTube")):
+        if title.endswith(suffix):
+            core = title[: -len(suffix)]
+            parts = core.split(" - ")
+            if source == "YouTube Music" and len(parts) >= 2:
+                song, artist = parts[0], " - ".join(parts[1:])
+            else:
+                song, artist = core, ""
+            return {
+                "source": source, "state": "playing", "title": song,
+                "artist": artist, "album": "", "lyrics": "", "subtitle": "",
+            }
     return None
+
+
+def _query_quicktime():
+    raw = _osascript(_QUICKTIME_SCRIPT)
+    if not raw or "§" not in raw:
+        return None
+    name, playing = raw.split("§", 1)
+    if not name:
+        return None
+    return {
+        "source": "QuickTime", "state": "playing" if playing == "true" else "paused",
+        "title": name, "artist": "", "album": "", "lyrics": "", "subtitle": "",
+    }
+
+
+def query_now_playing():
+    """Return a now_playing dict, or None when nothing is playing.
+    Priority: the first source whose state is 'playing' wins; if
+    everything is only paused, the first paused source is reported
+    so the Touch Bar still shows what is loaded."""
+    if not HAS_OSASCRIPT and not os.path.exists(MPV_SOCKET):
+        return None
+    paused_fallback = None
+    candidates = []
+    if HAS_OSASCRIPT:
+        for script in (_MUSIC_SCRIPT, _SPOTIFY_SCRIPT):
+            candidates.append(_parse_app_track(_osascript(script)))
+        candidates.append(_query_quicktime())
+        candidates.append(_query_browser_tab(_SAFARI_TAB_SCRIPT))
+        candidates.append(_query_browser_tab(_CHROME_TAB_SCRIPT))
+    candidates.append(_query_mpv())
+    for cand in candidates:
+        if not cand:
+            continue
+        if cand["state"] == "playing":
+            return cand
+        if paused_fallback is None and cand["state"] == "paused":
+            paused_fallback = cand
+    return paused_fallback
 
 
 def now_playing_loop(conn, send_lock, stop_event):
