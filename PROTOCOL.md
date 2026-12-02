@@ -98,6 +98,10 @@ Itulah yang membuat shortcut, tombol F, dan kolom password bisa jalan.
   down=125, up=126.
 - `mods`: subset dari `["shift","ctrl","alt","cmd"]`.
   Di sisi iPhone, Alt = Option macOS, Win/Cmd = Command macOS.
+  Modifier di keyboard iPhone (v1.3.3) bisa DITAHAN — tahan ⌘, tap V
+  = Cmd+V beneran, dan berlaku untuk semua tombol selama ditahan —
+  atau di-tap sekali (sticky, berlaku 1 tombol) / 2x (kunci). Format
+  pesan di kabel tidak berubah: `mods` yang sama dikirim di tiap key.
 - `button`: `left`, `right`, `middle`.
 - `action`: `down`, `up`, `tap` (down+up), `double` (2x tap).
 - `text` (v1.1, baru): tempel teks clipboard sebagai ketikan Unicode
