@@ -19,6 +19,9 @@ enum RemoteMessage {
     case click(button: String, action: String)
     case scroll(dx: Int, dy: Int)
     case releaseAll
+    /// v1.1: paste clipboard text as real keystrokes on the Mac
+    /// (server types it via CGEventKeyboardSetUnicodeString).
+    case text(text: String)
 
     var jsonLine: String {
         let dict: [String: Any]
@@ -33,6 +36,8 @@ enum RemoteMessage {
             dict = ["type": "scroll", "dx": dx, "dy": dy]
         case .releaseAll:
             dict = ["type": "release_all"]
+        case .text(let text):
+            dict = ["type": "text", "text": text]
         }
         let data = try! JSONSerialization.data(withJSONObject: dict)
         return String(data: data, encoding: .utf8)! + "\n"
