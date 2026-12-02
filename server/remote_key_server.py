@@ -52,6 +52,7 @@ try:
         kCGEventFlagMaskAlternate,
         kCGEventFlagMaskCommand,
         kCGEventFlagMaskControl,
+        kCGEventFlagMaskSecondaryFn,
         kCGEventFlagMaskShift,
         kCGEventLeftMouseDown,
         kCGEventLeftMouseDragged,
@@ -95,6 +96,7 @@ MOD_FLAGS = {
     "ctrl": kCGEventFlagMaskControl if HAS_QUARTZ else 0,
     "alt": kCGEventFlagMaskAlternate if HAS_QUARTZ else 0,   # Option
     "cmd": kCGEventFlagMaskCommand if HAS_QUARTZ else 0,     # Command
+    "fn": kCGEventFlagMaskSecondaryFn if HAS_QUARTZ else 0,  # Fn (globe)
 }
 
 BUTTONS = {
