@@ -219,6 +219,14 @@ struct ContentView: View {
                             .multilineTextAlignment(.center)
                             .padding(.horizontal)
                     } else if tab == .keyboard {
+                        // Touch Bar ala MacBook Pro: lagu yang sedang
+                        // diputar + kontrol media + panel lirik.
+                        TouchBarView(
+                            nowPlaying: transport.nowPlaying,
+                            isConnected: transport.isConnected,
+                            onMessage: { msg in transport.send(msg) }
+                        )
+                        .padding(.horizontal)
                         KeyboardView { msg in transport.send(msg) }
                             .padding(.horizontal)
                             // Room above the F1 row so the iOS-style key
