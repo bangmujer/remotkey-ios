@@ -12,6 +12,7 @@ import UIKit
 struct ContentView: View {
     @EnvironmentObject var transport: TransportManager
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
+    @Environment(\.verticalSizeClass) private var verticalSizeClass
     @State private var section: Section = .remote
     @State private var tab: Tab = .trackpad
     @State private var pasteNotice = ""
@@ -145,7 +146,7 @@ struct ContentView: View {
 
                         if tab == .trackpad {
                             TrackpadView(sensitivity: transport.sensitivity) { msg in transport.send(msg) }
-                                .frame(maxWidth: .infinity, maxHeight: Adaptive.trackpadHeight())
+                                .frame(maxWidth: .infinity, maxHeight: Adaptive.trackpadHeight(vertical: verticalSizeClass))
                                 .padding(.horizontal)
                             // Explicit click buttons (the trackpad gestures
                             // still work too: tap = left, 2-finger tap = right).
