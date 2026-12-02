@@ -1,6 +1,16 @@
 import SwiftUI
+import UIKit
 
 /// Full keyboard: F1-F12 row, QWERTY, arrows, and sticky modifiers.
+///
+/// v1.1:
+/// - iOS-style key popup: the pressed key pops up enlarged above the
+///   key while it is held (like the system keyboard), with a light
+///   haptic on press-down. Fires on press-down, hides on release.
+/// - Labels never wrap: single line, minimumScaleFactor, and the
+///   shift key is the "⇧" symbol (was the word "shift", which wrapped).
+/// - Modifier state is explicit: blue + "🔒" when locked, blue + "•"
+///   when sticky for one key only.
 ///
 /// Sticky modifier behaviour (tap once = applies to next key only,
 /// tap twice = locked until tapped again):
@@ -35,7 +45,7 @@ struct KeyboardView: View {
                 ShortcutButton("Paste") { combo(["cmd"], 9) }      // Cmd+V
                 ShortcutButton("Cut") { combo(["cmd"], 7) }        // Cmd+X
                 ShortcutButton("Undo") { combo(["cmd"], 6) }       // Cmd+Z
-                ShortcutButton("Tab App") { combo(["cmd"], 48) }   // Cmd+Tab
+                ShortcutButton("Cmd Tab") { combo(["cmd"], 48) }   // Cmd+Tab
                 ShortcutButton("Spotlight") { combo(["cmd"], 49) } // Cmd+Space
             }
             .padding(.top, 4)
@@ -49,9 +59,12 @@ struct KeyboardView: View {
         if key.label == "caps" { return "⇪" }
         if MacKey.isModifier(code: key.code) {
             let name = MacKey.modName(code: key.code)
-            if locked.contains(name) { return key.label.uppercased() + " 🔒" }
-            if sticky.contains(name) { return key.label.uppercased() + " •" }
-            return key.label
+            // Shift is a symbol so it can never wrap; the other
+            // modifiers keep their short names.
+            let base = name == "shift" ? "⇧" : key.label
+            if locked.contains(name) { return base + "🔒" }
+            if sticky.contains(name) { return base + "•" }
+            return base
         }
         return key.label
     }
@@ -90,21 +103,60 @@ struct KeyboardView: View {
     }
 }
 
+/// One key: fires `action` on press-down (not on release), shows an
+/// enlarged popup of the label above the key while held, and plays a
+/// light haptic — the same feel as the iOS system keyboard.
 private struct KeyButton: View {
     let label: String
     let isActive: Bool
     let action: () -> Void
 
+    @State private var isPressed = false
+    @State private var didFire = false
+
     var body: some View {
-        Button(action: action) {
+        ZStack(alignment: .top) {
             Text(label)
                 .font(.system(size: 13, weight: .medium))
-                .frame(maxWidth: .infinity, minHeight: 40)
-                .background(isActive ? Color.blue : Color(.systemGray5))
+                .lineLimit(1)
+                .minimumScaleFactor(0.6)
+                .frame(maxWidth: .infinity, minHeight: 44)
+                .background(isActive ? Color.blue : (isPressed ? Color(.systemGray4) : Color(.systemGray5)))
                 .foregroundColor(isActive ? .white : .primary)
-                .cornerRadius(8)
+                .cornerRadius(10)
+                .shadow(color: .black.opacity(0.08), radius: 1, x: 0, y: 1)
+                .contentShape(Rectangle())
+                .gesture(
+                    DragGesture(minimumDistance: 0)
+                        .onChanged { _ in
+                            guard !didFire else { return }
+                            didFire = true
+                            isPressed = true
+                            UIImpactFeedbackGenerator(style: .light).impactOccurred()
+                            action()
+                        }
+                        .onEnded { _ in
+                            isPressed = false
+                            didFire = false
+                        }
+                )
+            // iOS-style popup: bigger key floating above the pressed key.
+            if isPressed {
+                Text(label)
+                    .font(.system(size: 24, weight: .semibold))
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.6)
+                    .frame(width: 56, height: 56)
+                    .background(isActive ? Color.blue : Color(.systemGray6))
+                    .foregroundColor(isActive ? .white : .primary)
+                    .cornerRadius(12)
+                    .shadow(color: .black.opacity(0.25), radius: 6, x: 0, y: 3)
+                    .offset(y: -62)
+                    .transition(.scale(scale: 0.8).combined(with: .opacity))
+                    .zIndex(1)
+            }
         }
-        .buttonStyle(.plain)
+        .animation(.easeOut(duration: 0.08), value: isPressed)
     }
 }
 
@@ -118,9 +170,14 @@ private struct ShortcutButton: View {
     }
 
     var body: some View {
-        Button(action: action) {
+        Button(action: {
+            UIImpactFeedbackGenerator(style: .light).impactOccurred()
+            action()
+        }) {
             Text(label)
                 .font(.system(size: 12, weight: .semibold))
+                .lineLimit(1)
+                .minimumScaleFactor(0.7)
                 .padding(.horizontal, 10)
                 .padding(.vertical, 8)
                 .background(Color(.systemGray4))
