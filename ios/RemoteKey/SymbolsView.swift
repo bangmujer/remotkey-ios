@@ -134,8 +134,8 @@ private struct EmojiBrowserView: View {
                             .padding(.vertical, 8)
                             .background(
                                 selectedGroup == index
-                                    ? LiquidGlass.accent
-                                    : Color.primary.opacity(0.08),
+                                    ? AnyShapeStyle(LiquidGlass.accent)
+                                    : AnyShapeStyle(Color.primary.opacity(0.08)),
                                 in: Capsule()
                             )
                             .foregroundColor(selectedGroup == index ? .white : .primary)
