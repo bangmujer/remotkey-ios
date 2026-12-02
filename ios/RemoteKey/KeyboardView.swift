@@ -17,22 +17,37 @@ import UIKit
 /// - shift / ctrl / alt (Option) / cmd (Command)
 /// Modifier state is kept here and attached to every key message as
 /// `mods`, so Cmd+C, Alt+Tab, etc. work as real shortcuts, not text.
+///
+/// v1.3.3 — Hold-to-apply: hold a modifier down with one finger and
+/// tap other keys with another finger — the modifier applies to every
+/// key pressed while held, like a physical keyboard (hold ⌘, tap C
+/// then V = copy then paste, no need to tap ⌘ again). A quick tap
+/// with no other key pressed still means sticky (tap twice = lock).
 struct KeyboardView: View {
     var onMessage: (RemoteMessage) -> Void
     @State private var sticky: Set<String> = []
     @State private var locked: Set<String> = []
+
+    /// Modifier yang sedang DITAHAN (jari masih nempel di tombolnya):
+    /// berlaku untuk semua tombol yang ditekan selama ditahan.
+    @State private var held: Set<String> = []
+
+    /// Modifier yang sudah dipakai buat menekan satu tombol selama
+    /// ditahan — saat dilepas, modifier ini JANGAN jadi sticky
+    /// (itu tadi hold, bukan tap).
+    @State private var usedWhileHeld: Set<String> = []
     /// Caps Lock lokal (untuk tampilan huruf besar/kecil). Tombol caps
     /// tetap mengirim keycode 57 ke Mac, jadi Caps Lock Mac-nya ikut
     /// berubah; state ini hanya cermin tampilannya di keyboard iPhone.
     @State private var capsOn = false
 
     private var activeMods: [String] {
-        Array(sticky.union(locked)).sorted()
+        Array(sticky.union(locked).union(held)).sorted()
     }
 
-    /// Shift aktif (sekali / terkunci) atau Caps Lock nyala.
+    /// Shift aktif (sekali / terkunci / ditahan) atau Caps Lock nyala.
     private var shiftActive: Bool {
-        sticky.contains("shift") || locked.contains("shift")
+        sticky.contains("shift") || locked.contains("shift") || held.contains("shift")
     }
     private var showUppercase: Bool { shiftActive || capsOn }
 
@@ -54,7 +69,10 @@ struct KeyboardView: View {
                         KeyButton(
                             label: displayLabel(for: key),
                             isActive: isModifierActive(key) || (key.label == "caps" && capsOn),
-                            action: { press(key) }
+                            action: { press(key) },
+                            onRelease: MacKey.isModifier(code: key.code)
+                                ? { modifierUp(MacKey.modName(code: key.code)) }
+                                : nil
                         )
                     }
                 }
@@ -104,12 +122,12 @@ struct KeyboardView: View {
     private func isModifierActive(_ key: (label: String, code: Int)) -> Bool {
         guard MacKey.isModifier(code: key.code) else { return false }
         let name = MacKey.modName(code: key.code)
-        return sticky.contains(name) || locked.contains(name)
+        return sticky.contains(name) || locked.contains(name) || held.contains(name)
     }
 
     private func press(_ key: (label: String, code: Int)) {
         if MacKey.isModifier(code: key.code) {
-            toggleModifier(MacKey.modName(code: key.code))
+            modifierDown(MacKey.modName(code: key.code))
             return
         }
         // Caps Lock: kirim keycode 57 ke Mac (seperti biasa) + balik
@@ -117,10 +135,15 @@ struct KeyboardView: View {
         if key.label == "caps" {
             capsOn.toggle()
         }
+        // Modifier yang sedang ditahan sudah dipakai buat tombol ini —
+        // dicatat supaya pas dilepas nanti tidak jadi sticky.
+        usedWhileHeld.formUnion(held)
         // Send down + up as one tap, with current modifiers.
         onMessage(.key(code: key.code, down: true, mods: activeMods))
         onMessage(.key(code: key.code, down: false, mods: activeMods))
         // Sticky (non-locked) modifiers clear after one key.
+        // Held / locked modifiers stay: tahan ⌘, tap C lalu V = copy
+        // lalu paste tanpa tap ⌘ ulang.
         sticky.removeAll()
     }
 
@@ -138,6 +161,25 @@ struct KeyboardView: View {
             sticky.insert(name)
         }
     }
+
+    /// Modifier ditekan (jari turun): masuk ke `held`, berlaku selama
+    /// ditahan — belum jadi sticky.
+    private func modifierDown(_ name: String) {
+        held.insert(name)
+    }
+
+    /// Modifier dilepas (jari naik): keluar dari `held`. Kalau selama
+    /// ditahan tadi dipakai buat menekan tombol lain, itu tadi hold —
+    /// jangan jadi sticky. Kalau tidak dipakai sama sekali, itu tap
+    /// cepat — perilaku lama: sticky, tap 2x kunci.
+    private func modifierUp(_ name: String) {
+        held.remove(name)
+        if usedWhileHeld.contains(name) {
+            usedWhileHeld.remove(name)
+        } else {
+            toggleModifier(name)
+        }
+    }
 }
 
 /// One key: fires `action` on press-down (not on release), shows an
@@ -147,6 +189,7 @@ private struct KeyButton: View {
     let label: String
     let isActive: Bool
     let action: () -> Void
+    var onRelease: (() -> Void)? = nil
 
     @State private var isPressed = false
     @State private var didFire = false
@@ -175,6 +218,7 @@ private struct KeyButton: View {
                         .onEnded { _ in
                             isPressed = false
                             didFire = false
+                            onRelease?()
                         }
                 )
             // iOS-style popup: bigger key floating above the pressed key.
