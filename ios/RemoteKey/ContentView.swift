@@ -6,6 +6,7 @@ struct ContentView: View {
     @State private var tab: Tab = .trackpad
     @State private var pairingCode = ""
     @State private var pasteNotice = ""
+    @State private var showAbout = false
 
     enum Tab: String, CaseIterable {
         case trackpad = "Trackpad"
@@ -33,6 +34,15 @@ struct ContentView: View {
                                 .foregroundColor(.secondary)
                         }
                         Spacer()
+                        Button {
+                            UIImpactFeedbackGenerator(style: .light).impactOccurred()
+                            showAbout = true
+                        } label: {
+                            Image(systemName: "info.circle")
+                                .font(.system(size: 22, weight: .regular))
+                                .foregroundColor(.secondary)
+                        }
+                        .buttonStyle(.plain)
                     }
                     .padding(.horizontal)
 
@@ -243,6 +253,7 @@ struct ContentView: View {
                 .padding(.vertical, 8)
             }
             .navigationBarHidden(true)
+            .sheet(isPresented: $showAbout) { AboutView() }
             // Plug-and-play: buka app = langsung cari & sambung sendiri,
             // tidak perlu tap Sambung. Kalau server belum jalan / kabel
             // belum dicolok, app tetap mencari tiap 3 detik sampai ketemu.
