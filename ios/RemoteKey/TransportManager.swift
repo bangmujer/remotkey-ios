@@ -26,6 +26,14 @@ final class TransportManager: NSObject, ObservableObject {
     @Published var activeTransport = "-"
     @Published var needsPairing = false
 
+    /// v1.1: trackpad sensitivity 0.5x-2.0x (default 1.0x), persisted.
+    @Published var sensitivity: Double = {
+        let v = UserDefaults.standard.double(forKey: "remotekey.sensitivity")
+        return v == 0 ? 1.0 : v
+    }() {
+        didSet { UserDefaults.standard.set(sensitivity, forKey: "remotekey.sensitivity") }
+    }
+
     private var connection: NWConnection?
     private var receiveBuffer = ""
     /// Plug-and-play: app keeps searching until a server appears
@@ -44,8 +52,11 @@ final class TransportManager: NSObject, ObservableObject {
 
     // Bonjour discovery (best effort; server can advertise with:
     //   dns-sd -R RemoteKey _remotekey._tcp local 8899)
+    // v1.1: exposed as @Published so ContentView can list the servers
+    // found on WiFi as tappable rows.
     private var browser: NetServiceBrowser?
-    private var bonjourHosts: [String] = []
+    private var bonjourServices: [NetService] = []
+    @Published var bonjourHosts: [String] = []
 
     override init() {
         manualHost = UserDefaults.standard.string(forKey: "remotekey.manualHost") ?? ""
@@ -55,6 +66,19 @@ final class TransportManager: NSObject, ObservableObject {
 
     func saveManualHost() {
         UserDefaults.standard.set(manualHost, forKey: "remotekey.manualHost")
+    }
+
+    /// v1.1: connect straight to a discovered (Bonjour) host.
+    func connect(to host: String) {
+        manualHost = host
+        saveManualHost()
+        connect()
+    }
+
+    /// v1.1: paste clipboard text to the Mac (see RemoteMessage.text).
+    func sendText(_ text: String) {
+        guard isConnected, !text.isEmpty else { return }
+        sendRaw(RemoteMessage.text(text: text).jsonLine)
     }
 
     // MARK: - Connect
@@ -275,9 +299,33 @@ final class TransportManager: NSObject, ObservableObject {
 
 extension TransportManager: NetServiceBrowserDelegate {
     func netServiceBrowser(_ browser: NetServiceBrowser, didFind service: NetService, moreComing: Bool) {
-        service.resolve(withTimeout: 2)
-        if let host = service.hostName, !host.isEmpty, !bonjourHosts.contains(host) {
-            bonjourHosts.append(host)
+        // Keep a strong reference until it resolves, then add its host.
+        bonjourServices.append(service)
+        service.delegate = self
+        service.resolve(withTimeout: 5)
+        addBonjourHost(service.hostName)
+    }
+
+    func netServiceBrowser(_ browser: NetServiceBrowser, didRemove service: NetService, moreComing: Bool) {
+        bonjourServices.removeAll { $0 === service }
+        if let host = service.hostName {
+            DispatchQueue.main.async { [weak self] in
+                self?.bonjourHosts.removeAll { $0 == host }
+            }
         }
+    }
+
+    private func addBonjourHost(_ host: String?) {
+        guard let host = host, !host.isEmpty else { return }
+        DispatchQueue.main.async { [weak self] in
+            guard let self = self, !self.bonjourHosts.contains(host) else { return }
+            self.bonjourHosts.append(host)
+        }
+    }
+}
+
+extension TransportManager: NetServiceDelegate {
+    func netServiceDidResolveAddress(_ sender: NetService) {
+        addBonjourHost(sender.hostName)
     }
 }
