@@ -44,6 +44,20 @@ enum RemoteMessage {
     }
 }
 
+// MARK: - Now Playing (Touch Bar, v1.2)
+
+/// What the Mac is currently playing, pushed by the server
+/// (AppleScript: Music app, fallback Spotify). `lyrics` only comes
+/// from the Music app — Spotify does not expose lyrics.
+struct NowPlaying: Equatable {
+    var source: String      // "Music" / "Spotify" / ""
+    var state: String       // "playing" / "paused" / "stopped"
+    var title: String
+    var artist: String
+    var album: String
+    var lyrics: String
+}
+
 // MARK: - macOS keycodes (same table as the Python server)
 
 enum MacKey {
