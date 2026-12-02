@@ -14,7 +14,7 @@ import Combine
 ///
 /// The wire protocol is identical on both paths, so switching transport
 /// mid-session is just a reconnect — no other code changes.
-final class TransportManager: ObservableObject {
+final class TransportManager: NSObject, ObservableObject {
     static let port: NWEndpoint.Port = 8899
     static let usbGateway = "172.20.10.1"
 
