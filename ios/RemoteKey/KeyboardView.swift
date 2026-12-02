@@ -101,11 +101,25 @@ struct KeyboardView: View {
         if MacKey.isModifier(code: key.code) {
             let name = MacKey.modName(code: key.code)
             // Shift is a symbol so it can never wrap; the other
-            // modifiers keep their short names.
-            let base = name == "shift" ? "⇧" : key.label
+            // modifiers keep their short names. Pakai `name`, bukan
+            // `key.label` — tombol kanan pakai label "cmd2"/"alt2"
+            // supaya unik, tapi tampilannya tetap "cmd"/"alt".
+            let base = name == "shift" ? "⇧" : name
             if locked.contains(name) { return base + "🔒" }
             if sticky.contains(name) { return base + "•" }
             return base
+        }
+        // Fn aktif: panah + Delete menampilkan fungsi keduanya ala
+        // keyboard Mac (Fn+← = Home, Fn+⌫ = hapus ke depan).
+        if activeMods.contains("fn") {
+            switch key.label {
+            case "left": return "Home"
+            case "right": return "End"
+            case "up": return "PgUp"
+            case "down": return "PgDn"
+            case "del": return "⌦"
+            default: break
+            }
         }
         // Huruf besar/kecil ala keyboard iOS: tap Shift (atau Caps
         // Lock) = semua huruf tampil besar; lepas Shift = kecil lagi.
@@ -138,9 +152,17 @@ struct KeyboardView: View {
         // Modifier yang sedang ditahan sudah dipakai buat tombol ini —
         // dicatat supaya pas dilepas nanti tidak jadi sticky.
         usedWhileHeld.formUnion(held)
+        // Fn ala keyboard Mac: Fn+←/→/↑/↓ = Home/End/PgUp/PgDn dan
+        // Fn+⌫ = hapus ke depan. Keycode di-remap di sini; flag fn
+        // tidak ikut dikirim untuk tombol itu — Mac menerjemahkan
+        // Fn+panah jadi Home/End dengan cara yang sama.
+        let fnRemap: [Int: Int] = [123: 115, 124: 119, 126: 116, 125: 121, 51: 117]
+        let sendCode = activeMods.contains("fn") ? (fnRemap[key.code] ?? key.code) : key.code
+        let sendMods = (activeMods.contains("fn") && fnRemap[key.code] != nil)
+            ? activeMods.filter { $0 != "fn" } : activeMods
         // Send down + up as one tap, with current modifiers.
-        onMessage(.key(code: key.code, down: true, mods: activeMods))
-        onMessage(.key(code: key.code, down: false, mods: activeMods))
+        onMessage(.key(code: sendCode, down: true, mods: sendMods))
+        onMessage(.key(code: sendCode, down: false, mods: sendMods))
         // Sticky (non-locked) modifiers clear after one key.
         // Held / locked modifiers stay: tahan ⌘, tap C lalu V = copy
         // lalu paste tanpa tap ⌘ ulang.
