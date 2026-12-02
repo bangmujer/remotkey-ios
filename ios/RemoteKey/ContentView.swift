@@ -184,9 +184,12 @@ struct ContentView: View {
                             .padding(.horizontal)
                             KeyboardView { msg in transport.send(msg) }
                                 .padding(.horizontal)
-                                // Room above the F1 row so the iOS-style key
-                                // popup is not clipped by the scroll view.
-                                .padding(.top, 60)
+                                // TIDAK ada padding atas di sini: dulu ada
+                                // .padding(.top, 60) untuk ruang popup tombol,
+                                // tapi itu meninggalkan celah kosong besar
+                                // di antara Touch Bar dan baris F1 (v1.5.1).
+                                // Popup kini boleh sedikit menimpa Touch Bar
+                                // saat ditekan — seperti popup keyboard iOS.
                         } else {
                             ShortcutMenuView(
                                 onMessage: { msg in transport.send(msg) },
