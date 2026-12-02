@@ -10,6 +10,7 @@ struct ContentView: View {
     enum Tab: String, CaseIterable {
         case trackpad = "Trackpad"
         case keyboard = "Keyboard"
+        case shortcut = "Shortcut"
     }
 
     var body: some View {
@@ -217,12 +218,18 @@ struct ContentView: View {
                             .foregroundColor(.secondary)
                             .multilineTextAlignment(.center)
                             .padding(.horizontal)
-                    } else {
+                    } else if tab == .keyboard {
                         KeyboardView { msg in transport.send(msg) }
                             .padding(.horizontal)
                             // Room above the F1 row so the iOS-style key
                             // popup is not clipped by the scroll view.
                             .padding(.top, 60)
+                    } else {
+                        ShortcutMenuView(
+                            onMessage: { msg in transport.send(msg) },
+                            isConnected: transport.isConnected
+                        )
+                        .padding(.horizontal)
                     }
                 }
                 .padding(.vertical, 8)
