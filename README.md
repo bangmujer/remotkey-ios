@@ -59,7 +59,7 @@ In the app (plug-and-play: it connects automatically on launch; no need to tap C
 
 ## 3. Features (v1.1)
 
-- iOS-style keyboard: pressed keys pop up enlarged with haptic feedback; modifier lock state is clearly indicated
+- iOS-style keyboard: pressed keys pop up enlarged with haptic feedback; modifier lock state is clearly indicated; Shift / Caps Lock switches letter keys between lowercase and uppercase (and symbols to their shifted form), like the iOS system keyboard
 - Connection status card with active transport and host
 - Automatic server discovery (Bonjour) with a tappable server list
 - Trackpad with a visible cursor, click buttons, and adjustable sensitivity (0.5x–2.0x)
