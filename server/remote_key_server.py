@@ -29,7 +29,9 @@ import json
 import os
 import random
 import secrets
+import shutil
 import socket
+import subprocess
 import sys
 import threading
 
@@ -226,10 +228,100 @@ class Injector:
             self.held_buttons.clear()
 
 
+# --- Touch Bar / Now Playing (v1.2) -------------------------------------
+# The server asks macOS what is playing (Music app first, Spotify as
+# fallback) via AppleScript and pushes it to the iPhone, which shows it
+# in its Touch Bar strip + lyrics panel. Lyrics only exist in the
+# Music app — Spotify does not expose lyrics via AppleScript.
+# Fields are joined with "§" (a character that never appears in song
+# metadata); lyrics keep their real newlines inside the JSON string.
+
+HAS_OSASCRIPT = shutil.which("osascript") is not None
+
+_MUSIC_SCRIPT = """
+tell application "Music"
+  if it is running then
+    set st to player state as text
+    if st is not equal to "stopped" then
+      set tr to current track
+      try
+        set ly to lyrics of tr
+      on error
+        set ly to ""
+      end try
+      return "Music" & "§" & st & "§" & (name of tr) & "§" & (artist of tr) & "§" & (album of tr) & "§" & ly
+    end if
+  end if
+end tell
+return ""
+"""
+
+_SPOTIFY_SCRIPT = """
+tell application "Spotify"
+  if it is running then
+    set st to player state as text
+    if st is not equal to "stopped" then
+      return "Spotify" & "§" & st & "§" & (name of current track) & "§" & (artist of current track) & "§" & (album of current track) & "§"
+    end if
+  end if
+end tell
+return ""
+"""
+
+
+def _osascript(script):
+    try:
+        out = subprocess.run(["osascript", "-e", script],
+                             capture_output=True, text=True, timeout=5)
+        return out.stdout.strip()
+    except Exception:
+        return ""
+
+
+def query_now_playing():
+    """Return a now_playing dict, or None when nothing is playing."""
+    if not HAS_OSASCRIPT:
+        return None
+    for script in (_MUSIC_SCRIPT, _SPOTIFY_SCRIPT):
+        raw = _osascript(script)
+        if not raw:
+            continue
+        parts = raw.split("§")
+        if len(parts) < 6:
+            continue
+        return {
+            "source": parts[0], "state": parts[1], "title": parts[2],
+            "artist": parts[3], "album": parts[4], "lyrics": parts[5],
+        }
+    return None
+
+
+def now_playing_loop(conn, send_lock, stop_event):
+    """Push now_playing to one client every 4s, only when it changed."""
+    last = None
+    while not stop_event.is_set():
+        np = query_now_playing()
+        payload = {"type": "now_playing", "state": "stopped"}
+        if np:
+            payload.update(np)
+        line = json.dumps(payload, ensure_ascii=False)
+        if line != last:
+            try:
+                with send_lock:
+                    conn.sendall(line.encode("utf-8") + b"\n")
+                last = line
+            except OSError:
+                break
+        stop_event.wait(4)
+
+
 def handle_client(conn, addr, injector, saved_token, pair_code):
     print(f"[+] client {addr}")
     f = conn.makefile("r", encoding="utf-8", newline="\n")
     authed = False
+    send_lock = threading.Lock()
+    stop_event = threading.Event()
+    poller_started = False
     try:
         for line in f:
             line = line.strip()
@@ -281,6 +373,14 @@ def handle_client(conn, addr, injector, saved_token, pair_code):
                 conn.sendall(b'{"type":"error","message":"not paired"}\n')
                 break
 
+            # Touch Bar: once authed, start pushing Now Playing to
+            # this client (Music app, fallback Spotify), every 4s.
+            if authed and not poller_started:
+                poller_started = True
+                threading.Thread(target=now_playing_loop,
+                                 args=(conn, send_lock, stop_event),
+                                 daemon=True).start()
+
             if mtype == "key":
                 code = msg.get("code")
                 if isinstance(code, str):
@@ -300,6 +400,7 @@ def handle_client(conn, addr, injector, saved_token, pair_code):
     except (ConnectionResetError, BrokenPipeError, OSError):
         pass
     finally:
+        stop_event.set()
         injector.release_all()
         try:
             conn.close()
