@@ -47,7 +47,7 @@ final class TransportManager: NSObject, ObservableObject {
     private var browser: NetServiceBrowser?
     private var bonjourHosts: [String] = []
 
-    init() {
+    override init() {
         manualHost = UserDefaults.standard.string(forKey: "remotekey.manualHost") ?? ""
         startBonjour()
     }
