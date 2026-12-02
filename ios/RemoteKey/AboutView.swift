@@ -7,8 +7,8 @@ struct AboutView: View {
 
     private var versionText: String {
         let info = Bundle.main.infoDictionary
-        let version = info?["CFBundleShortVersionString"] as? String ?? "1.3.0"
-        let build = info?["CFBundleVersion"] as? String ?? "4"
+        let version = info?["CFBundleShortVersionString"] as? String ?? "1.4.0"
+        let build = info?["CFBundleVersion"] as? String ?? "12"
         return "Version \(version) (Build \(build))"
     }
 
@@ -22,8 +22,9 @@ struct AboutView: View {
                             .font(.system(size: 30, weight: .semibold))
                             .foregroundColor(.white)
                             .frame(width: 72, height: 72)
-                            .background(Color.blue)
+                            .background(LiquidGlass.accent)
                             .cornerRadius(18)
+                            .shadow(color: .blue.opacity(0.35), radius: 12, x: 0, y: 5)
                         Text("RemoteKey")
                             .font(.system(size: 26, weight: .bold))
                         Text(versionText)
@@ -87,8 +88,7 @@ struct AboutView: View {
                                     .foregroundColor(.secondary)
                             }
                             .padding(12)
-                            .background(Color(.systemGray6))
-                            .cornerRadius(14)
+                            .glassCard(radius: 14)
                         }
                     }
 
