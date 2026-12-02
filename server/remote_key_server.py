@@ -42,6 +42,7 @@ try:
         CGEventCreateKeyboardEvent,
         CGEventCreateMouseEvent,
         CGEventCreateScrollWheelEvent,
+        CGEventKeyboardSetUnicodeString,
         CGEventGetLocation,
         CGEventPost,
         CGEventSetFlags,
@@ -83,6 +84,8 @@ KEYCODES = {
     "f7": 98, "f8": 100, "f9": 101, "f10": 109, "f11": 103, "f12": 111,
     "left": 123, "right": 124, "down": 125, "up": 126,
     "home": 115, "end": 119, "pageup": 116, "pagedown": 121,
+    # v1.1 media keys (macOS keycodes used by the iOS media row).
+    "volumeup": 72, "volumedown": 73, "mute": 74,
 }
 
 MOD_FLAGS = {
@@ -184,6 +187,21 @@ class Injector:
             elif action == "double":
                 post(down_ev); post(up_ev); post(down_ev); post(up_ev)
 
+    def type_text(self, text):
+        """v1.1: type a whole string (clipboard paste) as Unicode keystrokes."""
+        if not HAS_QUARTZ:
+            print(f"[dry-run] type text: {text!r}")
+            return
+        if not text:
+            return
+        with self.lock:
+            down = CGEventCreateKeyboardEvent(self.source, 0, True)
+            CGEventKeyboardSetUnicodeString(down, len(text), text)
+            CGEventPost(kCGHIDEventTap, down)
+            up = CGEventCreateKeyboardEvent(self.source, 0, False)
+            CGEventKeyboardSetUnicodeString(up, len(text), text)
+            CGEventPost(kCGHIDEventTap, up)
+
     def scroll(self, dx, dy):
         if not HAS_QUARTZ:
             print(f"[dry-run] scroll dx={dx} dy={dy}")
@@ -275,6 +293,8 @@ def handle_client(conn, addr, injector, saved_token, pair_code):
                 injector.click(msg.get("button", "left"), msg.get("action", "tap"))
             elif mtype == "scroll":
                 injector.scroll(int(msg.get("dx", 0)), int(msg.get("dy", 0)))
+            elif mtype == "text":
+                injector.type_text(str(msg.get("text", "")))
             elif mtype == "release_all":
                 injector.release_all()
     except (ConnectionResetError, BrokenPipeError, OSError):
