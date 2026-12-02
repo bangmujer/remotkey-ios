@@ -62,9 +62,9 @@ struct KeyboardView: View {
     ]
 
     var body: some View {
-        VStack(spacing: 6) {
+        VStack(spacing: Adaptive.isPad ? 8 : 6) {
             ForEach(0..<MacKey.rows.count, id: \.self) { rowIndex in
-                HStack(spacing: 4) {
+                HStack(spacing: Adaptive.isPad ? 6 : 4) {
                     ForEach(MacKey.rows[rowIndex], id: \.label) { key in
                         KeyButton(
                             label: displayLabel(for: key),
@@ -213,20 +213,19 @@ private struct KeyButton: View {
     let action: () -> Void
     var onRelease: (() -> Void)? = nil
 
+    @Environment(\.verticalSizeClass) private var verticalSizeClass
     @State private var isPressed = false
     @State private var didFire = false
 
     var body: some View {
         ZStack(alignment: .top) {
             Text(label)
-                .font(.system(size: 13, weight: .medium))
+                .font(.system(size: Adaptive.isPad ? 15 : 13, weight: .medium))
                 .lineLimit(1)
                 .minimumScaleFactor(0.6)
-                .frame(maxWidth: .infinity, minHeight: 44)
-                .background(isActive ? Color.blue : (isPressed ? Color(.systemGray4) : Color(.systemGray5)))
+                .frame(maxWidth: .infinity, minHeight: Adaptive.keyHeight(vertical: verticalSizeClass))
                 .foregroundColor(isActive ? .white : .primary)
-                .cornerRadius(10)
-                .shadow(color: .black.opacity(0.08), radius: 1, x: 0, y: 1)
+                .glassKey(isActive: isActive, isPressed: isPressed)
                 .contentShape(Rectangle())
                 .gesture(
                     DragGesture(minimumDistance: 0)
@@ -250,10 +249,9 @@ private struct KeyButton: View {
                     .lineLimit(1)
                     .minimumScaleFactor(0.6)
                     .frame(width: 56, height: 56)
-                    .background(isActive ? Color.blue : Color(.systemGray6))
                     .foregroundColor(isActive ? .white : .primary)
-                    .cornerRadius(12)
-                    .shadow(color: .black.opacity(0.25), radius: 6, x: 0, y: 3)
+                    .glassKey(radius: 14, isActive: isActive)
+                    .shadow(color: .black.opacity(0.25), radius: 8, x: 0, y: 4)
                     .offset(y: -62)
                     .transition(.scale(scale: 0.8).combined(with: .opacity))
                     .zIndex(1)
@@ -283,8 +281,7 @@ private struct ShortcutButton: View {
                 .minimumScaleFactor(0.7)
                 .padding(.horizontal, 10)
                 .padding(.vertical, 8)
-                .background(Color(.systemGray4))
-                .cornerRadius(20)
+                .glassCard(radius: 20)
         }
         .buttonStyle(.plain)
     }
