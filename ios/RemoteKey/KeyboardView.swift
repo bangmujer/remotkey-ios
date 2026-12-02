@@ -67,6 +67,9 @@ struct KeyboardView: View {
                 ShortcutButton("Undo") { combo(["cmd"], 6) }       // Cmd+Z
                 ShortcutButton("Cmd Tab") { combo(["cmd"], 48) }   // Cmd+Tab
                 ShortcutButton("Spotlight") { combo(["cmd"], 49) } // Cmd+Space
+                // Force Quit: Cmd+Opt+Esc membuka jendela Force Quit di
+                // Mac — pilih app yang hang, tekan Enter untuk kill.
+                ShortcutButton("Force Quit") { combo(["cmd", "alt"], 53) }
             }
             .padding(.top, 4)
         }
