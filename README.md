@@ -17,6 +17,30 @@ double tap = double klik, geser 2 jari = scroll) + keyboard full
 (F1–F12, Esc, panah, Delete, modifier sticky Shift/Ctrl/Alt/Cmd,
 bar shortcut Copy/Paste/Cut/Undo/Cmd+Tab/Spotlight).
 
+## Baru di v1.1
+
+- **Keyboard ala iOS**: tombol yang ditekan muncul popup besar di
+  atas tombol + haptic ringan; label tidak ada lagi yang terpotong
+  ("shift" jadi simbol ⇧, "Tab App" jadi "Cmd Tab"); modifier aktif
+  jelas (biru + 🔒 kalau terkunci, • kalau sticky sekali pakai).
+- **Kartu status**: titik hijau/merah, status + transport/IP aktif,
+  tombol Sambung/Putus di dalam kartu; header baru dengan logo
+  keyboard + tagline.
+- **Server ditemukan**: server Bonjour yang ketemu di WiFi muncul
+  sebagai daftar yang bisa di-tap untuk langsung sambung; teks
+  bantuan USB jadi DisclosureGroup yang bisa dilipat.
+- **Trackpad berkursor**: titik kursor biru mengikuti jari di area
+  trackpad, plus tombol Klik Kiri / Klik Kanan di bawahnya; ada
+  slider sensitivitas 0,5x–2,0x (tersimpan, berlaku untuk gerak
+  dan scroll).
+- **Tombol media**: Volume − / + / Mute / Play-Pause (keycode
+  73 / 72 / 74 / F8=100).
+- **Tempel**: tempel teks clipboard iPhone ke Mac sebagai ketikan
+  (pesan baru `{"type":"text","text":"..."}` di `PROTOCOL.md`).
+- **AppIcon**: logo B — trackpad gelap dengan kursor panah putih
+  (`ios/RemoteKey/Assets.xcassets/AppIcon.appiconset/AppIcon-1024.png`,
+  1024x1024; ganti file itu saja kalau mau ganti logo).
+
 Protokol lengkap: lihat `PROTOCOL.md` (TCP port 8899, pesan JSON per
 baris, pairing kode 6 digit + token).
 
