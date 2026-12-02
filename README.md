@@ -6,7 +6,7 @@ RemoteKey turns an iPhone into a wireless mouse and full keyboard for a Mac over
 - **USB**: Personal Hotspot over cable (the cable is used as a network link, not as a USB HID device — the Mac server injects the input)
 - **Automatic**: tries the last known IP, the USB gateway `172.20.10.1`, the manual WiFi IP, and Bonjour hosts in parallel; the first host to respond wins
 
-The iPhone app includes a trackpad (tap = left click, two-finger tap = right click, double tap = double click, two-finger drag = scroll), a full keyboard (F1–F12, Esc, arrows, Delete, sticky or hold-to-apply Shift/Ctrl/Option/Command modifiers — hold ⌘ and tap V for a real Cmd+V, shortcut bar), and a Quick Shortcuts tab (edit, text formatting, system, and navigation shortcuts). See `PROTOCOL.md` for the complete wire protocol (TCP port 8899, one JSON message per line, 6-digit pairing code + persistent token).
+The iPhone app includes a trackpad (tap = left click, two-finger tap = right click, double tap = double click, two-finger drag = scroll), a full MacBook-style keyboard (F1–F12, Esc, arrows in an inverted-T, Delete, Fn key, Command and Option on both sides of Space, sticky or hold-to-apply Shift/Ctrl/Option/Command/Fn modifiers — hold ⌘ and tap V for a real Cmd+V; Fn+arrows = Home/End/PgUp/PgDn, Fn+Delete = forward delete, shortcut bar), and a Quick Shortcuts tab (edit, text formatting, system, and navigation shortcuts). See `PROTOCOL.md` for the complete wire protocol (TCP port 8899, one JSON message per line, 6-digit pairing code + persistent token).
 
 ## 1. Server on the Mac
 
