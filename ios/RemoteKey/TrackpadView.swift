@@ -96,6 +96,17 @@ private struct TrackpadPad: UIViewRepresentable {
         view.addGestureRecognizer(doubleTap)
         tap1.require(toFail: doubleTap)
 
+        // v1.6.0: 3 jari — swipe = Mission Control / ganti desktop.
+        // (Pan biasa max 2 jari, jadi tidak bentrok.)
+        let pan3 = UIPanGestureRecognizer(target: context.coordinator, action: #selector(Coordinator.pan3(_:)))
+        pan3.minimumNumberOfTouches = 3
+        pan3.maximumNumberOfTouches = 3
+        view.addGestureRecognizer(pan3)
+
+        // v1.6.0: pinch = zoom (Cmd + / Cmd -).
+        let pinch = UIPinchGestureRecognizer(target: context.coordinator, action: #selector(Coordinator.pinch(_:)))
+        view.addGestureRecognizer(pinch)
+
         context.coordinator.view = view
         return view
     }
@@ -177,6 +188,65 @@ private struct TrackpadPad: UIViewRepresentable {
         @objc func doubleTap(_ g: UITapGestureRecognizer) {
             if let view = view { flashCursor(at: g.location(in: view)) }
             view?.onMessage?(.click(button: "left", action: "double"))
+        }
+
+        // MARK: - v1.6.0: gesture 3 jari + pinch
+
+        private func sendKey(code: Int, mods: [String]) {
+            view?.onMessage?(.key(code: code, down: true, mods: mods))
+            view?.onMessage?(.key(code: code, down: false, mods: mods))
+        }
+
+        /// 3-finger swipe — sekali per gesture, setelah melewati
+        /// ambang 40pt supaya gerakan kecil tidak ketrigger.
+        private var pan3Fired = false
+
+        @objc func pan3(_ g: UIPanGestureRecognizer) {
+            switch g.state {
+            case .began:
+                pan3Fired = false
+            case .changed:
+                guard !pan3Fired else { return }
+                let v = g.translation(in: view)
+                guard abs(v.x) > 40 || abs(v.y) > 40 else { return }
+                pan3Fired = true
+                if abs(v.x) > abs(v.y) {
+                    // Kiri/kanan = ganti desktop (Ctrl + panah):
+                    // swipe kiri -> desktop kanan, swipe kanan -> kiri.
+                    sendKey(code: v.x < 0 ? 124 : 123, mods: ["ctrl"])
+                } else if v.y < 0 {
+                    // Ke atas = Mission Control (Ctrl + atas).
+                    sendKey(code: 126, mods: ["ctrl"])
+                } else {
+                    // Ke bawah = App Exposé (Ctrl + bawah).
+                    sendKey(code: 125, mods: ["ctrl"])
+                }
+            case .ended, .cancelled:
+                pan3Fired = false
+            default:
+                break
+            }
+        }
+
+        /// Pinch — tiap 25% perubahan skala kirim satu langkah zoom.
+        private var lastPinchScale: CGFloat = 1.0
+
+        @objc func pinch(_ g: UIPinchGestureRecognizer) {
+            switch g.state {
+            case .began:
+                lastPinchScale = 1.0
+            case .changed:
+                let delta = g.scale / lastPinchScale
+                if delta > 1.25 {
+                    lastPinchScale = g.scale
+                    sendKey(code: 24, mods: ["cmd"]) // Cmd + = (zoom in)
+                } else if delta < 0.8 {
+                    lastPinchScale = g.scale
+                    sendKey(code: 27, mods: ["cmd"]) // Cmd + - (zoom out)
+                }
+            default:
+                break
+            }
         }
     }
 }
