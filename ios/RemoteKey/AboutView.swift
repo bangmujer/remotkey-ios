@@ -35,22 +35,24 @@ struct AboutView: View {
 
                     // MARK: Tentang aplikasi
                     VStack(alignment: .leading, spacing: 8) {
-                        Text("Tentang")
+                        Text("About")
                             .font(.headline)
-                        Text("RemoteKey mengubah iPhone menjadi mouse dan keyboard nirkabel untuk Mac — lewat WiFi atau kabel USB. Dilengkapi trackpad dengan kursor, keyboard lengkap dengan haptic dan popup tombol ala keyboard iOS, Touch Bar dengan lagu yang sedang diputar dan lirik, serta menu Shortcut cepat untuk semua pintasan macOS.")
+                        Text("RemoteKey turns your iPhone into a wireless mouse and keyboard for Mac — over WiFi or USB. It includes a trackpad with a visible cursor, a full keyboard with haptics and iOS-style key popups, a Touch Bar with Now Playing, lyrics and subtitles, and Quick Shortcuts for every macOS shortcut.")
                             .font(.body)
                             .foregroundColor(.secondary)
                     }
 
                     // MARK: Fitur singkat
                     VStack(alignment: .leading, spacing: 8) {
-                        Text("Fitur")
+                        Text("Features")
                             .font(.headline)
                         ForEach([
-                            "Trackpad + keyboard full F1–F12",
-                            "Touch Bar: Now Playing, media, lirik & subtitle",
-                            "Shortcut cepat: edit, sistem, navigasi",
-                            "Auto-discovery server & plug-and-play USB",
+                            "Trackpad + full F1–F12 keyboard",
+                            "Touch Bar: Now Playing, media, lyrics & subtitles",
+                            "Quick Shortcuts: edit, system, navigation",
+                            "Symbols & full emoji browser",
+                            "Screen view & presentation remote",
+                            "Auto server discovery & plug-and-play USB",
                         ], id: \.self) { item in
                             HStack(spacing: 8) {
                                 Image(systemName: "checkmark.circle.fill")
@@ -64,7 +66,7 @@ struct AboutView: View {
 
                     // MARK: GitHub + repo
                     VStack(alignment: .leading, spacing: 8) {
-                        Text("Kode Sumber")
+                        Text("Source Code")
                             .font(.headline)
                         Link(destination: URL(string: "https://github.com/bangmujer/remotkey-ios")!) {
                             HStack(spacing: 10) {
@@ -109,7 +111,7 @@ struct AboutView: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .navigationBarTrailing) {
-                    Button("Tutup") { dismiss() }
+                    Button("Close") { dismiss() }
                 }
             }
         }
