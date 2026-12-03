@@ -4,7 +4,7 @@ import UIKit
 /// Layar utama — dipisah dua bagian (v1.5.0) supaya layar kendali
 /// tidak kepanjangan:
 /// - Remote: kendali langsung (trackpad / keyboard / shortcut /
-///   simbol / layar / slide) + pill status koneksi ringkas di atas.
+///   simbol / layar / slide / ketik) + pill status koneksi ringkas di atas.
 ///   Kalau belum terhubung, pill-nya mengarah ke Setup.
 /// - Setup: semua pengaturan koneksi ke server Mac (mode transport,
 ///   IP manual, cara pakai USB, Sambung/Putus, pairing, server
@@ -30,6 +30,7 @@ struct ContentView: View {
         case simbol = "Simbol"
         case layar = "Layar"
         case presentasi = "Slide"
+        case ketik = "Ketik"
     }
 
     var body: some View {
@@ -258,6 +259,15 @@ struct ContentView: View {
                             PresentationView(
                                 onMessage: { msg in transport.send(msg) },
                                 isConnected: transport.isConnected
+                            )
+                            .padding(.horizontal)
+                        } else if tab == .ketik {
+                            // v1.6.2: ketik pakai keyboard native iPhone —
+                            // menu sendiri (bukan Tempel / keyboard virtual).
+                            NativeTypeView(
+                                isConnected: transport.isConnected,
+                                onText: { text in transport.sendText(text) },
+                                onMessage: { msg in transport.send(msg) }
                             )
                             .padding(.horizontal)
                         } else {
