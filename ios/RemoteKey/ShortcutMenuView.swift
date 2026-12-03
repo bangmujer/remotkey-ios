@@ -9,8 +9,33 @@ struct ShortcutMenuView: View {
     var onMessage: (RemoteMessage) -> Void
     var isConnected: Bool
 
+    /// v1.6.0: shortcut buatan sendiri + konfirmasi daya.
+    @StateObject private var customStore = CustomShortcutStore()
+    @State private var showCustomEditor = false
+    @State private var editingCustom = false
+    @State private var confirmPower: String?
+
     var body: some View {
         VStack(alignment: .leading, spacing: 18) {
+            customSection()
+            actionSection(title: "Mac", icon: "desktopcomputer", items: [
+                ActionItem(label: "Kunci", hint: "Lock", systemName: "lock", action: { onMessage(.power(action: "lock")) }),
+                ActionItem(label: "Tidur", hint: "Sleep", systemName: "moon.zzz", action: { onMessage(.power(action: "sleep")) }),
+                ActionItem(label: "Restart", hint: "Reboot", systemName: "arrow.clockwise", action: { confirmPower = "restart" }),
+                ActionItem(label: "Matikan", hint: "Shutdown", systemName: "power", action: { confirmPower = "shutdown" }),
+            ])
+            actionSection(title: "Aplikasi", icon: "square.grid.2x2", items: [
+                ActionItem(label: "Safari", hint: "Browser", systemName: "safari", action: { onMessage(.launch(app: "Safari")) }),
+                ActionItem(label: "Finder", hint: "File", systemName: "folder", action: { onMessage(.launch(app: "Finder")) }),
+                ActionItem(label: "Terminal", hint: "Shell", systemName: "terminal", action: { onMessage(.launch(app: "Terminal")) }),
+                ActionItem(label: "Notes", hint: "Catatan", systemName: "note.text", action: { onMessage(.launch(app: "Notes")) }),
+                ActionItem(label: "Music", hint: "Musik", systemName: "music.note", action: { onMessage(.launch(app: "Music")) }),
+                ActionItem(label: "Mail", hint: "Email", systemName: "envelope", action: { onMessage(.launch(app: "Mail")) }),
+                ActionItem(label: "Kalender", hint: "Calendar", systemName: "calendar", action: { onMessage(.launch(app: "Calendar")) }),
+                ActionItem(label: "Foto", hint: "Photos", systemName: "photo", action: { onMessage(.launch(app: "Photos")) }),
+                ActionItem(label: "Pesan", hint: "Messages", systemName: "message", action: { onMessage(.launch(app: "Messages")) }),
+                ActionItem(label: "Pengaturan", hint: "Settings", systemName: "gearshape", action: { onMessage(.launch(app: "System Settings")) }),
+            ])
             section(title: "Edit", icon: "pencil.and.scribble", items: [
                 ShortcutItem(label: "Salin", hint: "⌘C", systemName: "doc.on.doc", mods: ["cmd"], code: 8),
                 ShortcutItem(label: "Tempel", hint: "⌘V", systemName: "clipboard", mods: ["cmd"], code: 9),
@@ -91,6 +116,85 @@ struct ShortcutMenuView: View {
             ])
         }
         .disabled(!isConnected)
+        .sheet(isPresented: $showCustomEditor) {
+            CustomShortcutEditorView { item in customStore.add(item) }
+        }
+        .alert(confirmPower == "restart" ? "Restart Mac?" : "Matikan Mac?",
+               isPresented: Binding(
+                   get: { confirmPower != nil },
+                   set: { if !$0 { confirmPower = nil } }
+               )) {
+            Button(confirmPower == "restart" ? "Restart" : "Matikan", role: .destructive) {
+                if let action = confirmPower { onMessage(.power(action: action)) }
+                confirmPower = nil
+            }
+            Button("Batal", role: .cancel) { confirmPower = nil }
+        } message: {
+            Text(confirmPower == "restart" ? "Mac akan restart sekarang." : "Mac akan mati sekarang.")
+        }
+    }
+
+    /// v1.6.0: shortcut buatan sendiri — tile kirim kombinasi,
+    /// mode Edit (tap tile = hapus), "+" buka editor.
+    private func customSection() -> some View {
+        VStack(alignment: .leading, spacing: 8) {
+            HStack(spacing: 6) {
+                Image(systemName: "star")
+                    .font(.system(size: 13, weight: .semibold))
+                    .foregroundStyle(LiquidGlass.accent)
+                Text("Buat Sendiri")
+                    .font(.subheadline)
+                    .fontWeight(.semibold)
+                Spacer()
+                if !customStore.items.isEmpty {
+                    Button(editingCustom ? "Selesai" : "Edit") {
+                        editingCustom.toggle()
+                    }
+                    .font(.caption)
+                    .fontWeight(.semibold)
+                }
+            }
+            LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible()), GridItem(.flexible())], spacing: 8) {
+                ForEach(customStore.items) { item in
+                    ShortcutTile(label: item.name, hint: item.hint, systemName: editingCustom ? "trash" : "star.fill") {
+                        UIImpactFeedbackGenerator(style: .light).impactOccurred()
+                        if editingCustom {
+                            customStore.remove(item)
+                            if customStore.items.isEmpty { editingCustom = false }
+                        } else {
+                            onMessage(.key(code: item.code, down: true, mods: item.mods))
+                            onMessage(.key(code: item.code, down: false, mods: item.mods))
+                        }
+                    }
+                }
+                ShortcutTile(label: "Buat Baru", hint: "Rekam", systemName: "plus") {
+                    UIImpactFeedbackGenerator(style: .light).impactOccurred()
+                    showCustomEditor = true
+                }
+            }
+        }
+    }
+
+    /// v1.6.0: tile aksi bebas (daya, buka aplikasi) — bukan keycode.
+    private func actionSection(title: String, icon: String, items: [ActionItem]) -> some View {
+        VStack(alignment: .leading, spacing: 8) {
+            HStack(spacing: 6) {
+                Image(systemName: icon)
+                    .font(.system(size: 13, weight: .semibold))
+                    .foregroundStyle(LiquidGlass.accent)
+                Text(title)
+                    .font(.subheadline)
+                    .fontWeight(.semibold)
+            }
+            LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible()), GridItem(.flexible())], spacing: 8) {
+                ForEach(items, id: \.label) { item in
+                    ShortcutTile(label: item.label, hint: item.hint, systemName: item.systemName) {
+                        UIImpactFeedbackGenerator(style: .light).impactOccurred()
+                        item.action()
+                    }
+                }
+            }
+        }
     }
 
     private func section(title: String, icon: String, items: [ShortcutItem]) -> some View {
@@ -105,7 +209,7 @@ struct ShortcutMenuView: View {
             }
             LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible()), GridItem(.flexible())], spacing: 8) {
                 ForEach(items, id: \.label) { item in
-                    ShortcutTile(item: item) {
+                    ShortcutTile(label: item.label, hint: item.hint, systemName: item.systemName) {
                         UIImpactFeedbackGenerator(style: .light).impactOccurred()
                         onMessage(.key(code: item.code, down: true, mods: item.mods))
                         onMessage(.key(code: item.code, down: false, mods: item.mods))
@@ -124,8 +228,18 @@ private struct ShortcutItem {
     let code: Int
 }
 
+/// v1.6.0: tile aksi bebas (daya, buka aplikasi) — bukan keycode.
+private struct ActionItem {
+    let label: String
+    let hint: String
+    let systemName: String
+    let action: () -> Void
+}
+
 private struct ShortcutTile: View {
-    let item: ShortcutItem
+    let label: String
+    let hint: String
+    let systemName: String
     let action: () -> Void
 
     @State private var isPressed = false
@@ -133,14 +247,14 @@ private struct ShortcutTile: View {
     var body: some View {
         Button(action: action) {
             VStack(spacing: 4) {
-                Image(systemName: item.systemName)
+                Image(systemName: systemName)
                     .font(.system(size: 18, weight: .semibold))
                     .foregroundStyle(LiquidGlass.accent)
-                Text(item.label)
+                Text(label)
                     .font(.system(size: 12, weight: .semibold))
                     .lineLimit(1)
                     .minimumScaleFactor(0.7)
-                Text(item.hint)
+                Text(hint)
                     .font(.system(size: 10, weight: .medium))
                     .foregroundColor(.secondary)
                     .lineLimit(1)
