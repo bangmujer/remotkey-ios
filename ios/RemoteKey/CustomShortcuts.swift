@@ -118,8 +118,8 @@ struct CustomShortcutEditorView: View {
                                         .padding(.vertical, 8)
                                         .background(
                                             selectedCode == key.code
-                                                ? LiquidGlass.accent
-                                                : Color.secondary.opacity(0.12)
+                                                ? AnyShapeStyle(LiquidGlass.accent)
+                                                : AnyShapeStyle(Color.secondary.opacity(0.12))
                                         )
                                         .foregroundColor(selectedCode == key.code ? .white : .primary)
                                         .cornerRadius(8)
@@ -169,7 +169,7 @@ struct CustomShortcutEditorView: View {
             }
             .frame(maxWidth: .infinity)
             .padding(.vertical, 10)
-            .background(mods.contains(key) ? LiquidGlass.accent : Color.secondary.opacity(0.12))
+            .background(mods.contains(key) ? AnyShapeStyle(LiquidGlass.accent) : AnyShapeStyle(Color.secondary.opacity(0.12)))
             .foregroundColor(mods.contains(key) ? .white : .primary)
             .cornerRadius(12)
         }
