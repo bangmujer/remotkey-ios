@@ -30,6 +30,14 @@ final class TransportManager: NSObject, ObservableObject {
     /// (pushed by the server as {"type":"now_playing", ...}).
     @Published var nowPlaying: NowPlaying?
 
+    /// v1.6.0: screenshot layar Mac (server membalas
+    /// {"type":"screenshot","data": base64 JPEG}).
+    @Published var screenshotData: Data?
+    @Published var screenshotUpdatedAt: Date?
+    @Published var screenshotError: String?
+    /// v1.6.0: isi clipboard Mac (tombol Ambil di layar Remote).
+    @Published var macClipboard: String?
+
     /// v1.1: trackpad sensitivity 0.5x-2.0x (default 1.0x), persisted.
     @Published var sensitivity: Double = {
         let v = UserDefaults.standard.double(forKey: "remotekey.sensitivity")
@@ -83,6 +91,19 @@ final class TransportManager: NSObject, ObservableObject {
     func sendText(_ text: String) {
         guard isConnected, !text.isEmpty else { return }
         sendRaw(RemoteMessage.text(text: text).jsonLine)
+    }
+
+    /// v1.6.0: minta screenshot layar Mac (tab Layar).
+    func requestScreenshot() {
+        guard isConnected else { return }
+        screenshotError = nil
+        sendRaw(RemoteMessage.screenshot.jsonLine)
+    }
+
+    /// v1.6.0: minta isi clipboard Mac (tombol Ambil).
+    func requestMacClipboard() {
+        guard isConnected else { return }
+        sendRaw(RemoteMessage.clipboardGet.jsonLine)
     }
 
     // MARK: - Connect
@@ -300,6 +321,29 @@ final class TransportManager: NSObject, ObservableObject {
             )
             DispatchQueue.main.async { [weak self] in
                 self?.nowPlaying = np.state == "stopped" ? nil : np
+            }
+        case "screenshot":
+            // v1.6.0: jawaban atas {"type":"screenshot"} — satu baris
+            // JSON berisi JPEG base64 (bisa ratusan KB; receiveLoop
+            // sudah mengakumulasi baris sepanjang apa pun).
+            if let b64 = obj["data"] as? String,
+               let data = Data(base64Encoded: b64) {
+                DispatchQueue.main.async { [weak self] in
+                    self?.screenshotData = data
+                    self?.screenshotUpdatedAt = Date()
+                    self?.screenshotError = nil
+                }
+            } else {
+                DispatchQueue.main.async { [weak self] in
+                    self?.screenshotError = obj["error"] as? String ?? "Gagal ambil screenshot"
+                }
+            }
+        case "clipboard":
+            // v1.6.0: jawaban atas {"type":"clipboard_get"}.
+            if let text = obj["text"] as? String {
+                DispatchQueue.main.async { [weak self] in
+                    self?.macClipboard = text
+                }
             }
         default:
             break
