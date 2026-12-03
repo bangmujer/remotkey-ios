@@ -3,9 +3,9 @@ import UIKit
 
 /// Layar utama — dipisah dua bagian (v1.5.0) supaya layar kendali
 /// tidak kepanjangan:
-/// - Remote: kendali langsung (trackpad / keyboard / shortcut) +
-///   pill status koneksi ringkas di atas. Kalau belum terhubung,
-///   pill-nya mengarah ke Setup.
+/// - Remote: kendali langsung (trackpad / keyboard / shortcut /
+///   simbol / layar / slide) + pill status koneksi ringkas di atas.
+///   Kalau belum terhubung, pill-nya mengarah ke Setup.
 /// - Setup: semua pengaturan koneksi ke server Mac (mode transport,
 ///   IP manual, cara pakai USB, Sambung/Putus, pairing, server
 ///   ditemukan, sensitivitas) — pindah ke SetupView.
@@ -28,6 +28,8 @@ struct ContentView: View {
         case keyboard = "Keyboard"
         case shortcut = "Shortcut"
         case simbol = "Simbol"
+        case layar = "Layar"
+        case presentasi = "Slide"
     }
 
     var body: some View {
@@ -128,9 +130,32 @@ struct ContentView: View {
                                 pasteClipboard()
                             }
                             .disabled((UIPasteboard.general.string ?? "").isEmpty)
+                            // v1.6.0: Ambil — clipboard Mac -> iPhone
+                            // (kebalikan Tempel: copy di Mac, tempel di HP).
+                            MediaKeyButton(systemName: "arrow.down.doc", label: "Ambil") {
+                                UIImpactFeedbackGenerator(style: .light).impactOccurred()
+                                transport.requestMacClipboard()
+                            }
                         }
                         .disabled(!transport.isConnected)
                         .padding(.horizontal)
+                        .onChange(of: transport.macClipboard) { text in
+                            guard let text = text else { return }
+                            transport.macClipboard = nil
+                            guard !text.isEmpty else {
+                                pasteNotice = "Clipboard Mac kosong"
+                                DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
+                                    pasteNotice = ""
+                                }
+                                return
+                            }
+                            UIPasteboard.general.string = text
+                            let preview = text.count > 60 ? String(text.prefix(60)) + "…" : text
+                            pasteNotice = "Disalin dari Mac: \(preview)"
+                            DispatchQueue.main.asyncAfter(deadline: .now() + 2.5) {
+                                pasteNotice = ""
+                            }
+                        }
                         if !pasteNotice.isEmpty {
                             Text(pasteNotice)
                                 .font(.caption)
@@ -169,7 +194,7 @@ struct ContentView: View {
                                 .buttonStyle(.bordered)
                             }
                             .disabled(!transport.isConnected)
-                            Text("1 jari geser = gerak • tap = klik kiri • tap 2 jari = klik kanan • double tap = double klik • geser 2 jari = scroll")
+                            Text("1 jari geser = gerak • tap = klik kiri • tap 2 jari = klik kanan • double tap = double klik • geser 2 jari = scroll • geser 3 jari = Mission Control / ganti desktop • cubit = zoom")
                                 .font(.caption)
                                 .foregroundColor(.secondary)
                                 .multilineTextAlignment(.center)
@@ -195,6 +220,17 @@ struct ContentView: View {
                             SymbolsView(
                                 isConnected: transport.isConnected,
                                 onText: { text in transport.sendText(text) }
+                            )
+                            .padding(.horizontal)
+                        } else if tab == .layar {
+                            // v1.6.0: lihat screenshot layar Mac.
+                            ScreenView(transport: transport)
+                                .padding(.horizontal)
+                        } else if tab == .presentasi {
+                            // v1.6.0: mode presentasi (Keynote/PowerPoint).
+                            PresentationView(
+                                onMessage: { msg in transport.send(msg) },
+                                isConnected: transport.isConnected
                             )
                             .padding(.horizontal)
                         } else {
