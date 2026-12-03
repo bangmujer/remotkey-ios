@@ -48,7 +48,7 @@ struct ContentView: View {
                         VStack(alignment: .leading, spacing: 2) {
                             Text("RemoteKey")
                                 .font(.system(size: 22, weight: .bold))
-                            Text("iPhone jadi keyboard & mouse Mac")
+                            Text("Turn your iPhone into a mouse & keyboard for Mac")
                                 .font(.caption)
                                 .foregroundColor(.secondary)
                         }
