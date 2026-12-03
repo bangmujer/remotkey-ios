@@ -1,0 +1,140 @@
+import SwiftUI
+import UIKit
+
+/// Ketik — menu sendiri (v1.6.2): ketik pakai keyboard NATIVE iPhone,
+/// tiap huruf langsung dikirim ke Mac (live typing).
+///
+/// Beda dengan Tempel (kirim clipboard sekali jadi) dan keyboard
+/// virtual di app (tombol per tombol): di sini user mengetik seperti
+/// biasa di keyboard iOS — autocorrect + kapital otomatis DIMATIKAN
+/// supaya teks yang tampil di layar HP sama persis dengan yang
+/// dikirim ke Mac (kalau autocorrect aktif, iOS bisa mengubah huruf
+/// yang sudah terkirim diam-diam).
+///
+/// Cara kerja: setiap perubahan teks dihitung diff-nya terhadap
+/// baseline terakhir — huruf baru dikirim lewat sendText, hapusan
+/// (backspace) dikirim sebagai tombol Delete (keycode 51), edit di
+/// tengah dihitung sebagai hapus + ketik ulang. Tombol Bersihkan
+/// hanya mengosongkan kolom di HP (tidak menghapus teks di Mac).
+struct NativeTypeView: View {
+    let isConnected: Bool
+    let onText: (String) -> Void
+    let onMessage: (RemoteMessage) -> Void
+
+    @State private var text = ""
+    @State private var baseline = ""
+    @State private var suppressDiff = false
+    @FocusState private var focused: Bool
+
+    var body: some View {
+        VStack(spacing: 12) {
+            // MARK: Area ketik — tap di mana saja untuk buka keyboard.
+            VStack(alignment: .leading, spacing: 8) {
+                HStack {
+                    Image(systemName: "keyboard")
+                        .foregroundColor(.blue)
+                    Text("Ketik di sini")
+                        .font(.subheadline)
+                        .fontWeight(.semibold)
+                    Spacer()
+                    Text(focused ? "Keyboard aktif" : "Ketuk untuk mengetik")
+                        .font(.caption)
+                        .foregroundColor(.secondary)
+                }
+                TextField("Ketik, teks langsung masuk ke Mac…", text: $text)
+                    .textFieldStyle(.plain)
+                    .font(.body)
+                    .autocorrectionDisabled()
+                    .textInputAutocapitalization(.never)
+                    .focused($focused)
+                    .submitLabel(.return)
+                    .onSubmit { sendReturn() }
+                    .onChange(of: text) { newText in
+                        applyDiff(newText: newText)
+                    }
+                Text("Setiap huruf dikirim langsung ke Mac — ketik seperti biasa, backspace juga ikut terhapus di Mac.")
+                    .font(.caption)
+                    .foregroundColor(.secondary)
+            }
+            .padding(14)
+            .glassCard(radius: 16)
+            .onTapGesture { focused = true }
+            .disabled(!isConnected)
+
+            // MARK: Aksi cepat
+            HStack(spacing: 12) {
+                Button {
+                    UIImpactFeedbackGenerator(style: .light).impactOccurred()
+                    sendReturn()
+                } label: {
+                    Label("Enter", systemImage: "return")
+                        .frame(maxWidth: .infinity)
+                }
+                .buttonStyle(.bordered)
+                Button {
+                    UIImpactFeedbackGenerator(style: .light).impactOccurred()
+                    suppressDiff = true
+                    text = ""
+                } label: {
+                    Label("Bersihkan", systemImage: "trash")
+                        .frame(maxWidth: .infinity)
+                }
+                .buttonStyle(.bordered)
+            }
+            .disabled(!isConnected)
+
+            if !isConnected {
+                Text("Sambungkan dulu ke Mac di Setup.")
+                    .font(.caption)
+                    .foregroundColor(.secondary)
+            }
+        }
+        .onAppear {
+            if isConnected {
+                focused = true
+            }
+        }
+    }
+
+    // MARK: - Diff: kirim hanya perubahan (huruf baru / hapusan)
+
+    private func applyDiff(newText: String) {
+        if suppressDiff {
+            suppressDiff = false
+            baseline = newText
+            return
+        }
+        guard isConnected else {
+            baseline = newText
+            return
+        }
+        let oldChars = Array(baseline)
+        let newChars = Array(newText)
+        var prefix = 0
+        while prefix < oldChars.count && prefix < newChars.count && oldChars[prefix] == newChars[prefix] {
+            prefix += 1
+        }
+        var suffix = 0
+        while suffix < (oldChars.count - prefix) && suffix < (newChars.count - prefix)
+            && oldChars[oldChars.count - 1 - suffix] == newChars[newChars.count - 1 - suffix] {
+            suffix += 1
+        }
+        let deleteCount = oldChars.count - prefix - suffix
+        for _ in 0..<deleteCount {
+            onMessage(.key(code: 51, down: true, mods: []))
+            onMessage(.key(code: 51, down: false, mods: []))
+        }
+        if prefix + suffix < newChars.count {
+            let inserted = String(newChars[prefix..<(newChars.count - suffix)])
+            if !inserted.isEmpty {
+                onText(inserted)
+            }
+        }
+        baseline = newText
+    }
+
+    private func sendReturn() {
+        onMessage(.key(code: 36, down: true, mods: []))
+        onMessage(.key(code: 36, down: false, mods: []))
+    }
+}
