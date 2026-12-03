@@ -6,7 +6,7 @@ RemoteKey turns an iPhone into a wireless mouse and full keyboard for a Mac over
 - **USB**: Personal Hotspot over cable (the cable is used as a network link, not as a USB HID device — the Mac server injects the input)
 - **Automatic**: tries the last known IP, the USB gateway `172.20.10.1`, the manual WiFi IP, and Bonjour hosts in parallel; the first host to respond wins
 
-The iPhone app has two screens: **Remote** (the controls) and **Setup** (all connection settings). Remote offers a trackpad (tap = left click, two-finger tap = right click, double tap = double click, two-finger drag = scroll, three-finger swipe = Mission Control / switch desktop, pinch = zoom), a full MacBook-style keyboard (F1–F12, Esc, arrows in an inverted-T, Delete, Fn key, Command and Option on both sides of Space, sticky or hold-to-apply Shift/Ctrl/Option/Command/Fn modifiers — hold ⌘ and tap V for a real Cmd+V; Fn+arrows = Home/End/PgUp/PgDn, Fn+Delete = forward delete, shortcut bar), a Quick Shortcuts tab (edit, text formatting, system, and navigation shortcuts, plus power controls, app launcher, and custom shortcuts), a Symbols tab with punctuation, currency symbols, quotes, and a complete emoji browser (3,963 emoji, Unicode 18.0), a Screen tab that shows a screenshot of the Mac display, and a Slide tab for controlling presentations. See `PROTOCOL.md` for the complete wire protocol (TCP port 8899, one JSON message per line, 6-digit pairing code + persistent token).
+The iPhone app has two screens: **Remote** (the controls) and **Setup** (all connection settings). Remote offers a trackpad (tap = left click, two-finger tap = right click, double tap = double click, two-finger drag = scroll, three-finger swipe = Mission Control / switch desktop, pinch = zoom), a full MacBook-style keyboard (F1–F12, Esc, arrows in an inverted-T, Delete, Fn key, Command and Option on both sides of Space, sticky or hold-to-apply Shift/Ctrl/Option/Command/Fn modifiers — hold ⌘ and tap V for a real Cmd+V; Fn+arrows = Home/End/PgUp/PgDn, Fn+Delete = forward delete, shortcut bar), a Quick Shortcuts tab (edit, text formatting, system, and navigation shortcuts, plus power controls, app launcher, and custom shortcuts), a Symbols tab with punctuation, currency symbols, quotes, and a complete emoji browser (3,963 emoji, Unicode 18.0), a Screen tab that shows a screenshot of the Mac display, a Slide tab for controlling presentations, and a Ketik tab for typing with the native iPhone keyboard (every keystroke is sent live to the Mac as you type). See `PROTOCOL.md` for the complete wire protocol (TCP port 8899, one JSON message per line, 6-digit pairing code + persistent token).
 
 ## 1. Server on the Mac
 
@@ -63,13 +63,13 @@ Then open `RemoteKey.xcodeproj` in Xcode and build to an iPhone. Unsigned IPA bu
 
 In the app (plug-and-play: it connects automatically on launch; no need to tap Connect unless disconnected manually):
 
-- **Remote** tab: a compact status pill (green = connected, orange = not connected; tap it to open Setup), media keys, Tempel (paste iPhone clipboard to the Mac) and Ambil (copy the Mac clipboard to the iPhone), then the Trackpad, Keyboard, Shortcut, Symbols, Layar, and Slide tabs
+- **Remote** tab: a compact status pill (green = connected, orange = not connected; tap it to open Setup), media keys, Tempel (paste iPhone clipboard to the Mac) and Ambil (copy the Mac clipboard to the iPhone), then the Trackpad, Keyboard, Shortcut, Symbols, Layar, Slide, and Ketik tabs
 - **Setup** tab: everything about the connection — transport mode (Automatic / WiFi / USB), manual WiFi IP, USB instructions, Connect/Disconnect, pairing code, discovered servers (Bonjour), and trackpad sensitivity
 - WiFi mode: enter the Mac's LAN IP once and tap Save (or run `dns-sd -R RemoteKey _remotekey._tcp local 8899` on the Mac so the app discovers it via Bonjour)
 - USB mode: enable Personal Hotspot on the iPhone, connect the cable, tap Trust if prompted — the app connects to `172.20.10.1:8899`
 - If prompted for a pairing code, enter the code shown by the server and tap Pair
 
-## 3. Features (v1.6.0)
+## 3. Features (v1.6.2)
 
 - Liquid Glass design in the style of iOS 26 / macOS 26, with an adaptive layout for iPhone and iPad (taller keys on iPad, wider content on regular-width screens)
 - Remote and Setup split (v1.5.0): the control screen stays short, with a compact connected-status pill; all connection settings live in Setup
@@ -82,6 +82,7 @@ In the app (plug-and-play: it connects automatically on launch; no need to tap C
 - Clipboard both ways (v1.6.0): Tempel pastes the iPhone clipboard to the Mac, Ambil copies the Mac clipboard to the iPhone
 - Presentation mode (v1.6.0): big Previous / Next slide buttons plus Black Screen (B), White Screen (W), Start (F5, PowerPoint), and End (Esc) for Keynote and PowerPoint
 - Custom shortcuts (v1.6.0): record your own key combinations as tiles in the Shortcut tab (pick a name, modifiers, and one key); saved on the iPhone, deletable in Edit mode
+- Ketik tab (v1.6.2): type with the native iPhone keyboard — every keystroke is sent live to the Mac as you type (backspace deletes there too); autocorrect and auto-capitalization are off so what you see is what the Mac gets; Enter and Clear buttons included
 - iOS-style keyboard: pressed keys pop up enlarged with haptic feedback; modifier lock state is clearly indicated; Shift / Caps Lock switches letter keys between lowercase and uppercase (and symbols to their shifted form), like the iOS system keyboard; hold a modifier with one finger and tap keys with another for real shortcuts (Cmd+V, Cmd+C, Cmd+A, …) — tap once for one key only, tap twice to lock
 - Media keys (volume, mute, play/pause) and paste from the iPhone clipboard
 - Quick Shortcuts tab: 66 shortcuts — edit, text formatting, system, navigation, app & window, and browser & file
@@ -121,6 +122,7 @@ remotkey-ios/
     EmojiData.swift             # complete Unicode 18.0 emoji list (3,963)
     ScreenView.swift            # Layar tab: Mac screenshot viewer
     PresentationView.swift      # Slide tab: presentation remote
+    NativeTypeView.swift        # Ketik tab: native iPhone keyboard live typing
     TouchBarView.swift          # Touch Bar: Now Playing + media + lyrics
     AboutView.swift             # About sheet: description, version, GitHub, credit
     Assets.xcassets/
