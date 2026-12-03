@@ -162,13 +162,40 @@ struct ContentView: View {
                                 .foregroundColor(.secondary)
                         }
 
-                        Picker("Mode", selection: $tab) {
-                            ForEach(Tab.allCases, id: \.self) { t in
-                                Text(t.rawValue).tag(t)
+                        // v1.6.1: chip geser, BUKAN segmented picker — 6 tab
+                        // tidak muat di segmented picker iPhone, labelnya
+                        // kepotong ("Trackp…", "Keybo…", "Shortc…").
+                        // Chip ala slider kategori emoji: label utuh,
+                        // yang aktif bergradasi, geser otomatis ke tab aktif.
+                        ScrollViewReader { proxy in
+                            ScrollView(.horizontal, showsIndicators: false) {
+                                HStack(spacing: 8) {
+                                    ForEach(Tab.allCases, id: \.self) { t in
+                                        Button {
+                                            UIImpactFeedbackGenerator(style: .light).impactOccurred()
+                                            tab = t
+                                        } label: {
+                                            Text(t.rawValue)
+                                                .font(.subheadline)
+                                                .fontWeight(.semibold)
+                                                .padding(.horizontal, 14)
+                                                .padding(.vertical, 8)
+                                                .background(tab == t ? AnyShapeStyle(LiquidGlass.accent) : AnyShapeStyle(Color.secondary.opacity(0.12)))
+                                                .foregroundColor(tab == t ? .white : .primary)
+                                                .cornerRadius(999)
+                                        }
+                                        .buttonStyle(.plain)
+                                        .id(t)
+                                    }
+                                }
+                                .padding(.horizontal)
+                            }
+                            .onChange(of: tab) { newTab in
+                                withAnimation {
+                                    proxy.scrollTo(newTab, anchor: .center)
+                                }
                             }
                         }
-                        .pickerStyle(.segmented)
-                        .padding(.horizontal)
 
                         if tab == .trackpad {
                             TrackpadView(sensitivity: transport.sensitivity) { msg in transport.send(msg) }
