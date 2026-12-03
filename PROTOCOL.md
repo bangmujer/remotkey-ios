@@ -89,6 +89,10 @@ Itulah yang membuat shortcut, tombol F, dan kolom password bisa jalan.
 {"type":"scroll","dx":0,"dy":-2}
 {"type":"text","text":"halo dari iPhone"}
 {"type":"release_all"}
+{"type":"screenshot"}
+{"type":"power","action":"lock"}
+{"type":"launch","app":"Safari"}
+{"type":"clipboard_get"}
 ```
 
 - `code`: keycode macOS (lihat tabel di `server/remote_key_server.py`).
@@ -118,6 +122,19 @@ Itulah yang membuat shortcut, tombol F, dan kolom password bisa jalan.
   biasa, misal `{"type":"key","code":72,"down":true,"mods":[]}`.
 - `release_all`: client WAJIB kirim saat disconnect / app ke background,
   server melepas semua tombol dan klik yang masih tertahan.
+- `screenshot` (v1.6.0): minta foto layar Mac. Server memotret lewat
+  `screencapture`, mengecilkan ke maks 1200px (JPEG), dan membalas
+  `{"type":"screenshot","data":"<base64>"}` — atau
+  `{"type":"screenshot","error":"..."}` kalau gagal. Butuh izin
+  Screen Recording untuk Terminal / Python di Mac.
+- `power` (v1.6.0): `{"type":"power","action":"lock|sleep|restart|shutdown"}`.
+  Lock pakai CGSession, sleep pakai `pmset sleepnow`, restart/shutdown
+  pakai AppleScript System Events.
+- `launch` (v1.6.0): `{"type":"launch","app":"Safari"}` — hanya app di
+  allowlist server (`ALLOWED_APPS`) yang bisa diaktifkan, jadi client
+  tidak bisa menjalankan perintah sembarangan lewat server ini.
+- `clipboard_get` (v1.6.0): minta isi clipboard Mac. Server membaca
+  `pbpaste` dan membalas `{"type":"clipboard","text":"..."}`.
 
 ## Server -> client
 
@@ -127,6 +144,8 @@ Itulah yang membuat shortcut, tombol F, dan kolom password bisa jalan.
 {"type":"need_code"}
 {"type":"error","message":"..."}
 {"type":"now_playing","source":"Music","state":"playing","title":"...","artist":"...","album":"...","lyrics":"..."}
+{"type":"screenshot","data":"<base64 JPEG>"}
+{"type":"clipboard","text":"..."}
 ```
 
 - `now_playing` (v1.2, Touch Bar; sources extended in v1.3): pushed by
