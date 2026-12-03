@@ -22,6 +22,12 @@ enum RemoteMessage {
     /// v1.1: paste clipboard text as real keystrokes on the Mac
     /// (server types it via CGEventKeyboardSetUnicodeString).
     case text(text: String)
+    /// v1.6.0: screenshot layar Mac, daya, buka aplikasi, dan
+    /// clipboard Mac -> iPhone.
+    case screenshot
+    case power(action: String)
+    case launch(app: String)
+    case clipboardGet
 
     var jsonLine: String {
         let dict: [String: Any]
@@ -38,6 +44,14 @@ enum RemoteMessage {
             dict = ["type": "release_all"]
         case .text(let text):
             dict = ["type": "text", "text": text]
+        case .screenshot:
+            dict = ["type": "screenshot"]
+        case .power(let action):
+            dict = ["type": "power", "action": action]
+        case .launch(let app):
+            dict = ["type": "launch", "app": app]
+        case .clipboardGet:
+            dict = ["type": "clipboard_get"]
         }
         let data = try! JSONSerialization.data(withJSONObject: dict)
         return String(data: data, encoding: .utf8)! + "\n"
