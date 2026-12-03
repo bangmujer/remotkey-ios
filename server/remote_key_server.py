@@ -198,12 +198,16 @@ class Injector:
             return
         if not text:
             return
+        # v1.5.3: panjang dihitung dalam unit UTF-16, bukan jumlah
+        # karakter Python — emoji di luar BMP butuh 2 unit; kalau
+        # pakai len(text), hanya setengah karakternya yang terkirim.
+        utf16_len = len(text.encode("utf-16-le")) // 2
         with self.lock:
             down = CGEventCreateKeyboardEvent(self.source, 0, True)
-            CGEventKeyboardSetUnicodeString(down, len(text), text)
+            CGEventKeyboardSetUnicodeString(down, utf16_len, text)
             CGEventPost(kCGHIDEventTap, down)
             up = CGEventCreateKeyboardEvent(self.source, 0, False)
-            CGEventKeyboardSetUnicodeString(up, len(text), text)
+            CGEventKeyboardSetUnicodeString(up, utf16_len, text)
             CGEventPost(kCGHIDEventTap, up)
 
     def scroll(self, dx, dy):
@@ -320,6 +324,89 @@ def _osascript(script):
         return out.stdout.strip()
     except Exception:
         return ""
+
+
+# --- v1.6.0: screenshot, power, launch app, clipboard Mac -> iPhone ---
+
+# Allowlist for {"type":"launch"} — only these apps can be activated,
+# so a client can never run an arbitrary command through this server.
+ALLOWED_APPS = {
+    "Safari", "Finder", "Terminal", "Notes", "Music", "Mail",
+    "Calendar", "Photos", "Messages", "FaceTime", "System Settings",
+    "Preview", "TextEdit", "Calculator", "Maps",
+}
+
+
+def take_screenshot():
+    """Capture the main display as a downscaled JPEG.
+
+    Returns (base64_string, None) on success, (None, error) on failure.
+    Needs Screen Recording permission for the Terminal / Python running
+    this server — macOS prompts for it on the first attempt.
+    """
+    import base64
+    import tempfile
+    tmpdir = tempfile.mkdtemp(prefix="remotkey-shot-")
+    raw = os.path.join(tmpdir, "shot.jpg")
+    small = os.path.join(tmpdir, "small.jpg")
+    try:
+        subprocess.run(["screencapture", "-x", "-t", "jpg", raw],
+                       check=True, timeout=20)
+        # Downscale to max 1200px wide so one screenshot stays fast
+        # to transfer (a Retina JPEG is several MB unscaled).
+        try:
+            subprocess.run(["sips", "-Z", "1200", raw, "--out", small],
+                           check=True, timeout=20, capture_output=True)
+            path = small if os.path.exists(small) else raw
+        except Exception:
+            path = raw
+        with open(path, "rb") as f:
+            return base64.b64encode(f.read()).decode("ascii"), None
+    except Exception as exc:  # noqa: BLE001 - report the reason to the app
+        return None, str(exc)
+    finally:
+        shutil.rmtree(tmpdir, ignore_errors=True)
+
+
+def do_power(action):
+    """lock / sleep / restart / shutdown. Returns error string or None."""
+    try:
+        if action == "lock":
+            subprocess.run(
+                ["/System/Library/CoreServices/Menu Extras/User.menu/"
+                 "Contents/Resources/CGSession", "-suspend"],
+                check=True, timeout=10)
+        elif action == "sleep":
+            subprocess.run(["pmset", "sleepnow"], check=True, timeout=10)
+        elif action == "restart":
+            _osascript('tell application "System Events" to restart')
+        elif action == "shutdown":
+            _osascript('tell application "System Events" to shut down')
+        else:
+            return f"unknown power action: {action}"
+        return None
+    except Exception as exc:  # noqa: BLE001 - report the reason to the app
+        return str(exc)
+
+
+def launch_app(app):
+    """Activate an app by name (allowlist only). Returns error or None."""
+    if app not in ALLOWED_APPS:
+        return f"app not allowed: {app}"
+    try:
+        _osascript(f'tell application "{app}" to activate')
+        return None
+    except Exception as exc:  # noqa: BLE001 - report the reason to the app
+        return str(exc)
+
+
+def read_mac_clipboard():
+    """Read the Mac pasteboard (plain text). Returns (text, error)."""
+    try:
+        out = subprocess.run(["pbpaste"], capture_output=True, timeout=10)
+        return out.stdout.decode("utf-8", errors="replace"), None
+    except Exception as exc:  # noqa: BLE001 - report the reason to the app
+        return "", str(exc)
 
 
 def _parse_app_track(raw):
@@ -532,6 +619,41 @@ def handle_client(conn, addr, injector, saved_token, pair_code):
                 injector.type_text(str(msg.get("text", "")))
             elif mtype == "release_all":
                 injector.release_all()
+            elif mtype == "screenshot":
+                # v1.6.0: capture the Mac display and send it back as
+                # one base64 JPEG line (the app displays it in the
+                # Layar tab). The app reads lines of any length.
+                data, err = take_screenshot()
+                payload = ({"type": "screenshot", "data": data}
+                           if data else
+                           {"type": "screenshot",
+                            "error": err or "gagal ambil screenshot"})
+                with send_lock:
+                    conn.sendall((json.dumps(payload) + "\n").encode())
+            elif mtype == "power":
+                # v1.6.0: lock / sleep / restart / shutdown the Mac.
+                err = do_power(str(msg.get("action", "")))
+                if err:
+                    with send_lock:
+                        conn.sendall(
+                            (json.dumps({"type": "error",
+                                        "message": err}) + "\n").encode())
+            elif mtype == "launch":
+                # v1.6.0: activate an app (allowlist only).
+                err = launch_app(str(msg.get("app", "")))
+                if err:
+                    with send_lock:
+                        conn.sendall(
+                            (json.dumps({"type": "error",
+                                        "message": err}) + "\n").encode())
+            elif mtype == "clipboard_get":
+                # v1.6.0: read the Mac pasteboard, send it to the iPhone.
+                text, err = read_mac_clipboard()
+                payload = ({"type": "clipboard", "text": text}
+                           if err is None else
+                           {"type": "clipboard", "text": "", "error": err})
+                with send_lock:
+                    conn.sendall((json.dumps(payload) + "\n").encode())
     except (ConnectionResetError, BrokenPipeError, OSError):
         pass
     finally:
