@@ -10,14 +10,22 @@ The iPhone app has two screens: **Remote** (the controls) and **Setup** (all con
 
 ## 1. Server on the Mac
 
-The server is a Python application that injects real keyboard and mouse events via Quartz (CGEvent). It runs as a user process and starts automatically after login via a LaunchAgent.
+The server is a Python application that injects real keyboard and mouse events via Quartz (CGEvent). It runs as a user process and starts automatically after login via a LaunchAgent (and restarts itself if it crashes).
 
-Quick install (configures auto-start and opens the permission panels):
+One-line install — downloads the server files from this repo and installs everything automatically (no need to clone the repo):
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/bangmujer/remotkey-ios/main/server/bootstrap.sh | bash
+```
+
+Or, if you already have the repo on the Mac:
 
 ```bash
 cd server
 bash install.sh
 ```
+
+Both do the same: install pyobjc, set up the LaunchAgent auto-start, start the server, and open the Accessibility permission panel.
 
 Manual install:
 
