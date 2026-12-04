@@ -1,1 +1,130 @@
-aW1wb3J0IFN3aWZ0VUkKaW1wb3J0IFVJS2l0CgovLy8gdjEuNi42OiB0YWIgRGVidWcg4oCUIHNob3dzLCBpbiBvbmUgcGxhY2UsIHdoZXRoZXIgdGhlIHByb2JsZW0gaXMKLy8vIHRoZSBuZXR3b3JrIG9yIHRoZSBNYWMncyBBY2Nlc3NpYmlsaXR5IHBlcm1pc3Npb246Ci8vLyAtIEFja3MgYXJyaXZpbmcgKyBub3RoaW5nIHR5cGluZyA9IHNlcnZlciBnb3QgdGhlIGtleXN0cm9rZXMgYnV0Ci8vLyAgIG1hY09TIGRyb3BzIHRoZW0gKEFjY2Vzc2liaWxpdHkgZm9yIFRISVMgcHl0aG9uIHByb2Nlc3MpLgovLy8gLSBObyBhY2tzIGF0IGFsbCA9IG1lc3NhZ2VzIG5ldmVyIHJlYWNoIHRoZSBzZXJ2ZXIgKGRlYWQgc29ja2V0LAovLy8gICB3cm9uZyBob3N0LCBzZXJ2ZXIgbm90IHJ1bm5pbmcpLgovLy8gLSAiU2VydmVyIHRpZGFrIG1lbmphd2FiIiBhZnRlciBhc2tpbmcgZm9yIHN0YXR1cyA9IHRoZSBNYWMgc3RpbGwKLy8vICAgcnVucyB0aGUgb2xkIHNlcnZlciAoYmVmb3JlIHYxLjYuNikg4oCUIHJlLXJ1biB0aGUgUkVBRE1FIG9uZS1saW5lci4Kc3RydWN0IERlYnVnVmlldzogVmlldyB7CiAgICBARW52aXJvbm1lbnRPYmplY3QgdmFyIHRyYW5zcG9ydDogVHJhbnNwb3J0TWFuYWdlcgoKICAgIHZhciBib2R5OiBzb21lIFZpZXcgewogICAgICAgIFZTdGFjayhhbGlnbm1lbnQ6IC5sZWFkaW5nLCBzcGFjaW5nOiAxMikgewogICAgICAgICAgICAvLyBNQVJLOiBLb25la3NpICsgcGluZyArIHBlbmdoaXR1bmcKICAgICAgICAgICAgVlN0YWNrKGFsaWdubWVudDogLmxlYWRpbmcsIHNwYWNpbmc6IDYpIHsKICAgICAgICAgICAgICAgIFRleHQoIktvbmVrc2kiKQogICAgICAgICAgICAgICAgICAgIC5mb250KC5zdWJoZWFkbGluZSkuZm9udFdlaWdodCguc2VtaWJvbGQpCiAgICAgICAgICAgICAgICBkZWJ1Z1JvdygiU3RhdHVzIiwgdHJhbnNwb3J0LmlzQ29ubmVjdGVkID8gIlRlcmh1YnVuZyDigJQgXCh0cmFuc3BvcnQuYWN0aXZlVHJhbnNwb3J0KSIgOiAiQmVsdW0gdGVyaHVidW5nIikKICAgICAgICAgICAgICAgIGRlYnVnUm93KCJQaW5nIiwgcGluZ1RleHQpCiAgICAgICAgICAgICAgICBkZWJ1Z1JvdygiUGVzYW4gdGVya2lyaW0iLCAiXCh0cmFuc3BvcnQubWVzc2FnZXNTZW50KSIpCiAgICAgICAgICAgICAgICBkZWJ1Z1JvdygiQWNrIGRpdGVyaW1hIiwgIlwodHJhbnNwb3J0LmFja3NSZWNlaXZlZCkiKQogICAgICAgICAgICAgICAgZGVidWdSb3coIkFjayB0ZXJha2hpciIsIHRyYW5zcG9ydC5sYXN0QWNrKQogICAgICAgICAgICB9CiAgICAgICAgICAgIC5wYWRkaW5nKCkKICAgICAgICAgICAgLmdsYXNzQ2FyZChyYWRpdXM6IDE2KQoKICAgICAgICAgICAgLy8gTUFSSzogU3RhdHVzIHNlcnZlcgogICAgICAgICAgICBWU3RhY2soYWxpZ25tZW50OiAubGVhZGluZywgc3BhY2luZzogNikgewogICAgICAgICAgICAgICAgVGV4dCgiU2VydmVyIE1hYyIpCiAgICAgICAgICAgICAgICAgICAgLmZvbnQoLnN1YmhlYWRsaW5lKS5mb250V2VpZ2h0KC5zZW1pYm9sZCkKICAgICAgICAgICAgICAgIGlmIGxldCBzID0gdHJhbnNwb3J0LnNlcnZlckRlYnVnIHsKICAgICAgICAgICAgICAgICAgICBkZWJ1Z1JvdygiQWtzZXNpYmlsaXRhcyIsIHMuYWNjZXNzaWJpbGl0eSA9PSB0cnVlID8gIk9LIOKAlCBpbmpla3NpIGRpaXppbmthbiIgOiBzLmFjY2Vzc2liaWxpdHkgPT0gZmFsc2UgPyAiQkVMVU0gRElCRVJJS0FOIOKAlCBpbmpla3NpIGRpYmxva2lyIG1hY09TIiA6ICJUaWRhayBkaWtldGFodWkiKQogICAgICAgICAgICAgICAgICAgIGRlYnVnUm93KCJVcHRpbWUgc2VydmVyIiwgdXB0aW1lVGV4dChzLnVwdGltZVNlYykpCiAgICAgICAgICAgICAgICAgICAgZGVidWdSb3coIlBlc2FuIGRpdGVyaW1hIHNlcnZlciIsICJcKHMubWVzc2FnZXMpICh0b21ib2wgXChzLmtleXMpLCB0ZWtzIFwocy50ZXh0cyksIGtsaWsgXChzLmNsaWNrcyksIG1vdXNlIFwocy5tb3VzZSkpIikKICAgICAgICAgICAgICAgICAgICBkZWJ1Z1JvdygiS2xpZW4gdGVyaHVidW5nIiwgIlwocy5jbGllbnRzKSIpCiAgICAgICAgICAgICAgICAgICAgZGVidWdSb3coIlBlc2FuIHRlcmFraGlyIHNlcnZlciIsIHMubGFzdE1lc3NhZ2UpCiAgICAgICAgICAgICAgICB9IGVsc2UgaWYgIXRyYW5zcG9ydC5kZWJ1Z1N0YXR1c05vdGUuaXNFbXB0eSB7CiAgICAgICAgICAgICAgICAgICAgVGV4dCh0cmFuc3BvcnQuZGVidWdTdGF0dXNOb3RlKQogICAgICAgICAgICAgICAgICAgICAgICAuZm9udCguY2FwdGlvbikuZm9yZWdyb3VuZENvbG9yKC5zZWNvbmRhcnkpCiAgICAgICAgICAgICAgICB9IGVsc2UgewogICAgICAgICAgICAgICAgICAgIFRleHQoIkJlbHVtIGFkYSBzdGF0dXMg4oCUIHRhcCBcIk1pbnRhIFN0YXR1cyBTZXJ2ZXJcIi4iKQogICAgICAgICAgICAgICAgICAgICAgICAuZm9udCguY2FwdGlvbikuZm9yZWdyb3VuZENvbG9yKC5zZWNvbmRhcnkpCiAgICAgICAgICAgICAgICB9CiAgICAgICAgICAgIH0KICAgICAgICAgICAgLnBhZGRpbmcoKQogICAgICAgICAgICAuZ2xhc3NDYXJkKHJhZGl1czogMTYpCgogICAgICAgICAgICAvLyBNQVJLOiBUb21ib2wgdGVzCiAgICAgICAgICAgIEhTdGFjayhzcGFjaW5nOiAxMCkgewogICAgICAgICAgICAgICAgQnV0dG9uKCJNaW50YSBTdGF0dXMgU2VydmVyIikgewogICAgICAgICAgICAgICAgICAgIFVJSW1wYWN0RmVlZGJhY2tHZW5lcmF0b3Ioc3R5bGU6IC5saWdodCkuaW1wYWN0T2NjdXJyZWQoKQogICAgICAgICAgICAgICAgICAgIHRyYW5zcG9ydC5yZXF1ZXN0RGVidWdTdGF0dXMoKQogICAgICAgICAgICAgICAgfQogICAgICAgICAgICAgICAgLmJ1dHRvblN0eWxlKC5ib3JkZXJlZCkKICAgICAgICAgICAgICAgIC5kaXNhYmxlZCghdHJhbnNwb3J0LmlzQ29ubmVjdGVkKQogICAgICAgICAgICAgICAgQnV0dG9uKCJUZXMgS2V0aWsgXCJ0ZXNcIiIpIHsKICAgICAgICAgICAgICAgICAgICBVSUltcGFjdEZlZWRiYWNrR2VuZXJhdG9yKHN0eWxlOiAubGlnaHQpLmltcGFjdE9jY3VycmVkKCkKICAgICAgICAgICAgICAgICAgICB0cmFuc3BvcnQudGVzdFR5cGVUZXh0KCkKICAgICAgICAgICAgICAgIH0KICAgICAgICAgICAgICAgIC5idXR0b25TdHlsZSguYm9yZGVyZWQpCiAgICAgICAgICAgICAgICAuZGlzYWJsZWQoIXRyYW5zcG9ydC5pc0Nvbm5lY3RlZCkKICAgICAgICAgICAgICAgIEJ1dHRvbigiQ2VrIFVTQiIpIHsKICAgICAgICAgICAgICAgICAgICBVSUltcGFjdEZlZWRiYWNrR2VuZXJhdG9yKHN0eWxlOiAubGlnaHQpLmltcGFjdE9jY3VycmVkKCkKICAgICAgICAgICAgICAgICAgICB0cmFuc3BvcnQuc2NhblVTQigpCiAgICAgICAgICAgICAgICB9CiAgICAgICAgICAgICAgICAuYnV0dG9uU3R5bGUoLmJvcmRlcmVkKQogICAgICAgICAgICB9CiAgICAgICAgICAgIGlmICF0cmFuc3BvcnQudXNiU2NhblJlc3VsdC5pc0VtcHR5IHsKICAgICAgICAgICAgICAgIFRleHQodHJhbnNwb3J0LnVzYlNjYW5SZXN1bHQpCiAgICAgICAgICAgICAgICAgICAgLmZvbnQoLmNhcHRpb24pLmZvcmVncm91bmRDb2xvciguc2Vjb25kYXJ5KQogICAgICAgICAgICB9CiAgICAgICAgICAgIFRleHQoIlRlcyBLZXRpazoga2xpayBkdWx1IGtvbG9tIHRla3MgZGkgTWFjIChtaXNhbCBOb3RlcyksIGxhbHUgdGFwIHRvbWJvbG55YSDigJQgaGFydXMgbXVuY3VsIFwidGVzXCIgZGkgTWFjLiBLYWxhdSBhY2sgYmVydGFtYmFoIHRhcGkgdGlkYWsgbXVuY3VsLCBpemluIEFjY2Vzc2liaWxpdHkgc2VydmVyIHlhbmcgYmVybWFzYWxhaC4iKQogICAgICAgICAgICAgICAgLmZvbnQoLmNhcHRpb24pLmZvcmVncm91bmRDb2xvciguc2Vjb25kYXJ5KQoKICAgICAgICAgICAgLy8gTUFSSzogTG9nIChubyBpbm5lciBTY3JvbGxWaWV3IOKAlCB0aGUgcGFnZSBpdHNlbGYgc2Nyb2xscykKICAgICAgICAgICAgVlN0YWNrKGFsaWdubWVudDogLmxlYWRpbmcsIHNwYWNpbmc6IDYpIHsKICAgICAgICAgICAgICAgIEhTdGFjayB7CiAgICAgICAgICAgICAgICAgICAgVGV4dCgiTG9nIikKICAgICAgICAgICAgICAgICAgICAgICAgLmZvbnQoLnN1YmhlYWRsaW5lKS5mb250V2VpZ2h0KC5zZW1pYm9sZCkKICAgICAgICAgICAgICAgICAgICBTcGFjZXIoKQogICAgICAgICAgICAgICAgICAgIEJ1dHRvbigiQmVyc2loa2FuIikgeyB0cmFuc3BvcnQuY2xlYXJEZWJ1Z0xvZygpIH0KICAgICAgICAgICAgICAgICAgICAgICAgLmZvbnQoLmNhcHRpb24pCiAgICAgICAgICAgICAgICB9CiAgICAgICAgICAgICAgICBpZiB0cmFuc3BvcnQuZGVidWdMb2cuaXNFbXB0eSB7CiAgICAgICAgICAgICAgICAgICAgVGV4dCgiQmVsdW0gYWRhIHBlc2FuIOKAlCBsb2cgbXVuY3VsIHNhYXQgYXBwIG1lbmdpcmltIC8gbWVuZXJpbWEgc2VzdWF0dS4iKQogICAgICAgICAgICAgICAgICAgICAgICAuZm9udCguY2FwdGlvbikuZm9yZWdyb3VuZENvbG9yKC5zZWNvbmRhcnkpCiAgICAgICAgICAgICAgICB9IGVsc2UgewogICAgICAgICAgICAgICAgICAgIFZTdGFjayhhbGlnbm1lbnQ6IC5sZWFkaW5nLCBzcGFjaW5nOiAyKSB7CiAgICAgICAgICAgICAgICAgICAgICAgIEZvckVhY2goQXJyYXkodHJhbnNwb3J0LmRlYnVnTG9nLmVudW1lcmF0ZWQoKSksIGlkOiBcLm9mZnNldCkgeyBfLCBsaW5lIGluCiAgICAgICAgICAgICAgICAgICAgICAgICAgICBUZXh0KGxpbmUpCiAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgLmZvbnQoLnN5c3RlbShzaXplOiAxMSwgZGVzaWduOiAubW9ub3NwYWNlZCkpCiAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgLmxpbmVMaW1pdCgyKQogICAgICAgICAgICAgICAgICAgICAgICB9CiAgICAgICAgICAgICAgICAgICAgfQogICAgICAgICAgICAgICAgICAgIC5mcmFtZShtYXhXaWR0aDogLmluZmluaXR5LCBhbGlnbm1lbnQ6IC5sZWFkaW5nKQogICAgICAgICAgICAgICAgfQogICAgICAgICAgICB9CiAgICAgICAgICAgIC5wYWRkaW5nKCkKICAgICAgICAgICAgLmdsYXNzQ2FyZChyYWRpdXM6IDE2KQogICAgICAgIH0KICAgIH0KCiAgICBwcml2YXRlIHZhciBwaW5nVGV4dDogU3RyaW5nIHsKICAgICAgICBpZiBsZXQgbXMgPSB0cmFuc3BvcnQubGFzdFBpbmdNcyB7CiAgICAgICAgICAgIHJldHVybiBTdHJpbmcoZm9ybWF0OiAiJS4wZiBtcyIsIG1zKQogICAgICAgIH0KICAgICAgICByZXR1cm4gdHJhbnNwb3J0LmlzQ29ubmVjdGVkID8gIm1lbnVuZ2d1IHBvbmcuLi4iIDogIi0iCiAgICB9CgogICAgcHJpdmF0ZSBmdW5jIHVwdGltZVRleHQoXyBzZWM6IEludCkgLT4gU3RyaW5nIHsKICAgICAgICBpZiBzZWMgPCA2MCB7IHJldHVybiAiXChzZWMpIGR0ayIgfQogICAgICAgIGlmIHNlYyA8IDM2MDAgeyByZXR1cm4gIlwoc2VjIC8gNjApIG1udCIgfQogICAgICAgIHJldHVybiAiXChzZWMgLyAzNjAwKSBqYW0gXChzZWMgJSAzNjAwIC8gNjApIG1udCIKICAgIH0KCiAgICBwcml2YXRlIGZ1bmMgZGVidWdSb3coXyBsYWJlbDogU3RyaW5nLCBfIHZhbHVlOiBTdHJpbmcpIC0+IHNvbWUgVmlldyB7CiAgICAgICAgSFN0YWNrKGFsaWdubWVudDogLnRvcCwgc3BhY2luZzogOCkgewogICAgICAgICAgICBUZXh0KGxhYmVsKQogICAgICAgICAgICAgICAgLmZvbnQoLmNhcHRpb24pLmZvcmVncm91bmRDb2xvciguc2Vjb25kYXJ5KQogICAgICAgICAgICAgICAgLmZyYW1lKHdpZHRoOiAxMzAsIGFsaWdubWVudDogLmxlYWRpbmcpCiAgICAgICAgICAgIFRleHQodmFsdWUpCiAgICAgICAgICAgICAgICAuZm9udCguY2FwdGlvbikKICAgICAgICAgICAgICAgIC5saW5lTGltaXQoMikKICAgICAgICAgICAgU3BhY2VyKCkKICAgICAgICB9CiAgICB9Cn0K
+import SwiftUI
+import UIKit
+
+/// v1.6.6: tab Debug — shows, in one place, whether the problem is
+/// the network or the Mac's Accessibility permission:
+/// - Acks arriving + nothing typing = server got the keystrokes but
+///   macOS drops them (Accessibility for THIS python process).
+/// - No acks at all = messages never reach the server (dead socket,
+///   wrong host, server not running).
+/// - "Server tidak menjawab" after asking for status = the Mac still
+///   runs the old server (before v1.6.6) — re-run the README one-liner.
+struct DebugView: View {
+    @EnvironmentObject var transport: TransportManager
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            // MARK: Koneksi + ping + penghitung
+            VStack(alignment: .leading, spacing: 6) {
+                Text("Koneksi")
+                    .font(.subheadline).fontWeight(.semibold)
+                debugRow("Status", transport.isConnected ? "Terhubung — \(transport.activeTransport)" : "Belum terhubung")
+                debugRow("Ping", pingText)
+                debugRow("Pesan terkirim", "\(transport.messagesSent)")
+                debugRow("Ack diterima", "\(transport.acksReceived)")
+                debugRow("Ack terakhir", transport.lastAck)
+            }
+            .padding()
+            .glassCard(radius: 16)
+
+            // MARK: Status server
+            VStack(alignment: .leading, spacing: 6) {
+                Text("Server Mac")
+                    .font(.subheadline).fontWeight(.semibold)
+                if let s = transport.serverDebug {
+                    debugRow("Aksesibilitas", s.accessibility == true ? "OK — injeksi diizinkan" : s.accessibility == false ? "BELUM DIBERIKAN — injeksi diblokir macOS" : "Tidak diketahui")
+                    debugRow("Uptime server", uptimeText(s.uptimeSec))
+                    debugRow("Pesan diterima server", "\(s.messages) (tombol \(s.keys), teks \(s.texts), klik \(s.clicks), mouse \(s.mouse))")
+                    debugRow("Klien terhubung", "\(s.clients)")
+                    debugRow("Pesan terakhir server", s.lastMessage)
+                } else if !transport.debugStatusNote.isEmpty {
+                    Text(transport.debugStatusNote)
+                        .font(.caption).foregroundColor(.secondary)
+                } else {
+                    Text("Belum ada status — tap \"Minta Status Server\".")
+                        .font(.caption).foregroundColor(.secondary)
+                }
+            }
+            .padding()
+            .glassCard(radius: 16)
+
+            // MARK: Tombol tes
+            HStack(spacing: 10) {
+                Button("Minta Status Server") {
+                    UIImpactFeedbackGenerator(style: .light).impactOccurred()
+                    transport.requestDebugStatus()
+                }
+                .buttonStyle(.bordered)
+                .disabled(!transport.isConnected)
+                Button("Tes Ketik \"tes\"") {
+                    UIImpactFeedbackGenerator(style: .light).impactOccurred()
+                    transport.testTypeText()
+                }
+                .buttonStyle(.bordered)
+                .disabled(!transport.isConnected)
+                Button("Cek USB") {
+                    UIImpactFeedbackGenerator(style: .light).impactOccurred()
+                    transport.scanUSB()
+                }
+                .buttonStyle(.bordered)
+            }
+            if !transport.usbScanResult.isEmpty {
+                Text(transport.usbScanResult)
+                    .font(.caption).foregroundColor(.secondary)
+            }
+            Text("Tes Ketik: klik dulu kolom teks di Mac (misal Notes), lalu tap tombolnya — harus muncul \"tes\" di Mac. Kalau ack bertambah tapi tidak muncul, izin Accessibility server yang bermasalah.")
+                .font(.caption).foregroundColor(.secondary)
+
+            // MARK: Log (no inner ScrollView — the page itself scrolls)
+            VStack(alignment: .leading, spacing: 6) {
+                HStack {
+                    Text("Log")
+                        .font(.subheadline).fontWeight(.semibold)
+                    Spacer()
+                    Button("Bersihkan") { transport.clearDebugLog() }
+                        .font(.caption)
+                }
+                if transport.debugLog.isEmpty {
+                    Text("Belum ada pesan — log muncul saat app mengirim / menerima sesuatu.")
+                        .font(.caption).foregroundColor(.secondary)
+                } else {
+                    VStack(alignment: .leading, spacing: 2) {
+                        ForEach(Array(transport.debugLog.enumerated()), id: \.offset) { _, line in
+                            Text(line)
+                                .font(.system(size: 11, design: .monospaced))
+                                .lineLimit(2)
+                        }
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                }
+            }
+            .padding()
+            .glassCard(radius: 16)
+        }
+    }
+
+    private var pingText: String {
+        if let ms = transport.lastPingMs {
+            return String(format: "%.0f ms", ms)
+        }
+        return transport.isConnected ? "menunggu pong..." : "-"
+    }
+
+    private func uptimeText(_ sec: Int) -> String {
+        if sec < 60 { return "\(sec) dtk" }
+        if sec < 3600 { return "\(sec / 60) mnt" }
+        return "\(sec / 3600) jam \(sec % 3600 / 60) mnt"
+    }
+
+    private func debugRow(_ label: String, _ value: String) -> some View {
+        HStack(alignment: .top, spacing: 8) {
+            Text(label)
+                .font(.caption).foregroundColor(.secondary)
+                .frame(width: 130, alignment: .leading)
+            Text(value)
+                .font(.caption)
+                .lineLimit(2)
+            Spacer()
+        }
+    }
+}
