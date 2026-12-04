@@ -6,17 +6,24 @@ import Combine
 ///
 /// - WiFi: iPhone + laptop on the same LAN. Host = laptop LAN IP
 ///   (typed in, remembered, or found via Bonjour `_remotekey._tcp`).
-/// - USB:  iPhone Personal Hotspot over cable. macOS gateway is
-///   `172.20.10.1`. This is NOT USB HID — the cable is a network,
-///   the Mac server still injects the input (see PROTOCOL.md).
+/// - USB:  iPhone Personal Hotspot over cable. This is NOT USB HID —
+///   the cable is a network, the Mac server still injects the input
+///   (see PROTOCOL.md). v1.6.4: on the hotspot network the iPhone
+///   itself is `172.20.10.1` — the Mac gets `172.20.10.2` (or .3/.4),
+///   so the app scans the tether subnet + Bonjour hosts; connecting
+///   to .1 meant connecting to the phone itself, which is why USB
+///   mode never found the server before this fix.
 /// - Auto:  try in order, first success wins:
-///   last good IP -> USB gateway -> manual WiFi IP -> Bonjour hosts.
+///   last good IP -> USB tether subnet -> manual WiFi IP -> Bonjour hosts.
 ///
 /// The wire protocol is identical on both paths, so switching transport
 /// mid-session is just a reconnect — no other code changes.
 final class TransportManager: NSObject, ObservableObject {
     static let port: NWEndpoint.Port = 8899
-    static let usbGateway = "172.20.10.1"
+    /// v1.6.4: the Mac's address on the iPhone hotspot network.
+    /// The iPhone itself is 172.20.10.1; the Mac usually gets .2,
+    /// sometimes .3/.4 depending on the DHCP lease.
+    static let usbScanHosts = ["172.20.10.2", "172.20.10.3", "172.20.10.4"]
 
     @Published var mode: TransportMode = .auto
     @Published var manualHost: String = ""
@@ -47,7 +54,11 @@ final class TransportManager: NSObject, ObservableObject {
     }
 
     private var connection: NWConnection?
-    private var receiveBuffer = ""
+    /// v1.6.4: raw bytes, not a String. Splitting on newline BYTES
+    /// keeps multi-byte UTF-8 characters intact even when one is
+    /// split across two TCP chunks (decoding per chunk could fail
+    /// and drop the whole connection).
+    private var receiveData = Data()
     /// Plug-and-play: app keeps searching until a server appears
     /// (e.g. user plugs the cable AFTER opening the app).
     private var autoReconnect = true
@@ -120,7 +131,7 @@ final class TransportManager: NSObject, ObservableObject {
             return
         }
         // Plug-and-play: try ALL candidates in parallel (WiFi IP, USB
-        // gateway, Bonjour hosts). First one that answers wins — no
+        // tether subnet, Bonjour hosts). First one that answers wins — no
         // waiting for a slow path to time out before trying the next.
         if candidates.count > 1 {
             tryParallel(candidates: candidates)
@@ -137,7 +148,7 @@ final class TransportManager: NSObject, ObservableObject {
             let conn = NWConnection(host: NWEndpoint.Host(host), port: Self.port, using: .tcp)
             parallelConnections.append(conn)
             let timeout = DispatchWorkItem { conn.cancel() }
-            DispatchQueue.main.asyncAfter(deadline: .now() + 2.0, execute: timeout)
+            DispatchQueue.main.asyncAfter(deadline: .now() + 3.0, execute: timeout)
             conn.stateUpdateHandler = { [weak self] state in
                 guard let self = self else { return }
                 switch state {
@@ -187,11 +198,17 @@ final class TransportManager: NSObject, ObservableObject {
         }
         switch mode {
         case .usb:
-            add(Self.usbGateway)
+            // v1.6.4: 172.20.10.1 is the iPhone itself — the Mac is
+            // .2/.3/.4 on the tether subnet. Scan those, plus Bonjour
+            // hosts (the server advertises on the USB interface too).
+            Self.usbScanHosts.forEach { add($0) }
+            bonjourHosts.forEach { add($0) }
         case .wifi:
             add(manualHost); add(lastIP); bonjourHosts.forEach { add($0) }
         case .auto:
-            add(lastIP); add(Self.usbGateway); add(manualHost)
+            add(lastIP)
+            Self.usbScanHosts.forEach { add($0) }
+            add(manualHost)
             bonjourHosts.forEach { add($0) }
         }
         return list
@@ -214,7 +231,7 @@ final class TransportManager: NSObject, ObservableObject {
             conn.cancel()
             self?.tryNext(candidates: candidates, index: index + 1)
         }
-        DispatchQueue.main.asyncAfter(deadline: .now() + 2.0, execute: timeout)
+        DispatchQueue.main.asyncAfter(deadline: .now() + 3.0, execute: timeout)
 
         conn.stateUpdateHandler = { [weak self] state in
             guard let self = self, self.connection === conn else { return }
@@ -238,10 +255,27 @@ final class TransportManager: NSObject, ObservableObject {
         isConnecting = false
         isConnected = true
         lastIP = host
-        activeTransport = host == Self.usbGateway ? "USB (\(host))" : "WiFi (\(host))"
+        // v1.6.4: USB = anything on the tether subnet, or the mode
+        // the user picked (a Bonjour .local name can resolve over USB).
+        let isUSB = host.hasPrefix("172.20.10.") || mode == .usb
+        activeTransport = isUSB ? "USB (\(host))" : "WiFi (\(host))"
         status = "Tersambung via \(activeTransport)"
         sendRaw("{\"type\":\"hello\",\"token\":\"\(token ?? "")\"}\n")
         receiveLoop()
+        schedulePing()
+    }
+
+    /// v1.6.4: heartbeat — keeps the TCP socket alive through APs and
+    /// routers that drop idle connections, and surfaces a dead socket
+    /// quickly instead of leaving a stale "connected" pill. The server
+    /// answers every ping with {"type":"pong"}. Self-terminating:
+    /// the chain stops as soon as the app is no longer connected.
+    private func schedulePing() {
+        DispatchQueue.main.asyncAfter(deadline: .now() + 15) { [weak self] in
+            guard let self = self, self.isConnected else { return }
+            self.send(.ping)
+            self.schedulePing()
+        }
     }
 
     func disconnect(silent: Bool = false, manual: Bool = false) {
@@ -276,19 +310,20 @@ final class TransportManager: NSObject, ObservableObject {
 
     private func receiveLoop() {
         connection?.receive(minimumIncompleteLength: 1, maximumLength: 65536) { [weak self] data, _, _, error in
-            guard let self = self, error == nil, let data = data,
-                  let text = String(data: data, encoding: .utf8) else {
+            guard let self = self, error == nil, let data = data else {
                 if self?.isConnected == true {
                     self?.disconnect()
                     self?.scheduleReconnect()
                 }
                 return
             }
-            self.receiveBuffer += text
-            while let nl = self.receiveBuffer.firstIndex(of: "\n") {
-                let line = String(self.receiveBuffer[..<nl])
-                self.receiveBuffer.removeSubrange(...nl)
-                self.handleServerLine(line)
+            self.receiveData.append(data)
+            while let nl = self.receiveData.firstIndex(of: 0x0A) {
+                let lineData = self.receiveData[..<nl]
+                self.receiveData.removeSubrange(...nl)
+                if let line = String(data: lineData, encoding: .utf8) {
+                    self.handleServerLine(line)
+                }
             }
             if self.isConnected { self.receiveLoop() }
         }
@@ -308,6 +343,8 @@ final class TransportManager: NSObject, ObservableObject {
             status = "Masukkan kode pairing 6 digit dari server"
         case "error":
             status = obj["message"] as? String ?? "Error server"
+        case "pong":
+            break // v1.6.4: heartbeat reply, nothing to do
         case "now_playing":
             // v1.2: Touch Bar update from the server.
             let np = NowPlaying(
