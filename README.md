@@ -12,11 +12,13 @@ The iPhone app has two screens: **Remote** (the controls) and **Setup** (all con
 
 The server is a Python application that injects real keyboard and mouse events via Quartz (CGEvent). It runs as a user process and starts automatically after login via a LaunchAgent (and restarts itself if it crashes).
 
-One-line install — downloads the server files from this repo and installs everything automatically (no need to clone the repo):
+One-line install — downloads the server files from this repo and installs everything automatically (no need to clone the repo). Copy the command with the copy button at the top-right of the code block below, then paste it into the Mac Terminal:
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/bangmujer/remotkey-ios/main/server/bootstrap.sh | bash
 ```
+
+The installer handles Homebrew Python (PEP 668) automatically — if pip refuses a direct install (`externally-managed-environment`), it retries with `--break-system-packages`, so no manual flag is needed.
 
 Or, if you already have the repo on the Mac:
 
@@ -31,7 +33,7 @@ Manual install:
 
 ```bash
 cd server
-pip3 install -r requirements.txt   # pyobjc-framework-Quartz
+pip3 install -r requirements.txt   # pyobjc-framework-Quartz (add --break-system-packages on Homebrew Python if pip refuses: PEP 668)
 python3 -u remote_key_server.py
 ```
 
