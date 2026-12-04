@@ -14,8 +14,23 @@ echo "Python yang dipakai: $PY"
 "$PY" --version
 # Pakai interpreter yang sama untuk pip, biar pyobjc tidak salah tempat
 # (di Mac, /usr/bin/python3 dan python3 Homebrew itu beda).
-"$PY" -m pip install -q -r requirements.txt
-echo "[ok] pyobjc terpasang"
+# Pasang pyobjc. Python Homebrew (pip 23.1+, PEP 668) menolak install
+# langsung ke system Python ("externally-managed-environment") — coba
+# cara biasa dulu, kalau ditolak ulangi dengan --break-system-packages
+# (flag yang disarankan pesan error pip itu sendiri). Jangan pakai venv:
+# LaunchAgent di bawah memakai python3 yang sama, jadi pyobjc harus
+# ada di interpreter itu juga.
+if "$PY" -m pip install -q -r requirements.txt 2>/tmp/remotekey-pip.log; then
+  echo "[ok] pyobjc terpasang"
+elif grep -q "externally-managed-environment" /tmp/remotekey-pip.log; then
+  echo "[info] pip menolak install langsung (PEP 668, Python Homebrew) — mengulang dengan --break-system-packages..."
+  "$PY" -m pip install -q --break-system-packages -r requirements.txt
+  echo "[ok] pyobjc terpasang"
+else
+  echo "[gagal] pip install gagal:"
+  cat /tmp/remotekey-pip.log
+  exit 1
+fi
 
 DEST="$HOME/Library/LaunchAgents/com.remotekey.server.plist"
 mkdir -p "$HOME/Library/LaunchAgents"
