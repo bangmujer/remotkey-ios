@@ -1,1 +1,210 @@
-IyBSZW1vdGVLZXkg4oCUIFByb3Rva29sICh2MSkKClNhdHUgcHJvdG9rb2wgdW50dWsgZHVhIHRyYW5zcG9ydC4gWWFuZyBiZXJ1YmFoIGN1bWEgamFsdXIgamFyaW5nYW5ueWEsCmlzaSBwZXNhbm55YSBzYW1hIHBlcnNpcy4KCi0gVHJhbnNwb3J0OiBUQ1AsIHNhdHUga29uZWtzaSBwZXIgc2VzaSwgcGVzYW4gPSAxIGJhcmlzIEpTT04gKyBgXG5gCi0gUG9ydCBkZWZhdWx0OiAqKjg4OTkqKgotIFNlcnZlciBsaXN0ZW46IGAwLjAuMC4wOjg4OTlgIChqYWRpIGJpc2EgZGlqYW5na2F1IGxld2F0IFdpRmkgTUFVUFVOCiAgaW50ZXJmYWNlIFVTQiB0ZXRoZXJpbmcpCi0gRW5jb2Rpbmc6IFVURi04CgojIyBUcmFuc3BvcnQKCnwgTW9kZSB8IEphbHVyIHwgSVAgdHVqdWFuIHwKfC0tLXwtLS18LS0tfAp8IFdpRmkgfCBpUGhvbmUgZGFuIGxhcHRvcCBzYXR1IFdpRmkgLyBMQU4gfCBJUCBMQU4gbGFwdG9wLCBhdGF1IGhvc3QgQm9uam91ciBgX3JlbW90ZWtleS5fdGNwYCB8CnwgVVNCIHwgUGVyc29uYWwgSG90c3BvdCB2aWEga2FiZWwgfCBJUCBNYWMgZGkgamFyaW5nYW4gdGV0aGVyaW5nOiBgMTcyLjIwLjEwLjJgIChpUGhvbmUgc2VuZGlyaSBgMTcyLjIwLjEwLjFgKSwgYXRhdSBob3N0IEJvbmpvdXIgfAp8IE90b21hdGlzIHwgQ29iYSBiZXJ1cnV0YW4sIHlhbmcgcGVydGFtYSBueWFtYnVuZyBtZW5hbmcgfCAxKSBJUCB0ZXJha2hpciB5YW5nIGJlcmhhc2lsLCAyKSBgMTcyLjIwLjEwLjJg4oCTYC40YCAoVVNCKSwgMykgSVAgV2lGaSBtYW51YWwsIDQpIGhvc3QgQm9uam91ciB8CgpDYXRhdGFuIHBlbnRpbmc6IFVTQiBkaSBzaW5pIEJVS0FOIFVTQiBISUQuIGlQaG9uZSB0aWRhayBiaXNhIGphZGkKa2V5Ym9hcmQgVVNCLiBLYWJlbCBkaXBha2FpIHNlYmFnYWkgamFyaW5nYW4gKHRldGhlcmluZyksIHNlcnZlciB0ZXRhcAp5YW5nIG1lbnl1bnRpayBpbnB1dCBsZXdhdCBBUEkgc2lzdGVtLgoKIyMgUGx1Zy1hbmQtcGxheSAodjEuMSkKClR1anVhbjogYnVrYSBhcHAgPSBsYW5nc3VuZyBqYWxhbiwgdGFucGEga2V0aWsgSVAgZGFuIHRhbnBhIGtldGlrCmtvZGUg4oCUIGtlY3VhbGkgc2VrYWxpIGRpIGF3YWwgdW50dWsgV2lGaS4KCi0gKipCdWthIGFwcCA9IGF1dG8tY29ubmVjdC4qKiBBcHAgbGFuZ3N1bmcgbWVuY29iYSBzZW11YSBqYWx1cgogIFNFQ0FSQSBQQVJBTEVMIChJUCB0ZXJha2hpciwgc3VibmV0IFVTQiBgMTcyLjIwLjEwLjJg4oCTYC40YCwgSVAgV2lGaQogIG1hbnVhbCwgaG9zdCBCb25qb3VyKS4gWWFuZyBwZXJ0YW1hIG1lbmphd2FiIG1lbmFuZywgc2lzYW55YQogIGRpYmF0YWxrYW4uIEthbGF1IHNlcnZlciBiZWx1bSBqYWxhbiAvIGthYmVsIGJlbHVtIGRpY29sb2ssIGFwcAogIHRldGFwIG1lbmNhcmkgdGlhcCAzIGRldGlrIHNhbXBhaSBrZXRlbXUg4oCUIGphZGkgY29sb2sga2FiZWwKICBiZWxha2FuZ2FuIHB1biB0ZXRhcCBueWFtYnVuZyBzZW5kaXJpLgotICoqV2lGaSB0YW5wYSBrZXRpayBJUC4qKiBTZXJ2ZXIgbWVuZ2lrbGFua2FuIGRpcmlueWEgbGV3YXQgQm9uam91cgogIChgZG5zLXNkIC1SIFJlbW90ZUtleSBfcmVtb3Rla2V5Ll90Y3AgbG9jYWwgODg5OWApLCBhcHAgbWVuZW11a2FuCiAgbGFwdG9wIG90b21hdGlzIGRpIExBTiB5YW5nIHNhbWEuCi0gKipVU0IgPSBhdXRvLXBhaXIuKiogS2xpZW4geWFuZyBkYXRhbmcgZGFyaSBzdWJuZXQgdGV0aGVyaW5nCiAgYDE3Mi4yMC4xMC54YCB0ZXJidWt0aSBwZWdhbmcga2FiZWxueWEgc2VjYXJhIGZpc2lrIOKAlCBzYW1hCiAgc2VwZXJ0aSBjb2xvayBrZXlib2FyZCBVU0IgYmVuZXJhbiDigJQgamFkaSBrb25la3NpIFVTQiBwZXJ0YW1hCiAgbGFuZ3N1bmcgZGFwYXQgdG9rZW4gdGFucGEga29kZSBwYWlyaW5nLiBJbmkgVElEQUsgYmVybGFrdSB1bnR1awogIFdpRmk6IGtsaWVuIFdpRmkgdGFucGEgdG9rZW4gdGV0YXAgaGFydXMga2lyaW0ga29kZSA2IGRpZ2l0LgotICoqU2V0ZWxhaCBwYWlyaW5nIHBlcnRhbWEsIHNlbXVhIGtvbmVrc2kgYmVyaWt1dG55YSB6ZXJvLXRvdWNoKioKICBsZXdhdCB0b2tlbiB5YW5nIHRlcnNpbXBhbiAoaVBob25lOiBVc2VyRGVmYXVsdHMsIGxhcHRvcDoKICBgfi8ucmVtb3RlLWtleS10b2tlbmApLgoKWWFuZyBUSURBSyBiaXNhIGRpYnVhdCBwbHVnLWFuZC1wbGF5IG11cm5pIChqdWp1cik6IGlQaG9uZSB0aWRhawpiaXNhIGphZGkga2V5Ym9hcmQgVVNCL0JsdWV0b290aCBISUQsIGphZGkgdGV0YXAgYnV0dWggc2VydmVyIGluaQpkaSBsYXB0b3AsIGRhbiBzZXJ2ZXIgaXR1IHRldGFwIGhhbnlhIGphbGFuIHNldGVsYWggbG9naW4uIEthbGF1Cm1hdSBiZW5hci1iZW5hciBjb2xvay1kYW4tbGFuZ3N1bmctamFsYW4gYmFoa2FuIGRpIGxheWFyIGxvZ2luIC8KQklPUyAvIE9wZW5Db3JlIHBpY2tlciwgYnV0dWggZG9uZ2xlIGhhcmR3YXJlIChtaXNhbCBFU1AzMi1TMyAvClJhc3BiZXJyeSBQaSBQaWNvIHlhbmcgdGFtcGlsIHNlYmFnYWkgVVNCIEhJRCBrZSBsYXB0b3AsIGRhbgppUGhvbmUgbmdvbW9uZyBrZSBkb25nbGUgaXR1KSDigJQgaXR1IHByb3llayBoYXJkd2FyZSB0ZXJwaXNhaCwKYnVrYW4gYXBwIGluaS4KCiMjIEhhbmRzaGFrZSAmIHBhaXJpbmcKCjEuIENsaWVudCBjb25uZWN0IFRDUC4KMi4gQ2xpZW50IGtpcmltIHBlcnRhbWE6CiAgIGB7InR5cGUiOiJoZWxsbyIsInRva2VuIjoiPHRva2VuLWF0YXUta29zb25nPiJ9YCDigJQgc2F0dSBiYXJpcyBKU09OLgozLiBTZXJ2ZXI6CiAgIC0gS2FsYXUgdG9rZW4gY29jb2sgZGVuZ2FuIHRva2VuIHlhbmcgdGVyc2ltcGFuCiAgICAgKGB+Ly5yZW1vdGUta2V5LXRva2VuYCBkaSBsYXB0b3ApLCBiYWxhcwogICAgIGB7InR5cGUiOiJ3ZWxjb21lIn1gIGRhbiBzZXNpIGphbGFuLgogICAtIEthbGF1IHRva2VuIGtvc29uZy9zYWxhaCBkYW4gaW5pIHBhaXJpbmcgcGVydGFtYSwgc2VydmVyIGJhbGFzCiAgICAgYHsidHlwZSI6Im5lZWRfY29kZSJ9YC4gQ2xpZW50IGtpcmltCiAgICAgYHsidHlwZSI6InBhaXIiLCJjb2RlIjoiMTIzNDU2In1gIGRlbmdhbiBrb2RlIDYgZGlnaXQgeWFuZyB0YW1waWwKICAgICBkaSBzZXJ2ZXIuIEthbGF1IGNvY29rLCBzZXJ2ZXIgYmFsYXMgYHsidHlwZSI6IndlbGNvbWUiLCJ0b2tlbiI6Ijx0b2tlbi1iYXJ1PiJ9YC4KICAgICBDbGllbnQgc2ltcGFuIHRva2VuIGl0dSAoVXNlckRlZmF1bHRzKSB1bnR1ayBrb25la3NpIGJlcmlrdXRueWEuCiAgIC0gS2FsYXUga29kZSBzYWxhaCwgc2VydmVyIHR1dHVwIGtvbmVrc2kuCgpLZW5hcGEgYmVnaW5pOiB0YW5wYSBwYWlyaW5nLCBzaWFwYSBzYWphIHNhdHUgV2lGaSBiaXNhIG1lbmdldGlrIGRpCmxhcHRvcC4gSmFuZ2FuIHBlcm5haCBtZW5qYWxhbmthbiBzZXJ2ZXIgdGFucGEgcGFpcmluZyBkaSBqYXJpbmdhbgpwdWJsaWsuCgojIyBQZXNhbiAoY2xpZW50IC0+IHNlcnZlcikKClNlbXVhIHBlc2FuIGFkYWxhaCBrZXlkb3duL2tleXVwIGRhbiBldmVudCBtb3VzZSwgQlVLQU4gdGVrcy4KSXR1bGFoIHlhbmcgbWVtYnVhdCBzaG9ydGN1dCwgdG9tYm9sIEYsIGRhbiBrb2xvbSBwYXNzd29yZCBiaXNhIGphbGFuLgoKYGBganNvbgp7InR5cGUiOiJrZXkiLCJjb2RlIjo4LCJkb3duIjp0cnVlLCJtb2RzIjpbImNtZCJdfQp7InR5cGUiOiJrZXkiLCJjb2RlIjo4LCJkb3duIjpmYWxzZSwibW9kcyI6W119CnsidHlwZSI6Im1vdXNlX21vdmUiLCJkeCI6NSwiZHkiOi0zfQp7InR5cGUiOiJjbGljayIsImJ1dHRvbiI6ImxlZnQiLCJhY3Rpb24iOiJkb3duIn0KeyJ0eXBlIjoiY2xpY2siLCJidXR0b24iOiJsZWZ0IiwiYWN0aW9uIjoidXAifQp7InR5cGUiOiJjbGljayIsImJ1dHRvbiI6ImxlZnQiLCJhY3Rpb24iOiJkb3VibGUifQp7InR5cGUiOiJjbGljayIsImJ1dHRvbiI6InJpZ2h0IiwiYWN0aW9uIjoidGFwIn0KeyJ0eXBlIjoic2Nyb2xsIiwiZHgiOjAsImR5IjotMn0KeyJ0eXBlIjoidGV4dCIsInRleHQiOiJoYWxvIGRhcmkgaVBob25lIn0KeyJ0eXBlIjoicmVsZWFzZV9hbGwifQp7InR5cGUiOiJzY3JlZW5zaG90In0KeyJ0eXBlIjoicG93ZXIiLCJhY3Rpb24iOiJsb2NrIn0KeyJ0eXBlIjoibGF1bmNoIiwiYXBwIjoiU2FmYXJpIn0KeyJ0eXBlIjoiY2xpcGJvYXJkX2dldCJ9CnsidHlwZSI6InBpbmcifQp7InR5cGUiOiJkZWJ1ZyIsImNtZCI6InN0YXR1cyJ9CmBgYAoKLSBgY29kZWA6IGtleWNvZGUgbWFjT1MgKGxpaGF0IHRhYmVsIGRpIGBzZXJ2ZXIvcmVtb3RlX2tleV9zZXJ2ZXIucHlgKS4KICBDb250b2g6IGE9MCwgYz04LCBzcGFjZT00OSwgcmV0dXJuPTM2LCBlc2M9NTMsIGRlbGV0ZT01MSwKICBGMT0xMjIsIEYyPTEyMCwgRjM9OTksIEY0PTExOCwgRjU9OTYsIEY2PTk3LCBGNz05OCwgRjg9MTAwLAogIEY5PTEwMSwgRjEwPTEwOSwgRjExPTEwMywgRjEyPTExMSwgbGVmdD0xMjMsIHJpZ2h0PTEyNCwKICBkb3duPTEyNSwgdXA9MTI2LgotIGBtb2RzYDogc3Vic2V0IGRhcmkgYFsic2hpZnQiLCJjdHJsIiwiYWx0IiwiY21kIiwiZm4iXWAuCiAgRGkgc2lzaSBpUGhvbmUsIEFsdCA9IE9wdGlvbiBtYWNPUywgV2luL0NtZCA9IENvbW1hbmQgbWFjT1MuCiAgTW9kaWZpZXIgZGkga2V5Ym9hcmQgaVBob25lICh2MS4zLjMpIGJpc2EgRElUQUhBTiDigJQgdGFoYW4g4oyYLCB0YXAgVgogID0gQ21kK1YgYmVuZXJhbiwgZGFuIGJlcmxha3UgdW50dWsgc2VtdWEgdG9tYm9sIHNlbGFtYSBkaXRhaGFuIOKAlAogIGF0YXUgZGktdGFwIHNla2FsaSAoc3RpY2t5LCBiZXJsYWt1IDEgdG9tYm9sKSAvIDJ4IChrdW5jaSkuIEZvcm1hdAogIHBlc2FuIGRpIGthYmVsIHRpZGFrIGJlcnViYWg6IGBtb2RzYCB5YW5nIHNhbWEgZGlraXJpbSBkaSB0aWFwIGtleS4KICBGbiAodjEuMy40LCBiYXJ1KTogdG9tYm9sIEZuIGRpIGJhcmlzIGJhd2FoICsgQ21kL09wdGlvbiBrYW5hbjsKICBGbivihpAv4oaSL+KGkS/ihpMgZGktcmVtYXAgZGkgaVBob25lIGphZGkgSG9tZS9FbmQvUGdVcC9QZ0RuIGRhbgogIEZuK+KMqyBqYWRpIGhhcHVzIGtlIGRlcGFuIChrZXljb2RlIDExNykg4oCUIGZsYWcgZm4gdGlkYWsgaWt1dAogIGRpa2lyaW0gdW50dWsgdG9tYm9sIGl0dS4gRm4rRi1rZXkgZGlraXJpbSBkZW5nYW4gZmxhZyBmbgogIChga0NHRXZlbnRGbGFnTWFza1NlY29uZGFyeUZuYCkgc2VwZXJ0aSBrZXlib2FyZCBNYWMgYXNsaS4KLSBgYnV0dG9uYDogYGxlZnRgLCBgcmlnaHRgLCBgbWlkZGxlYC4KLSBgYWN0aW9uYDogYGRvd25gLCBgdXBgLCBgdGFwYCAoZG93bit1cCksIGBkb3VibGVgICgyeCB0YXApLgotIGB0ZXh0YCAodjEuMSwgYmFydSk6IHRlbXBlbCB0ZWtzIGNsaXBib2FyZCBzZWJhZ2FpIGtldGlrYW4gVW5pY29kZQogIGRpIE1hYyAoYENHRXZlbnRLZXlib2FyZFNldFVuaWNvZGVTdHJpbmdgKS4gQ29udG9oOgogIGB7InR5cGUiOiJ0ZXh0IiwidGV4dCI6ImhhbG8gZGFyaSBpUGhvbmUifWAuIEJ1a2FuIGtleWRvd24va2V5dXAKICBwZXIgaHVydWYg4oCUIHNhdHUgcGVzYW4gdW50dWsgc2VsdXJ1aCBzdHJpbmcuCi0gTWVkaWEga2V5Y29kZXMgKHYxLjEsIGJhcnUpOiB2b2x1bWUgdXAgPSA3Miwgdm9sdW1lIGRvd24gPSA3MywKICBtdXRlID0gNzQsIHBsYXkvcGF1c2UgPSBGOCA9IDEwMC4gRGlraXJpbSBzZWJhZ2FpIHBlc2FuIGBrZXlgCiAgYmlhc2EsIG1pc2FsIGB7InR5cGUiOiJrZXkiLCJjb2RlIjo3MiwiZG93biI6dHJ1ZSwibW9kcyI6W119YC4KLSBgcmVsZWFzZV9hbGxgOiBjbGllbnQgV0FKSUIga2lyaW0gc2FhdCBkaXNjb25uZWN0IC8gYXBwIGtlIGJhY2tncm91bmQsCiAgc2VydmVyIG1lbGVwYXMgc2VtdWEgdG9tYm9sIGRhbiBrbGlrIHlhbmcgbWFzaWggdGVydGFoYW4uCi0gYHNjcmVlbnNob3RgICh2MS42LjApOiBtaW50YSBmb3RvIGxheWFyIE1hYy4gU2VydmVyIG1lbW90cmV0IGxld2F0CiAgYHNjcmVlbmNhcHR1cmVgLCBtZW5nZWNpbGthbiBrZSBtYWtzIDEyMDBweCAoSlBFRyksIGRhbiBtZW1iYWxhcwogIGB7InR5cGUiOiJzY3JlZW5zaG90IiwiZGF0YSI6IjxiYXNlNjQ+In1gIOKAlCBhdGF1CiAgYHsidHlwZSI6InNjcmVlbnNob3QiLCJlcnJvciI6Ii4uLiJ9YCBrYWxhdSBnYWdhbC4gQnV0dWggaXppbgogIFNjcmVlbiBSZWNvcmRpbmcgdW50dWsgVGVybWluYWwgLyBQeXRob24gZGkgTWFjLgotIGBwb3dlcmAgKHYxLjYuMCk6IGB7InR5cGUiOiJwb3dlciIsImFjdGlvbiI6ImxvY2t8c2xlZXB8cmVzdGFydHxzaHV0ZG93biJ9YC4KICBMb2NrIHBha2FpIENHU2Vzc2lvbiwgc2xlZXAgcGFrYWkgYHBtc2V0IHNsZWVwbm93YCwgcmVzdGFydC9zaHV0ZG93bgogIHBha2FpIEFwcGxlU2NyaXB0IFN5c3RlbSBFdmVudHMuCi0gYGxhdW5jaGAgKHYxLjYuMCk6IGB7InR5cGUiOiJsYXVuY2giLCJhcHAiOiJTYWZhcmkifWAg4oCUIGhhbnlhIGFwcCBkaQogIGFsbG93bGlzdCBzZXJ2ZXIgKGBBTExPV0VEX0FQUFNgKSB5YW5nIGJpc2EgZGlha3RpZmthbiwgamFkaSBjbGllbnQKICB0aWRhayBiaXNhIG1lbmphbGFua2FuIHBlcmludGFoIHNlbWJhcmFuZ2FuIGxld2F0IHNlcnZlciBpbmkuCi0gYGNsaXBib2FyZF9nZXRgICh2MS42LjApOiBtaW50YSBpc2kgY2xpcGJvYXJkIE1hYy4gU2VydmVyIG1lbWJhY2EKICBgcGJwYXN0ZWAgZGFuIG1lbWJhbGFzIGB7InR5cGUiOiJjbGlwYm9hcmQiLCJ0ZXh0IjoiLi4uIn1gLgotIGBwaW5nYCAodjEuNi40KTogaGVhcnRiZWF0IOKAlCBhcHAgbWVuZ2lyaW0gc2F0dSB0aWFwIDE1IGRldGlrIHNhYXQKICB0ZXJzYW1idW5nLCBzZXJ2ZXIgbWVtYmFsYXMgYHsidHlwZSI6InBvbmcifWAuIE1lbmphZ2Egc29rZXQgdGV0YXAKICBoaWR1cCBtZWxld2F0aSBBUC9yb3V0ZXIgeWFuZyBtZW11dHVzIGtvbmVrc2kgaWRsZSwgZGFuIG1lbWJ1YXQKICBzb2tldCBtYXRpIGNlcGF0IGtldGFodWFuLgotIGBkZWJ1Z2AgKHYxLjYuNik6IGB7InR5cGUiOiJkZWJ1ZyIsImNtZCI6InN0YXR1cyJ9YCDigJQgYXBwIG1pbnRhCiAgc3RhdHVzIHNlcnZlciB1bnR1ayB0YWIgRGVidWcuIFNlcnZlciBtZW1iYWxhcwogIGB7InR5cGUiOiJkZWJ1Z19zdGF0dXMiLCJhY2Nlc3NpYmlsaXR5Ijp0cnVlL2ZhbHNlL251bGwsInF1YXJ0eiI6dHJ1ZSwKICAicGlkIjoxMjM0LCJ1cHRpbWUiOjEyMywibWVzc2FnZXMiOjQyLCJrZXlzIjoxMCwidGV4dHMiOjIsImNsaWNrcyI6NSwKICAibW91c2UiOjMwMCwiY2xpZW50cyI6MSwibGFzdF9tZXNzYWdlIjoia2V5IDIzOjQ0OjEwIn1gLgogIGBhY2Nlc3NpYmlsaXR5YCA9IGhhc2lsIGBBWElzUHJvY2Vzc1RydXN0ZWQoKWAgdW50dWsgcHJvc2VzIHNlcnZlcgogIGl0dSBzZW5kaXJpIOKAlCBmYWxzZSBiZXJhcnRpIG1hY09TIG1lbWJ1YW5nIHNlbXVhIGluamVrc2kgZGlhbS1kaWFtLgoKIyMgU2VydmVyIC0+IGNsaWVudAoKYGBganNvbgp7InR5cGUiOiJ3ZWxjb21lIn0KeyJ0eXBlIjoid2VsY29tZSIsInRva2VuIjoiPHRva2VuLWJhcnU+In0KeyJ0eXBlIjoibmVlZF9jb2RlIn0KeyJ0eXBlIjoiZXJyb3IiLCJtZXNzYWdlIjoiLi4uIn0KeyJ0eXBlIjoibm93X3BsYXlpbmciLCJzb3VyY2UiOiJNdXNpYyIsInN0YXRlIjoicGxheWluZyIsInRpdGxlIjoiLi4uIiwiYXJ0aXN0IjoiLi4uIiwiYWxidW0iOiIuLi4iLCJseXJpY3MiOiIuLi4ifQp7InR5cGUiOiJzY3JlZW5zaG90IiwiZGF0YSI6IjxiYXNlNjQgSlBFRz4ifQp7InR5cGUiOiJjbGlwYm9hcmQiLCJ0ZXh0IjoiLi4uIn0KeyJ0eXBlIjoicG9uZyJ9CnsidHlwZSI6ImFjayIsImZvciI6ImtleSIsImNvZGUiOjAsImRvd24iOnRydWV9CnsidHlwZSI6ImRlYnVnX3N0YXR1cyIsImFjY2Vzc2liaWxpdHkiOnRydWUsInF1YXJ0eiI6dHJ1ZSwicGlkIjoxMjM0LCJ1cHRpbWUiOjEyMywibWVzc2FnZXMiOjQyLCJrZXlzIjoxMCwidGV4dHMiOjIsImNsaWNrcyI6NSwibW91c2UiOjMwMCwiY2xpZW50cyI6MSwibGFzdF9tZXNzYWdlIjoia2V5IDIzOjQ0OjEwIn0KYGBgCgotIGBhY2tgICh2MS42LjYpOiBzZXJ2ZXIgbWVtYmFsYXMgdGlhcCBwZXNhbiBga2V5YCAvIGB0ZXh0YCAvIGBjbGlja2AKICBkZW5nYW4gYHsidHlwZSI6ImFjayIsImZvciI6ImtleSIsImNvZGUiOjAsImRvd24iOnRydWV9YCDigJQgYnVrdGkgcGVzYW4KICBTVURBSCBzYW1wYWkga2Ugc2VydmVyLiBNb3VzZS9zY3JvbGwgdGlkYWsgZGktYWNrICh0ZXJsYWx1IHNlcmluZykuCiAgS2FsYXUgYWNrIHRpZGFrIHBlcm5haCBkYXRhbmcgcGFkYWhhbCBhcHAgIlRlcmh1YnVuZyIsIHBlc2FubnlhIHRpZGFrCiAgc2FtcGFpIChzb2tldCBtYXRpIC8gc2VydmVyIGxhbWEpLgotIGBkZWJ1Z19zdGF0dXNgICh2MS42LjYpOiBqYXdhYmFuIGF0YXMgYGRlYnVnYCDigJQgbGloYXQgZGkgYXRhcy4KLSBgbm93X3BsYXlpbmdgICh2MS4yLCBUb3VjaCBCYXI7IHNvdXJjZXMgZXh0ZW5kZWQgaW4gdjEuMyk6IHB1c2hlZCBieQogIHRoZSBzZXJ2ZXIgZXZlcnkgNCBzZWNvbmRzIHRvIGVhY2ggY29ubmVjdGVkIGNsaWVudCwgYnV0IG9ubHkgd2hlbgogIHNvbWV0aGluZyBjaGFuZ2VkLiBTb3VyY2VzLCBpbiBwcmlvcml0eSBvcmRlciAodGhlIGZpcnN0IHNvdXJjZQogIHdob3NlIHN0YXRlIGlzIGBwbGF5aW5nYCB3aW5zOyBpZiBhbGwgYXJlIG9ubHkgcGF1c2VkLCB0aGUgZmlyc3QKICBwYXVzZWQgb25lIGlzIHJlcG9ydGVkKToKICAxLiAqKk11c2ljIGFwcCoqIChBcHBsZVNjcmlwdCkg4oCUIHRpdGxlLCBhcnRpc3QsIGFsYnVtLCBgbHlyaWNzYAogICAgICh0aGUgdHJhY2sncyBzdG9yZWQgbHlyaWNzOyBlbXB0eSB3aGVuIHRoZSB0cmFjayBoYXMgbm9uZSkuCiAgMi4gKipTcG90aWZ5KiogKEFwcGxlU2NyaXB0KSDigJQgdGl0bGUsIGFydGlzdCwgYWxidW07IG5vIGx5cmljcy4KICAzLiAqKm1wdioqIChKU09OIElQQyBzb2NrZXQgYC90bXAvbXB2c29ja2V0YCwgcmVxdWlyZXMgc3RhcnRpbmcgbXB2CiAgICAgd2l0aCBgLS1pbnB1dC1pcGMtc2VydmVyPS90bXAvbXB2c29ja2V0YCkg4oCUIHRpdGxlIGFuZCB0aGUgbGl2ZQogICAgIHN1YnRpdGxlIGxpbmUgaW4gYHN1YnRpdGxlYCAoY3VycmVudCBgc3ViLXRleHRgLCBlbXB0eSB3aGVuIG5vCiAgICAgc3VidGl0bGUgaXMgc2hvd2luZykuCiAgNC4gKipRdWlja1RpbWUgUGxheWVyKiogKEFwcGxlU2NyaXB0KSDigJQgZnJvbnQgZG9jdW1lbnQgdGl0bGUgb25seS4KICA1LiAqKlNhZmFyaSAvIEdvb2dsZSBDaHJvbWUqKiDigJQgdGhlIGZyb250IHRhYidzIHRpdGxlIHdoZW4gaXQgaXMgYQogICAgIFlvdVR1YmUgb3IgWW91VHViZSBNdXNpYyBwYWdlICh0aXRsZSwgYW5kIGFydGlzdCBmb3IgWW91VHViZQogICAgIE11c2ljIHdoZW4gdGhlIHRhYiB0aXRsZSBjYXJyaWVzIGl0KS4gUGF1c2Ugc3RhdGUgY2Fubm90IGJlCiAgICAgZGV0ZWN0ZWQgZnJvbSBhIHRhYiB0aXRsZSwgc28gYnJvd3NlciBzb3VyY2VzIGFyZSBhbHdheXMKICAgICByZXBvcnRlZCBhcyBgcGxheWluZ2Agd2hpbGUgdGhlIHRhYiBpcyBmcm9udG1vc3QuCiAgYHN0YXRlYCBpcyBgcGxheWluZ2AgLyBgcGF1c2VkYCAvIGBzdG9wcGVkYCAobm90aGluZyBwbGF5aW5nIGF0IGFsbAogIGlzIHNlbnQgYXMgYHsidHlwZSI6Im5vd19wbGF5aW5nIiwic3RhdGUiOiJzdG9wcGVkIn1gKS4KICBNdXNpeG1hdGNoIGlzIGRlbGliZXJhdGVseSBub3QgYSBzb3VyY2U6IGl0cyBNYWMgYXBwIGRpc3BsYXlzIHN5bmNlZAogIGx5cmljcyBvbiBzY3JlZW4gYnV0IGV4cG9zZXMgbm8gbHlyaWNzIChhbmQgbm8gQXBwbGVTY3JpcHQKICBkaWN0aW9uYXJ5KSB0byBvdGhlciBhcHBzLCBzbyB0aGVyZSBpcyBub3RoaW5nIGZvciB0aGUgc2VydmVyIHRvCiAgcmVhZCBmcm9tIGl0LiBUbyBzZWUgbHlyaWNzIGluIHRoZSBUb3VjaCBCYXIsIHBsYXkgdGhlIHNhbWUgc29uZwogIGluIHRoZSBNdXNpYyBhcHAuCgojIyBCYXRhc2FuIHlhbmcganVqdXIKCi0gU2VydmVyIGphbGFuIHNlYmFnYWkgYXBsaWthc2kgdXNlciAoTGF1bmNoQWdlbnQpID0gaGFueWEgYWt0aWYKICBTRVRFTEFIIGxvZ2luLiBVbnR1ayBsYXlhciBsb2dpbiBwZXJ0YW1hLCBhcHAgaW5pIHRpZGFrIGJpc2EKICBkaXBha2FpLiBTb2x1c2kgbG9naW4gcGVydGFtYSB0ZXRhcDoga2V5Ym9hcmQgVVNCIHNla2FsaSwgYXRhdQogIEFjY2Vzc2liaWxpdHkgS2V5Ym9hcmQgeWFuZyBzdWRhaCBkaWFrdGlma2FuIGRhcmkgZGFsYW0uCi0gaVBob25lIGhhcnVzIHRldGFwIGZvcmVncm91bmQgZGFuIGxheWFyIG1lbnlhbGEgc2VsYW1hIGRpcGFrYWkuCiAgS2FsYXUgaVBob25lIHRlcmt1bmNpIGxhbWEsIGlPUyBtZW4tc3VzcGVuZCBzb2NrZXQgZGFuIGtvbmVrc2kgcHV0dXMuCiAgRGkgYXBwLCBueWFsYWthbiBgaXNJZGxlVGltZXJEaXNhYmxlZGAgc2VsYW1hIHNlc2kgYWt0aWYuCi0gU2VydmVyIG1hY09TIGJ1dHVoIGl6aW4gQWNjZXNzaWJpbGl0eSArIElucHV0IE1vbml0b3JpbmcKICAoU3lzdGVtIFNldHRpbmdzID4gUHJpdmFjeSAmIFNlY3VyaXR5KS4gVGFucGEgaXR1LCBtYWNPUyBtZW1ibG9raXIKICBzZW11YSBpbmpla3NpIGlucHV0Lgo=
+# RemoteKey — Protokol (v1)
+
+Satu protokol untuk dua transport. Yang berubah cuma jalur jaringannya,
+isi pesannya sama persis.
+
+- Transport: TCP, satu koneksi per sesi, pesan = 1 baris JSON + `\n`
+- Port default: **8899**
+- Server listen: `0.0.0.0:8899` (jadi bisa dijangkau lewat WiFi MAUPUN
+  interface USB tethering)
+- Encoding: UTF-8
+
+## Transport
+
+| Mode | Jalur | IP tujuan |
+|---|---|---|
+| WiFi | iPhone dan laptop satu WiFi / LAN | IP LAN laptop, atau host Bonjour `_remotekey._tcp` |
+| USB | Personal Hotspot via kabel | IP Mac di jaringan tethering: `172.20.10.2` (iPhone sendiri `172.20.10.1`), atau host Bonjour |
+| Otomatis | Coba berurutan, yang pertama nyambung menang | 1) IP terakhir yang berhasil, 2) `172.20.10.2`–`.4` (USB), 3) IP WiFi manual, 4) host Bonjour |
+
+Catatan penting: USB di sini BUKAN USB HID. iPhone tidak bisa jadi
+keyboard USB. Kabel dipakai sebagai jaringan (tethering), server tetap
+yang menyuntik input lewat API sistem.
+
+## Plug-and-play (v1.1)
+
+Tujuan: buka app = langsung jalan, tanpa ketik IP dan tanpa ketik
+kode — kecuali sekali di awal untuk WiFi.
+
+- **Buka app = auto-connect.** App langsung mencoba semua jalur
+  SECARA PARALEL (IP terakhir, subnet USB `172.20.10.2`–`.4`, IP WiFi
+  manual, host Bonjour). Yang pertama menjawab menang, sisanya
+  dibatalkan. Kalau server belum jalan / kabel belum dicolok, app
+  tetap mencari tiap 3 detik sampai ketemu — jadi colok kabel
+  belakangan pun tetap nyambung sendiri.
+- **WiFi tanpa ketik IP.** Server mengiklankan dirinya lewat Bonjour
+  (`dns-sd -R RemoteKey _remotekey._tcp local 8899`), app menemukan
+  laptop otomatis di LAN yang sama.
+- **USB = auto-pair.** Klien yang datang dari subnet tethering
+  `172.20.10.x` terbukti pegang kabelnya secara fisik — sama
+  seperti colok keyboard USB beneran — jadi koneksi USB pertama
+  langsung dapat token tanpa kode pairing. Ini TIDAK berlaku untuk
+  WiFi: klien WiFi tanpa token tetap harus kirim kode 6 digit.
+- **Setelah pairing pertama, semua koneksi berikutnya zero-touch**
+  lewat token yang tersimpan (iPhone: UserDefaults, laptop:
+  `~/.remote-key-token`).
+
+Yang TIDAK bisa dibuat plug-and-play murni (jujur): iPhone tidak
+bisa jadi keyboard USB/Bluetooth HID, jadi tetap butuh server ini
+di laptop, dan server itu tetap hanya jalan setelah login. Kalau
+mau benar-benar colok-dan-langsung-jalan bahkan di layar login /
+BIOS / OpenCore picker, butuh dongle hardware (misal ESP32-S3 /
+Raspberry Pi Pico yang tampil sebagai USB HID ke laptop, dan
+iPhone ngomong ke dongle itu) — itu proyek hardware terpisah,
+bukan app ini.
+
+## Handshake & pairing
+
+1. Client connect TCP.
+2. Client kirim pertama:
+   `{"type":"hello","token":"<token-atau-kosong>"}` — satu baris JSON.
+3. Server:
+   - Kalau token cocok dengan token yang tersimpan
+     (`~/.remote-key-token` di laptop), balas
+     `{"type":"welcome"}` dan sesi jalan.
+   - Kalau token kosong/salah dan ini pairing pertama, server balas
+     `{"type":"need_code"}`. Client kirim
+     `{"type":"pair","code":"123456"}` dengan kode 6 digit yang tampil
+     di server. Kalau cocok, server balas `{"type":"welcome","token":"<token-baru>"}`.
+     Client simpan token itu (UserDefaults) untuk koneksi berikutnya.
+   - Kalau kode salah, server tutup koneksi.
+
+Kenapa begini: tanpa pairing, siapa saja satu WiFi bisa mengetik di
+laptop. Jangan pernah menjalankan server tanpa pairing di jaringan
+publik.
+
+## Pesan (client -> server)
+
+Semua pesan adalah keydown/keyup dan event mouse, BUKAN teks.
+Itulah yang membuat shortcut, tombol F, dan kolom password bisa jalan.
+
+```json
+{"type":"key","code":8,"down":true,"mods":["cmd"]}
+{"type":"key","code":8,"down":false,"mods":[]}
+{"type":"mouse_move","dx":5,"dy":-3}
+{"type":"click","button":"left","action":"down"}
+{"type":"click","button":"left","action":"up"}
+{"type":"click","button":"left","action":"double"}
+{"type":"click","button":"right","action":"tap"}
+{"type":"scroll","dx":0,"dy":-2}
+{"type":"text","text":"halo dari iPhone"}
+{"type":"release_all"}
+{"type":"screenshot"}
+{"type":"power","action":"lock"}
+{"type":"launch","app":"Safari"}
+{"type":"clipboard_get"}
+{"type":"ping"}
+{"type":"debug","cmd":"status"}
+```
+
+- `code`: keycode macOS (lihat tabel di `server/remote_key_server.py`).
+  Contoh: a=0, c=8, space=49, return=36, esc=53, delete=51,
+  F1=122, F2=120, F3=99, F4=118, F5=96, F6=97, F7=98, F8=100,
+  F9=101, F10=109, F11=103, F12=111, left=123, right=124,
+  down=125, up=126.
+- `mods`: subset dari `["shift","ctrl","alt","cmd","fn"]`.
+  Di sisi iPhone, Alt = Option macOS, Win/Cmd = Command macOS.
+  Modifier di keyboard iPhone (v1.3.3) bisa DITAHAN — tahan ⌘, tap V
+  = Cmd+V beneran, dan berlaku untuk semua tombol selama ditahan —
+  atau di-tap sekali (sticky, berlaku 1 tombol) / 2x (kunci). Format
+  pesan di kabel tidak berubah: `mods` yang sama dikirim di tiap key.
+  Fn (v1.3.4, baru): tombol Fn di baris bawah + Cmd/Option kanan;
+  Fn+←/→/↑/↓ di-remap di iPhone jadi Home/End/PgUp/PgDn dan
+  Fn+⌫ jadi hapus ke depan (keycode 117) — flag fn tidak ikut
+  dikirim untuk tombol itu. Fn+F-key dikirim dengan flag fn
+  (`kCGEventFlagMaskSecondaryFn`) seperti keyboard Mac asli.
+- `button`: `left`, `right`, `middle`.
+- `action`: `down`, `up`, `tap` (down+up), `double` (2x tap).
+- `text` (v1.1, baru): tempel teks clipboard sebagai ketikan Unicode
+  di Mac (`CGEventKeyboardSetUnicodeString`). Contoh:
+  `{"type":"text","text":"halo dari iPhone"}`. Bukan keydown/keyup
+  per huruf — satu pesan untuk seluruh string.
+- Media keycodes (v1.1, baru): volume up = 72, volume down = 73,
+  mute = 74, play/pause = F8 = 100. Dikirim sebagai pesan `key`
+  biasa, misal `{"type":"key","code":72,"down":true,"mods":[]}`.
+- `release_all`: client WAJIB kirim saat disconnect / app ke background,
+  server melepas semua tombol dan klik yang masih tertahan.
+- `screenshot` (v1.6.0): minta foto layar Mac. Server memotret lewat
+  `screencapture`, mengecilkan ke maks 1200px (JPEG), dan membalas
+  `{"type":"screenshot","data":"<base64>"}` — atau
+  `{"type":"screenshot","error":"..."}` kalau gagal. Butuh izin
+  Screen Recording untuk Terminal / Python di Mac.
+- `power` (v1.6.0): `{"type":"power","action":"lock|sleep|restart|shutdown"}`.
+  Lock pakai CGSession, sleep pakai `pmset sleepnow`, restart/shutdown
+  pakai AppleScript System Events.
+- `launch` (v1.6.0): `{"type":"launch","app":"Safari"}` — hanya app di
+  allowlist server (`ALLOWED_APPS`) yang bisa diaktifkan, jadi client
+  tidak bisa menjalankan perintah sembarangan lewat server ini.
+- `clipboard_get` (v1.6.0): minta isi clipboard Mac. Server membaca
+  `pbpaste` dan membalas `{"type":"clipboard","text":"..."}`.
+- `ping` (v1.6.4): heartbeat — app mengirim satu tiap 15 detik saat
+  tersambung, server membalas `{"type":"pong"}`. Menjaga soket tetap
+  hidup melewati AP/router yang memutus koneksi idle, dan membuat
+  soket mati cepat ketahuan.
+- `debug` (v1.6.6): `{"type":"debug","cmd":"status"}` — app minta
+  status server untuk tab Debug. Server membalas
+  `{"type":"debug_status","accessibility":true/false/null,"quartz":true,
+  "pid":1234,"uptime":123,"messages":42,"keys":10,"texts":2,"clicks":5,
+  "mouse":300,"clients":1,"last_message":"key 23:44:10"}`.
+  `accessibility` = hasil `AXIsProcessTrusted()` untuk proses server
+  itu sendiri — false berarti macOS membuang semua injeksi diam-diam.
+
+## Server -> client
+
+```json
+{"type":"welcome"}
+{"type":"welcome","token":"<token-baru>"}
+{"type":"need_code"}
+{"type":"error","message":"..."}
+{"type":"now_playing","source":"Music","state":"playing","title":"...","artist":"...","album":"...","lyrics":"..."}
+{"type":"screenshot","data":"<base64 JPEG>"}
+{"type":"clipboard","text":"..."}
+{"type":"pong"}
+{"type":"ack","for":"key","code":0,"down":true}
+{"type":"debug_status","accessibility":true,"quartz":true,"pid":1234,"uptime":123,"messages":42,"keys":10,"texts":2,"clicks":5,"mouse":300,"clients":1,"last_message":"key 23:44:10"}
+```
+
+- `ack` (v1.6.6): server membalas tiap pesan `key` / `text` / `click`
+  dengan `{"type":"ack","for":"key","code":0,"down":true}` — bukti pesan
+  SUDAH sampai ke server. Mouse/scroll tidak di-ack (terlalu sering).
+  Kalau ack tidak pernah datang padahal app "Terhubung", pesannya tidak
+  sampai (soket mati / server lama).
+- `debug_status` (v1.6.6): jawaban atas `debug` — lihat di atas.
+- `now_playing` (v1.2, Touch Bar; sources extended in v1.3): pushed by
+  the server every 4 seconds to each connected client, but only when
+  something changed. Sources, in priority order (the first source
+  whose state is `playing` wins; if all are only paused, the first
+  paused one is reported):
+  1. **Music app** (AppleScript) — title, artist, album, `lyrics`
+     (the track's stored lyrics; empty when the track has none).
+  2. **Spotify** (AppleScript) — title, artist, album; no lyrics.
+  3. **mpv** (JSON IPC socket `/tmp/mpvsocket`, requires starting mpv
+     with `--input-ipc-server=/tmp/mpvsocket`) — title and the live
+     subtitle line in `subtitle` (current `sub-text`, empty when no
+     subtitle is showing).
+  4. **QuickTime Player** (AppleScript) — front document title only.
+  5. **Safari / Google Chrome** — the front tab's title when it is a
+     YouTube or YouTube Music page (title, and artist for YouTube
+     Music when the tab title carries it). Pause state cannot be
+     detected from a tab title, so browser sources are always
+     reported as `playing` while the tab is frontmost.
+  `state` is `playing` / `paused` / `stopped` (nothing playing at all
+  is sent as `{"type":"now_playing","state":"stopped"}`).
+  Musixmatch is deliberately not a source: its Mac app displays synced
+  lyrics on screen but exposes no lyrics (and no AppleScript
+  dictionary) to other apps, so there is nothing for the server to
+  read from it. To see lyrics in the Touch Bar, play the same song
+  in the Music app.
+
+## Batasan yang jujur
+
+- Server jalan sebagai aplikasi user (LaunchAgent) = hanya aktif
+  SETELAH login. Untuk layar login pertama, app ini tidak bisa
+  dipakai. Solusi login pertama tetap: keyboard USB sekali, atau
+  Accessibility Keyboard yang sudah diaktifkan dari dalam.
+- iPhone harus tetap foreground dan layar menyala selama dipakai.
+  Kalau iPhone terkunci lama, iOS men-suspend socket dan koneksi putus.
+  Di app, nyalakan `isIdleTimerDisabled` selama sesi aktif.
+- Server macOS butuh izin Accessibility + Input Monitoring
+  (System Settings > Privacy & Security). Tanpa itu, macOS memblokir
+  semua injeksi input.
