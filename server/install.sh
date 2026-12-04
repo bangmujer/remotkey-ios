@@ -49,6 +49,27 @@ echo "  -> izinkan Terminal / Python."
 echo "Membuka panel Accessibility sekarang..."
 open "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility" || true
 echo ""
-echo "Server juga langsung dijalankan sekarang di terminal ini."
+# JANGAN langsung jalankan server kedua di foreground: LaunchAgent di
+# atas sudah menjalankan server di background dan memegang port 8899 —
+# proses kedua pasti crash "Address already in use" (dan sempat
+# mencetak kode pairing acaknya sendiri yang TIDAK VALID). Tunggu
+# sebentar sampai server background menjawab; kalau sudah jalan,
+# tampilkan saja kode pairing-nya lalu selesai. Kalau setelah 10 detik
+# belum menjawab, baru jalankan di foreground sebagai fallback.
+for _ in 1 2 3 4 5; do
+  sleep 2
+  if "$PY" -c "import socket; socket.create_connection(('127.0.0.1', 8899), timeout=2)" 2>/dev/null; then
+    echo "Server sudah jalan di background (LaunchAgent, port 8899)."
+    CODE_FILE="$HOME/.remote-key-pair-code"
+    if [ -f "$CODE_FILE" ]; then
+      echo "PAIRING CODE (enter this once in the iPhone app): $(cat "$CODE_FILE")"
+    else
+      echo "Kode pairing ada di log: grep 'PAIRING CODE' /tmp/remotekey.log"
+    fi
+    echo "Tutup terminal ini — server tetap jalan di background."
+    exit 0
+  fi
+done
+echo "Server background belum menjawab — menjalankan server di terminal ini."
 echo "Tekan Ctrl-C untuk berhenti (LaunchAgent tetap jalan di background)."
 exec "$PY" -u remote_key_server.py
