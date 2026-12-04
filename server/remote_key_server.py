@@ -618,6 +618,11 @@ def handle_client(conn, addr, injector, saved_token, pair_code):
                 injector.scroll(int(msg.get("dx", 0)), int(msg.get("dy", 0)))
             elif mtype == "text":
                 injector.type_text(str(msg.get("text", "")))
+            elif mtype == "ping":
+                # v1.6.4: heartbeat — keeps idle sockets alive through
+                # routers/APs that drop them; app sends one every 15s.
+                with send_lock:
+                    conn.sendall(b'{"type":"pong"}\n')
             elif mtype == "release_all":
                 injector.release_all()
             elif mtype == "screenshot":
