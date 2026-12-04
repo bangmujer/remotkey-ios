@@ -38,6 +38,7 @@ import threading
 HOST = "0.0.0.0"
 PORT = 8899
 TOKEN_PATH = os.path.expanduser("~/.remote-key-token")
+PAIR_CODE_PATH = os.path.expanduser("~/.remote-key-pair-code")
 
 try:
     from Quartz import (
@@ -683,10 +684,37 @@ def start_bonjour():
         return None
 
 
+def load_or_create_pair_code():
+    """Kode pairing 6 digit yang PERSISTEN sampai pairing berhasil.
+
+    Dulu kode diacak tiap server start — jadi kode yang tampil di
+    Terminal belum tentu kode yang dipakai server yang sedang jalan
+    (installer menjalankan server 2x: LaunchAgent + foreground; yang
+    foreground crash "Address already in use" tapi sempat mencetak
+    kodenya sendiri, yang TIDAK VALID). Sekarang kode disimpan di file
+    dan dipakai ulang di semua restart sampai pairing berhasil; setelah
+    token tersimpan, kode tidak lagi dicetak/dibutuhkan.
+    """
+    try:
+        with open(PAIR_CODE_PATH) as f:
+            code = f.read().strip()
+            if len(code) == 6 and code.isdigit():
+                return code
+    except OSError:
+        pass
+    code = f"{random.randint(0, 999999):06d}"
+    try:
+        with open(PAIR_CODE_PATH, "w") as f:
+            f.write(code)
+    except OSError:
+        pass
+    return code
+
+
 def main():
     injector = Injector()
     saved_token = load_token()
-    pair_code = f"{random.randint(0, 999999):06d}"
+    pair_code = load_or_create_pair_code()
     bonjour = start_bonjour()
     print("RemoteKey server — port 8899 (WiFi + USB tethering)")
     print("Listening on 0.0.0.0:8899")
