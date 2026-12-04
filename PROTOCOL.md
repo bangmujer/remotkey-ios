@@ -14,8 +14,8 @@ isi pesannya sama persis.
 | Mode | Jalur | IP tujuan |
 |---|---|---|
 | WiFi | iPhone dan laptop satu WiFi / LAN | IP LAN laptop, atau host Bonjour `_remotekey._tcp` |
-| USB | Personal Hotspot via kabel | Gateway tethering, macOS: `172.20.10.1` |
-| Otomatis | Coba berurutan, yang pertama nyambung menang | 1) IP terakhir yang berhasil, 2) `172.20.10.1` (USB), 3) host Bonjour, 4) IP WiFi manual |
+| USB | Personal Hotspot via kabel | IP Mac di jaringan tethering: `172.20.10.2` (iPhone sendiri `172.20.10.1`), atau host Bonjour |
+| Otomatis | Coba berurutan, yang pertama nyambung menang | 1) IP terakhir yang berhasil, 2) `172.20.10.2`–`.4` (USB), 3) IP WiFi manual, 4) host Bonjour |
 
 Catatan penting: USB di sini BUKAN USB HID. iPhone tidak bisa jadi
 keyboard USB. Kabel dipakai sebagai jaringan (tethering), server tetap
@@ -27,7 +27,7 @@ Tujuan: buka app = langsung jalan, tanpa ketik IP dan tanpa ketik
 kode — kecuali sekali di awal untuk WiFi.
 
 - **Buka app = auto-connect.** App langsung mencoba semua jalur
-  SECARA PARALEL (IP terakhir, gateway USB `172.20.10.1`, IP WiFi
+  SECARA PARALEL (IP terakhir, subnet USB `172.20.10.2`–`.4`, IP WiFi
   manual, host Bonjour). Yang pertama menjawab menang, sisanya
   dibatalkan. Kalau server belum jalan / kabel belum dicolok, app
   tetap mencari tiap 3 detik sampai ketemu — jadi colok kabel
@@ -93,6 +93,7 @@ Itulah yang membuat shortcut, tombol F, dan kolom password bisa jalan.
 {"type":"power","action":"lock"}
 {"type":"launch","app":"Safari"}
 {"type":"clipboard_get"}
+{"type":"ping"}
 ```
 
 - `code`: keycode macOS (lihat tabel di `server/remote_key_server.py`).
@@ -135,6 +136,10 @@ Itulah yang membuat shortcut, tombol F, dan kolom password bisa jalan.
   tidak bisa menjalankan perintah sembarangan lewat server ini.
 - `clipboard_get` (v1.6.0): minta isi clipboard Mac. Server membaca
   `pbpaste` dan membalas `{"type":"clipboard","text":"..."}`.
+- `ping` (v1.6.4): heartbeat — app mengirim satu tiap 15 detik saat
+  tersambung, server membalas `{"type":"pong"}`. Menjaga soket tetap
+  hidup melewati AP/router yang memutus koneksi idle, dan membuat
+  soket mati cepat ketahuan.
 
 ## Server -> client
 
@@ -146,6 +151,7 @@ Itulah yang membuat shortcut, tombol F, dan kolom password bisa jalan.
 {"type":"now_playing","source":"Music","state":"playing","title":"...","artist":"...","album":"...","lyrics":"..."}
 {"type":"screenshot","data":"<base64 JPEG>"}
 {"type":"clipboard","text":"..."}
+{"type":"pong"}
 ```
 
 - `now_playing` (v1.2, Touch Bar; sources extended in v1.3): pushed by
