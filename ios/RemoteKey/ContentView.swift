@@ -1,1 +1,341 @@
-aW1wb3J0IFN3aWZ0VUkKaW1wb3J0IFVJS2l0CgovLy8gTGF5YXIgdXRhbWEg4oCUIGRpcGlzYWggZHVhIGJhZ2lhbiAodjEuNS4wKSBzdXBheWEgbGF5YXIga2VuZGFsaQovLy8gdGlkYWsga2VwYW5qYW5nYW46Ci8vLyAtIFJlbW90ZToga2VuZGFsaSBsYW5nc3VuZyAodHJhY2twYWQgLyBrZXlib2FyZCAvIHNob3J0Y3V0IC8KLy8vICAgc2ltYm9sIC8gbGF5YXIgLyBzbGlkZSAvIGtldGlrKSArIHBpbGwgc3RhdHVzIGtvbmVrc2kgcmluZ2thcyBkaSBhdGFzLgovLy8gICBLYWxhdSBiZWx1bSB0ZXJodWJ1bmcsIHBpbGwtbnlhIG1lbmdhcmFoIGtlIFNldHVwLgovLy8gLSBTZXR1cDogc2VtdWEgcGVuZ2F0dXJhbiBrb25la3NpIGtlIHNlcnZlciBNYWMgKG1vZGUgdHJhbnNwb3J0LAovLy8gICBJUCBtYW51YWwsIGNhcmEgcGFrYWkgVVNCLCBTYW1idW5nL1B1dHVzLCBwYWlyaW5nLCBzZXJ2ZXIKLy8vICAgZGl0ZW11a2FuLCBzZW5zaXRpdml0YXMpIOKAlCBwaW5kYWgga2UgU2V0dXBWaWV3LgpzdHJ1Y3QgQ29udGVudFZpZXc6IFZpZXcgewogICAgQEVudmlyb25tZW50T2JqZWN0IHZhciB0cmFuc3BvcnQ6IFRyYW5zcG9ydE1hbmFnZXIKICAgIEBFbnZpcm9ubWVudChcLmhvcml6b250YWxTaXplQ2xhc3MpIHByaXZhdGUgdmFyIGhvcml6b250YWxTaXplQ2xhc3MKICAgIEBFbnZpcm9ubWVudChcLnZlcnRpY2FsU2l6ZUNsYXNzKSBwcml2YXRlIHZhciB2ZXJ0aWNhbFNpemVDbGFzcwogICAgQFN0YXRlIHByaXZhdGUgdmFyIHNlY3Rpb246IFNlY3Rpb24gPSAucmVtb3RlCiAgICBAU3RhdGUgcHJpdmF0ZSB2YXIgdGFiOiBUYWIgPSAudHJhY2twYWQKICAgIEBTdGF0ZSBwcml2YXRlIHZhciBwYXN0ZU5vdGljZSA9ICIiCiAgICBAU3RhdGUgcHJpdmF0ZSB2YXIgc2hvd0Fib3V0ID0gZmFsc2UKCiAgICBlbnVtIFNlY3Rpb246IFN0cmluZywgQ2FzZUl0ZXJhYmxlIHsKICAgICAgICBjYXNlIHJlbW90ZSA9ICJSZW1vdGUiCiAgICAgICAgY2FzZSBzZXR1cCA9ICJTZXR1cCIKICAgIH0KCiAgICBlbnVtIFRhYjogU3RyaW5nLCBDYXNlSXRlcmFibGUgewogICAgICAgIGNhc2UgdHJhY2twYWQgPSAiVHJhY2twYWQiCiAgICAgICAgY2FzZSBrZXlib2FyZCA9ICJLZXlib2FyZCIKICAgICAgICBjYXNlIHNob3J0Y3V0ID0gIlNob3J0Y3V0IgogICAgICAgIGNhc2Ugc2ltYm9sID0gIlNpbWJvbCIKICAgICAgICBjYXNlIGxheWFyID0gIkxheWFyIgogICAgICAgIGNhc2UgcHJlc2VudGFzaSA9ICJTbGlkZSIKICAgICAgICBjYXNlIGtldGlrID0gIktldGlrIgogICAgICAgIGNhc2UgZGVidWcgPSAiRGVidWciCiAgICB9CgogICAgdmFyIGJvZHk6IHNvbWUgVmlldyB7CiAgICAgICAgTmF2aWdhdGlvblZpZXcgewogICAgICAgICAgICBTY3JvbGxWaWV3IHsKICAgICAgICAgICAgICAgIFZTdGFjayhzcGFjaW5nOiAxNCkgewogICAgICAgICAgICAgICAgICAgIC8vIE1BUks6IEhlYWRlciDigJQgYXBwIG1hcmsgKyBuYW1lICsgdGFnbGluZQogICAgICAgICAgICAgICAgICAgIEhTdGFjayhzcGFjaW5nOiAxMikgewogICAgICAgICAgICAgICAgICAgICAgICBJbWFnZShzeXN0ZW1OYW1lOiAia2V5Ym9hcmQiKQogICAgICAgICAgICAgICAgICAgICAgICAgICAgLmZvbnQoLnN5c3RlbShzaXplOiAyMiwgd2VpZ2h0OiAuc2VtaWJvbGQpKQogICAgICAgICAgICAgICAgICAgICAgICAgICAgLmZvcmVncm91bmRDb2xvcigud2hpdGUpCiAgICAgICAgICAgICAgICAgICAgICAgICAgICAuZnJhbWUod2lkdGg6IDQ0LCBoZWlnaHQ6IDQ0KQogICAgICAgICAgICAgICAgICAgICAgICAgICAgLmJhY2tncm91bmQoTGlxdWlkR2xhc3MuYWNjZW50KQogICAgICAgICAgICAgICAgICAgICAgICAgICAgLmNvcm5lclJhZGl1cygxMikKICAgICAgICAgICAgICAgICAgICAgICAgICAgIC5zaGFkb3coY29sb3I6IC5ibHVlLm9wYWNpdHkoMC4zNSksIHJhZGl1czogOCwgeDogMCwgeTogMykKICAgICAgICAgICAgICAgICAgICAgICAgVlN0YWNrKGFsaWdubWVudDogLmxlYWRpbmcsIHNwYWNpbmc6IDIpIHsKICAgICAgICAgICAgICAgICAgICAgICAgICAgIFRleHQoIlJlbW90ZUtleSIpCiAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgLmZvbnQoLnN5c3RlbShzaXplOiAyMiwgd2VpZ2h0OiAuYm9sZCkpCiAgICAgICAgICAgICAgICAgICAgICAgICAgICBUZXh0KCJUdXJuIHlvdXIgaVBob25lIGludG8gYSBtb3VzZSAmIGtleWJvYXJkIGZvciBNYWMiKQogICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgIC5mb250KC5jYXB0aW9uKQogICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgIC5mb3JlZ3JvdW5kQ29sb3IoLnNlY29uZGFyeSkKICAgICAgICAgICAgICAgICAgICAgICAgfQogICAgICAgICAgICAgICAgICAgICAgICBTcGFjZXIoKQogICAgICAgICAgICAgICAgICAgICAgICBCdXR0b24gewogICAgICAgICAgICAgICAgICAgICAgICAgICAgVUlJbXBhY3RGZWVkYmFja0dlbmVyYXRvcihzdHlsZTogLmxpZ2h0KS5pbXBhY3RPY2N1cnJlZCgpCiAgICAgICAgICAgICAgICAgICAgICAgICAgICBzaG93QWJvdXQgPSB0cnVlCiAgICAgICAgICAgICAgICAgICAgICAgIH0gbGFiZWw6IHsKICAgICAgICAgICAgICAgICAgICAgICAgICAgIEltYWdlKHN5c3RlbU5hbWU6ICJpbmZvLmNpcmNsZSIpCiAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgLmZvbnQoLnN5c3RlbShzaXplOiAyMiwgd2VpZ2h0OiAucmVndWxhcikpCiAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgLmZvcmVncm91bmRDb2xvciguc2Vjb25kYXJ5KQogICAgICAgICAgICAgICAgICAgICAgICB9CiAgICAgICAgICAgICAgICAgICAgICAgIC5idXR0b25TdHlsZSgucGxhaW4pCiAgICAgICAgICAgICAgICAgICAgfQogICAgICAgICAgICAgICAgICAgIC5wYWRkaW5nKC5ob3Jpem9udGFsKQoKICAgICAgICAgICAgICAgICAgICAvLyBNQVJLOiBSZW1vdGUgLyBTZXR1cCDigJQga2VuZGFsaSB2cyBrb25la3NpCiAgICAgICAgICAgICAgICAgICAgUGlja2VyKCJCYWdpYW4iLCBzZWxlY3Rpb246ICRzZWN0aW9uKSB7CiAgICAgICAgICAgICAgICAgICAgICAgIEZvckVhY2goU2VjdGlvbi5hbGxDYXNlcywgaWQ6IFwuc2VsZikgeyBzIGluCiAgICAgICAgICAgICAgICAgICAgICAgICAgICBUZXh0KHMucmF3VmFsdWUpLnRhZyhzKQogICAgICAgICAgICAgICAgICAgICAgICB9CiAgICAgICAgICAgICAgICAgICAgfQogICAgICAgICAgICAgICAgICAgIC5waWNrZXJTdHlsZSguc2VnbWVudGVkKQogICAgICAgICAgICAgICAgICAgIC5wYWRkaW5nKC5ob3Jpem9udGFsKQoKICAgICAgICAgICAgICAgICAgICBpZiBzZWN0aW9uID09IC5zZXR1cCB7CiAgICAgICAgICAgICAgICAgICAgICAgIFNldHVwVmlldygpCiAgICAgICAgICAgICAgICAgICAgfSBlbHNlIHsKICAgICAgICAgICAgICAgICAgICAgICAgLy8gTUFSSzogUGlsbCBzdGF0dXMga29uZWtzaSAocmluZ2thcykg4oCUIHRhcAogICAgICAgICAgICAgICAgICAgICAgICAvLyB1bnR1ayBidWthIFNldHVwIGthbGF1IG1hdSBnYW50aSBrb25la3NpLgogICAgICAgICAgICAgICAgICAgICAgICBCdXR0b24gewogICAgICAgICAgICAgICAgICAgICAgICAgICAgVUlJbXBhY3RGZWVkYmFja0dlbmVyYXRvcihzdHlsZTogLmxpZ2h0KS5pbXBhY3RPY2N1cnJlZCgpCiAgICAgICAgICAgICAgICAgICAgICAgICAgICBzZWN0aW9uID0gLnNldHVwCiAgICAgICAgICAgICAgICAgICAgICAgIH0gbGFiZWw6IHsKICAgICAgICAgICAgICAgICAgICAgICAgICAgIEhTdGFjayhzcGFjaW5nOiAxMCkgewogICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgIENpcmNsZSgpCiAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgIC5maWxsKHRyYW5zcG9ydC5pc0Nvbm5lY3RlZCA/IENvbG9yLmdyZWVuIDogQ29sb3Iub3JhbmdlKQogICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAuZnJhbWUod2lkdGg6IDEwLCBoZWlnaHQ6IDEwKQogICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgIFZTdGFjayhhbGlnbm1lbnQ6IC5sZWFkaW5nLCBzcGFjaW5nOiAxKSB7CiAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgIFRleHQodHJhbnNwb3J0LmlzQ29ubmVjdGVkID8gIlRlcmh1YnVuZyIgOiAiQmVsdW0gdGVyaHVidW5nIikKICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgIC5mb250KC5zdWJoZWFkbGluZSkKICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgIC5mb250V2VpZ2h0KC5zZW1pYm9sZCkKICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgIC5saW5lTGltaXQoMSkKICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgVGV4dCh0cmFuc3BvcnQuaXNDb25uZWN0ZWQgPyB0cmFuc3BvcnQuYWN0aXZlVHJhbnNwb3J0IDogIkJ1a2EgU2V0dXAgdW50dWsgc2FtYnVuZyBrZSBNYWMiKQogICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgLmZvbnQoLmNhcHRpb24pCiAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAuZm9yZWdyb3VuZENvbG9yKC5zZWNvbmRhcnkpCiAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAubGluZUxpbWl0KDEpCiAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgfQogICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgIFNwYWNlcigpCiAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgVGV4dCgiU2V0dXAiKQogICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAuZm9udCguY2FwdGlvbikKICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgLmZvbnRXZWlnaHQoLnNlbWlib2xkKQogICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAuZm9yZWdyb3VuZENvbG9yKC5ibHVlKQogICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgIEltYWdlKHN5c3RlbU5hbWU6ICJjaGV2cm9uLnJpZ2h0IikKICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgLmZvbnQoLmNhcHRpb24pCiAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgIC5mb3JlZ3JvdW5kQ29sb3IoLnNlY29uZGFyeSkKICAgICAgICAgICAgICAgICAgICAgICAgICAgIH0KICAgICAgICAgICAgICAgICAgICAgICAgICAgIC5wYWRkaW5nKDEyKQogICAgICAgICAgICAgICAgICAgICAgICAgICAgLmdsYXNzQ2FyZChyYWRpdXM6IDE2KQogICAgICAgICAgICAgICAgICAgICAgICB9CiAgICAgICAgICAgICAgICAgICAgICAgIC5idXR0b25TdHlsZSgucGxhaW4pCiAgICAgICAgICAgICAgICAgICAgICAgIC5wYWRkaW5nKC5ob3Jpem9udGFsKQoKICAgICAgICAgICAgICAgICAgICAgICAgLy8gTUFSSzogTWVkaWEga2V5cyArIHBhc3RlIChvbmx5IHdoZW4gY29ubmVjdGVkKQogICAgICAgICAgICAgICAgICAgICAgICBIU3RhY2soc3BhY2luZzogMTApIHsKICAgICAgICAgICAgICAgICAgICAgICAgICAgIE1lZGlhS2V5QnV0dG9uKHN5c3RlbU5hbWU6ICJzcGVha2VyLndhdmUuMSIsIGxhYmVsOiAiVm9sIC0iKSB7CiAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgbWVkaWFLZXkoY29kZTogNzMpCiAgICAgICAgICAgICAgICAgICAgICAgICAgICB9CiAgICAgICAgICAgICAgICAgICAgICAgICAgICBNZWRpYUtleUJ1dHRvbihzeXN0ZW1OYW1lOiAic3BlYWtlci53YXZlLjMiLCBsYWJlbDogIlZvbCArIikgewogICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgIG1lZGlhS2V5KGNvZGU6IDcyKQogICAgICAgICAgICAgICAgICAgICAgICAgICAgfQogICAgICAgICAgICAgICAgICAgICAgICAgICAgTWVkaWFLZXlCdXR0b24oc3lzdGVtTmFtZTogInNwZWFrZXIuc2xhc2giLCBsYWJlbDogIk11dGUiKSB7CiAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgbWVkaWFLZXkoY29kZTogNzQpCiAgICAgICAgICAgICAgICAgICAgICAgICAgICB9CiAgICAgICAgICAgICAgICAgICAgICAgICAgICBNZWRpYUtleUJ1dHRvbihzeXN0ZW1OYW1lOiAicGxheXBhdXNlIiwgbGFiZWw6ICJQbGF5IikgewogICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgIG1lZGlhS2V5KGNvZGU6IDEwMCkKICAgICAgICAgICAgICAgICAgICAgICAgICAgIH0KICAgICAgICAgICAgICAgICAgICAgICAgICAgIE1lZGlhS2V5QnV0dG9uKHN5c3RlbU5hbWU6ICJkb2Mub24uY2xpcGJvYXJkIiwgbGFiZWw6ICJUZW1wZWwiKSB7CiAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgcGFzdGVDbGlwYm9hcmQoKQogICAgICAgICAgICAgICAgICAgICAgICAgICAgfQogICAgICAgICAgICAgICAgICAgICAgICAgICAgLmRpc2FibGVkKChVSVBhc3RlYm9hcmQuZ2VuZXJhbC5zdHJpbmcgPz8gIiIpLmlzRW1wdHkpCiAgICAgICAgICAgICAgICAgICAgICAgICAgICAvLyB2MS42LjA6IEFtYmlsIOKAlCBjbGlwYm9hcmQgTWFjIC0+IGlQaG9uZQogICAgICAgICAgICAgICAgICAgICAgICAgICAgLy8gKGtlYmFsaWthbiBUZW1wZWw6IGNvcHkgZGkgTWFjLCB0ZW1wZWwgZGkgSFApLgogICAgICAgICAgICAgICAgICAgICAgICAgICAgTWVkaWFLZXlCdXR0b24oc3lzdGVtTmFtZTogImFycm93LmRvd24uZG9jIiwgbGFiZWw6ICJBbWJpbCIpIHsKICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICBVSUltcGFjdEZlZWRiYWNrR2VuZXJhdG9yKHN0eWxlOiAubGlnaHQpLmltcGFjdE9jY3VycmVkKCkKICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICB0cmFuc3BvcnQucmVxdWVzdE1hY0NsaXBib2FyZCgpCiAgICAgICAgICAgICAgICAgICAgICAgICAgICB9CiAgICAgICAgICAgICAgICAgICAgICAgIH0KICAgICAgICAgICAgICAgICAgICAgICAgLmRpc2FibGVkKCF0cmFuc3BvcnQuaXNDb25uZWN0ZWQpCiAgICAgICAgICAgICAgICAgICAgICAgIC5wYWRkaW5nKC5ob3Jpem9udGFsKQogICAgICAgICAgICAgICAgICAgICAgICAub25DaGFuZ2Uob2Y6IHRyYW5zcG9ydC5tYWNDbGlwYm9hcmQpIHsgdGV4dCBpbgogICAgICAgICAgICAgICAgICAgICAgICAgICAgZ3VhcmQgbGV0IHRleHQgPSB0ZXh0IGVsc2UgeyByZXR1cm4gfQogICAgICAgICAgICAgICAgICAgICAgICAgICAgdHJhbnNwb3J0Lm1hY0NsaXBib2FyZCA9IG5pbAogICAgICAgICAgICAgICAgICAgICAgICAgICAgZ3VhcmQgIXRleHQuaXNFbXB0eSBlbHNlIHsKICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICBwYXN0ZU5vdGljZSA9ICJDbGlwYm9hcmQgTWFjIGtvc29uZyIKICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICBEaXNwYXRjaFF1ZXVlLm1haW4uYXN5bmNBZnRlcihkZWFkbGluZTogLm5vdygpICsgMS41KSB7CiAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgIHBhc3RlTm90aWNlID0gIiIKICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICB9CiAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgcmV0dXJuCiAgICAgICAgICAgICAgICAgICAgICAgICAgICB9CiAgICAgICAgICAgICAgICAgICAgICAgICAgICBVSVBhc3RlYm9hcmQuZ2VuZXJhbC5zdHJpbmcgPSB0ZXh0CiAgICAgICAgICAgICAgICAgICAgICAgICAgICBsZXQgcHJldmlldyA9IHRleHQuY291bnQgPiA2MCA/IFN0cmluZyh0ZXh0LnByZWZpeCg2MCkpICsgIuKApiIgOiB0ZXh0CiAgICAgICAgICAgICAgICAgICAgICAgICAgICBwYXN0ZU5vdGljZSA9ICJEaXNhbGluIGRhcmkgTWFjOiBcKHByZXZpZXcpIgogICAgICAgICAgICAgICAgICAgICAgICAgICAgRGlzcGF0Y2hRdWV1ZS5tYWluLmFzeW5jQWZ0ZXIoZGVhZGxpbmU6IC5ub3coKSArIDIuNSkgewogICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgIHBhc3RlTm90aWNlID0gIiIKICAgICAgICAgICAgICAgICAgICAgICAgICAgIH0KICAgICAgICAgICAgICAgICAgICAgICAgfQogICAgICAgICAgICAgICAgICAgICAgICBpZiAhcGFzdGVOb3RpY2UuaXNFbXB0eSB7CiAgICAgICAgICAgICAgICAgICAgICAgICAgICBUZXh0KHBhc3RlTm90aWNlKQogICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgIC5mb250KC5jYXB0aW9uKQogICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgIC5mb3JlZ3JvdW5kQ29sb3IoLnNlY29uZGFyeSkKICAgICAgICAgICAgICAgICAgICAgICAgfQoKICAgICAgICAgICAgICAgICAgICAgICAgLy8gdjEuNi4xOiBjaGlwIGdlc2VyLCBCVUtBTiBzZWdtZW50ZWQgcGlja2VyIOKAlCA2IHRhYgogICAgICAgICAgICAgICAgICAgICAgICAvLyB0aWRhayBtdWF0IGRpIHNlZ21lbnRlZCBwaWNrZXIgaVBob25lLCBsYWJlbG55YQogICAgICAgICAgICAgICAgICAgICAgICAvLyBrZXBvdG9uZyAoIlRyYWNrcOKApiIsICJLZXlib+KApiIsICJTaG9ydGPigKYiKS4KICAgICAgICAgICAgICAgICAgICAgICAgLy8gQ2hpcCBhbGEgc2xpZGVyIGthdGVnb3JpIGVtb2ppOiBsYWJlbCB1dHVoLAogICAgICAgICAgICAgICAgICAgICAgICAvLyB5YW5nIGFrdGlmIGJlcmdyYWRhc2ksIGdlc2VyIG90b21hdGlzIGtlIHRhYiBha3RpZi4KICAgICAgICAgICAgICAgICAgICAgICAgU2Nyb2xsVmlld1JlYWRlciB7IHByb3h5IGluCiAgICAgICAgICAgICAgICAgICAgICAgICAgICBTY3JvbGxWaWV3KC5ob3Jpem9udGFsLCBzaG93c0luZGljYXRvcnM6IGZhbHNlKSB7CiAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgSFN0YWNrKHNwYWNpbmc6IDgpIHsKICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgRm9yRWFjaChUYWIuYWxsQ2FzZXMsIGlkOiBcLnNlbGYpIHsgdCBpbgogICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgQnV0dG9uIHsKICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICBVSUltcGFjdEZlZWRiYWNrR2VuZXJhdG9yKHN0eWxlOiAubGlnaHQpLmltcGFjdE9jY3VycmVkKCkKICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICB0YWIgPSB0CiAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICB9IGxhYmVsOiB7CiAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgVGV4dCh0LnJhd1ZhbHVlKQogICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAuZm9udCguc3ViaGVhZGxpbmUpCiAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgIC5mb250V2VpZ2h0KC5zZW1pYm9sZCkKICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgLnBhZGRpbmcoLmhvcml6b250YWwsIDE0KQogICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAucGFkZGluZygudmVydGljYWwsIDgpCiAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgIC5iYWNrZ3JvdW5kKHRhYiA9PSB0ID8gQW55U2hhcGVTdHlsZShMaXF1aWRHbGFzcy5hY2NlbnQpIDogQW55U2hhcGVTdHlsZShDb2xvci5zZWNvbmRhcnkub3BhY2l0eSgwLjEyKSkpCiAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgIC5mb3JlZ3JvdW5kQ29sb3IodGFiID09IHQgPyAud2hpdGUgOiAucHJpbWFyeSkKICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgLmNvcm5lclJhZGl1cyg5OTkpCiAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICB9CiAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAuYnV0dG9uU3R5bGUoLnBsYWluKQogICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgLmlkKHQpCiAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgIH0KICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICB9CiAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgLnBhZGRpbmcoLmhvcml6b250YWwpCiAgICAgICAgICAgICAgICAgICAgICAgICAgICB9CiAgICAgICAgICAgICAgICAgICAgICAgICAgICAub25DaGFuZ2Uob2Y6IHRhYikgeyBuZXdUYWIgaW4KICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICB3aXRoQW5pbWF0aW9uIHsKICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgcHJveHkuc2Nyb2xsVG8obmV3VGFiLCBhbmNob3I6IC5jZW50ZXIpCiAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgfQogICAgICAgICAgICAgICAgICAgICAgICAgICAgfQogICAgICAgICAgICAgICAgICAgICAgICB9CgogICAgICAgICAgICAgICAgICAgICAgICBpZiB0YWIgPT0gLnRyYWNrcGFkIHsKICAgICAgICAgICAgICAgICAgICAgICAgICAgIFRyYWNrcGFkVmlldyhzZW5zaXRpdml0eTogdHJhbnNwb3J0LnNlbnNpdGl2aXR5KSB7IG1zZyBpbiB0cmFuc3BvcnQuc2VuZChtc2cpIH0KICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAvLyBtaW5IZWlnaHQsIEJVS0FOIG1heEhlaWdodDogbWF4SGVpZ2h0IHRpZGFrCiAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgLy8gbWVuZ2VtYmFuZ2thbiB2aWV3IOKAlCB0cmFja3BhZCBzZWxhbWEgaW5pCiAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgLy8gaGFueWEgc2V0aW5nZ2kga29udGVubnlhICh+NjVwdCkgd2FsYXUKICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAvLyBtYXhIZWlnaHQgMzIwLzQwMC4gbWluSGVpZ2h0IG1lbWFrc2EKICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAvLyB0aW5nZ2kgeWFuZyBkaW1pbnRhLgogICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgIC5mcmFtZShtYXhXaWR0aDogLmluZmluaXR5LCBtaW5IZWlnaHQ6IEFkYXB0aXZlLnRyYWNrcGFkSGVpZ2h0KHZlcnRpY2FsOiB2ZXJ0aWNhbFNpemVDbGFzcykpCiAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgLnBhZGRpbmcoLmhvcml6b250YWwpCiAgICAgICAgICAgICAgICAgICAgICAgICAgICAvLyBFeHBsaWNpdCBjbGljayBidXR0b25zICh0aGUgdHJhY2twYWQgZ2VzdHVyZXMKICAgICAgICAgICAgICAgICAgICAgICAgICAgIC8vIHN0aWxsIHdvcmsgdG9vOiB0YXAgPSBsZWZ0LCAyLWZpbmdlciB0YXAgPSByaWdodCkuCiAgICAgICAgICAgICAgICAgICAgICAgICAgICBIU3RhY2soc3BhY2luZzogMTIpIHsKICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICBCdXR0b24oIktsaWsgS2lyaSIpIHsKICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgVUlJbXBhY3RGZWVkYmFja0dlbmVyYXRvcihzdHlsZTogLmxpZ2h0KS5pbXBhY3RPY2N1cnJlZCgpCiAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgIHRyYW5zcG9ydC5zZW5kKC5jbGljayhidXR0b246ICJsZWZ0IiwgYWN0aW9uOiAidGFwIikpCiAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgfQogICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgIC5idXR0b25TdHlsZSguYm9yZGVyZWQpCiAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgQnV0dG9uKCJLbGlrIEthbmFuIikgewogICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICBVSUltcGFjdEZlZWRiYWNrR2VuZXJhdG9yKHN0eWxlOiAubGlnaHQpLmltcGFjdE9jY3VycmVkKCkKICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgdHJhbnNwb3J0LnNlbmQoLmNsaWNrKGJ1dHRvbjogInJpZ2h0IiwgYWN0aW9uOiAidGFwIikpCiAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgfQogICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgIC5idXR0b25TdHlsZSguYm9yZGVyZWQpCiAgICAgICAgICAgICAgICAgICAgICAgICAgICB9CiAgICAgICAgICAgICAgICAgICAgICAgICAgICAuZGlzYWJsZWQoIXRyYW5zcG9ydC5pc0Nvbm5lY3RlZCkKICAgICAgICAgICAgICAgICAgICAgICAgICAgIFRleHQoIjEgamFyaSBnZXNlciA9IGdlcmFrIOKAoiB0YXAgPSBrbGlrIGtpcmkg4oCiIHRhcCAyIGphcmkgPSBrbGlrIGthbmFuIOKAoiBkb3VibGUgdGFwID0gZG91YmxlIGtsaWsg4oCiIGdlc2VyIDIgamFyaSA9IHNjcm9sbCDigKIgZ2VzZXIgMyBqYXJpID0gTWlzc2lvbiBDb250cm9sIC8gZ2FudGkgZGVza3RvcCDigKIgY3ViaXQgPSB6b29tIikKICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAuZm9udCguY2FwdGlvbikKICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAuZm9yZWdyb3VuZENvbG9yKC5zZWNvbmRhcnkpCiAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgLm11bHRpbGluZVRleHRBbGlnbm1lbnQoLmNlbnRlcikKICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAucGFkZGluZyguaG9yaXpvbnRhbCkKICAgICAgICAgICAgICAgICAgICAgICAgfSBlbHNlIGlmIHRhYiA9PSAua2V5Ym9hcmQgewogICAgICAgICAgICAgICAgICAgICAgICAgICAgLy8gVG91Y2ggQmFyIGFsYSBNYWNCb29rIFBybzogbGFndSB5YW5nIHNlZGFuZwogICAgICAgICAgICAgICAgICAgICAgICAgICAgLy8gZGlwdXRhciArIGtvbnRyb2wgbWVkaWEgKyBwYW5lbCBsaXJpay4KICAgICAgICAgICAgICAgICAgICAgICAgICAgIFRvdWNoQmFyVmlldygKICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICBub3dQbGF5aW5nOiB0cmFuc3BvcnQubm93UGxheWluZywKICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICBpc0Nvbm5lY3RlZDogdHJhbnNwb3J0LmlzQ29ubmVjdGVkLAogICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgIG9uTWVzc2FnZTogeyBtc2cgaW4gdHJhbnNwb3J0LnNlbmQobXNnKSB9CiAgICAgICAgICAgICAgICAgICAgICAgICAgICApCiAgICAgICAgICAgICAgICAgICAgICAgICAgICAucGFkZGluZyguaG9yaXpvbnRhbCkKICAgICAgICAgICAgICAgICAgICAgICAgICAgIEtleWJvYXJkVmlldyB7IG1zZyBpbiB0cmFuc3BvcnQuc2VuZChtc2cpIH0KICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAucGFkZGluZyguaG9yaXpvbnRhbCkKICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAvLyBUSURBSyBhZGEgcGFkZGluZyBhdGFzIGRpIHNpbmk6IGR1bHUgYWRhCiAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgLy8gLnBhZGRpbmcoLnRvcCwgNjApIHVudHVrIHJ1YW5nIHBvcHVwIHRvbWJvbCwKICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAvLyB0YXBpIGl0dSBtZW5pbmdnYWxrYW4gY2VsYWgga29zb25nIGJlc2FyCiAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgLy8gZGkgYW50YXJhIFRvdWNoIEJhciBkYW4gYmFyaXMgRjEgKHYxLjUuMSkuCiAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgLy8gUG9wdXAga2luaSBib2xlaCBzZWRpa2l0IG1lbmltcGEgVG91Y2ggQmFyCiAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgLy8gc2FhdCBkaXRla2FuIOKAlCBzZXBlcnRpIHBvcHVwIGtleWJvYXJkIGlPUy4KICAgICAgICAgICAgICAgICAgICAgICAgfSBlbHNlIGlmIHRhYiA9PSAuc2ltYm9sIHsKICAgICAgICAgICAgICAgICAgICAgICAgICAgIFN5bWJvbHNWaWV3KAogICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgIGlzQ29ubmVjdGVkOiB0cmFuc3BvcnQuaXNDb25uZWN0ZWQsCiAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgb25UZXh0OiB7IHRleHQgaW4gdHJhbnNwb3J0LnNlbmRUZXh0KHRleHQpIH0KICAgICAgICAgICAgICAgICAgICAgICAgICAgICkKICAgICAgICAgICAgICAgICAgICAgICAgICAgIC5wYWRkaW5nKC5ob3Jpem9udGFsKQogICAgICAgICAgICAgICAgICAgICAgICB9IGVsc2UgaWYgdGFiID09IC5sYXlhciB7CiAgICAgICAgICAgICAgICAgICAgICAgICAgICAvLyB2MS42LjA6IGxpaGF0IHNjcmVlbnNob3QgbGF5YXIgTWFjLgogICAgICAgICAgICAgICAgICAgICAgICAgICAgU2NyZWVuVmlldyh0cmFuc3BvcnQ6IHRyYW5zcG9ydCkKICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAucGFkZGluZyguaG9yaXpvbnRhbCkKICAgICAgICAgICAgICAgICAgICAgICAgfSBlbHNlIGlmIHRhYiA9PSAucHJlc2VudGFzaSB7CiAgICAgICAgICAgICAgICAgICAgICAgICAgICAvLyB2MS42LjA6IG1vZGUgcHJlc2VudGFzaSAoS2V5bm90ZS9Qb3dlclBvaW50KS4KICAgICAgICAgICAgICAgICAgICAgICAgICAgIFByZXNlbnRhdGlvblZpZXcoCiAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgb25NZXNzYWdlOiB7IG1zZyBpbiB0cmFuc3BvcnQuc2VuZChtc2cpIH0sCiAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgaXNDb25uZWN0ZWQ6IHRyYW5zcG9ydC5pc0Nvbm5lY3RlZAogICAgICAgICAgICAgICAgICAgICAgICAgICAgKQogICAgICAgICAgICAgICAgICAgICAgICAgICAgLnBhZGRpbmcoLmhvcml6b250YWwpCiAgICAgICAgICAgICAgICAgICAgICAgIH0gZWxzZSBpZiB0YWIgPT0gLmtldGlrIHsKICAgICAgICAgICAgICAgICAgICAgICAgICAgIC8vIHYxLjYuMjoga2V0aWsgcGFrYWkga2V5Ym9hcmQgbmF0aXZlIGlQaG9uZSDigJQKICAgICAgICAgICAgICAgICAgICAgICAgICAgIC8vIG1lbnUgc2VuZGlyaSAoYnVrYW4gVGVtcGVsIC8ga2V5Ym9hcmQgdmlydHVhbCkuCiAgICAgICAgICAgICAgICAgICAgICAgICAgICBOYXRpdmVUeXBlVmlldygKICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICBpc0Nvbm5lY3RlZDogdHJhbnNwb3J0LmlzQ29ubmVjdGVkLAogICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgIG9uVGV4dDogeyB0ZXh0IGluIHRyYW5zcG9ydC5zZW5kVGV4dCh0ZXh0KSB9LAogICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgIG9uTWVzc2FnZTogeyBtc2cgaW4gdHJhbnNwb3J0LnNlbmQobXNnKSB9CiAgICAgICAgICAgICAgICAgICAgICAgICAgICApCiAgICAgICAgICAgICAgICAgICAgICAgICAgICAucGFkZGluZyguaG9yaXpvbnRhbCkKICAgICAgICAgICAgICAgICAgICAgICAgfSBlbHNlIGlmIHRhYiA9PSAuZGVidWcgewogICAgICAgICAgICAgICAgICAgICAgICAgICAgLy8gdjEuNi42OiB0YWIgRGVidWcg4oCUIHN0YXR1cyBzZXJ2ZXIsIGFjaywKICAgICAgICAgICAgICAgICAgICAgICAgICAgIC8vIHBpbmcsIGxvZyBwZXNhbiwgdGVzIGtldGlrLCBjZWsgVVNCLgogICAgICAgICAgICAgICAgICAgICAgICAgICAgRGVidWdWaWV3KCkKICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAucGFkZGluZyguaG9yaXpvbnRhbCkKICAgICAgICAgICAgICAgICAgICAgICAgfSBlbHNlIHsKICAgICAgICAgICAgICAgICAgICAgICAgICAgIFNob3J0Y3V0TWVudVZpZXcoCiAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgb25NZXNzYWdlOiB7IG1zZyBpbiB0cmFuc3BvcnQuc2VuZChtc2cpIH0sCiAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgaXNDb25uZWN0ZWQ6IHRyYW5zcG9ydC5pc0Nvbm5lY3RlZAogICAgICAgICAgICAgICAgICAgICAgICAgICAgKQogICAgICAgICAgICAgICAgICAgICAgICAgICAgLnBhZGRpbmcoLmhvcml6b250YWwpCiAgICAgICAgICAgICAgICAgICAgICAgIH0KICAgICAgICAgICAgICAgICAgICB9CiAgICAgICAgICAgICAgICB9CiAgICAgICAgICAgICAgICAucGFkZGluZygudmVydGljYWwsIDgpCiAgICAgICAgICAgICAgICAvLyBpUGFkIC8gbGF5YXIgbGViYXI6IGtvbnRlbiBkaWJhdGFzaSBsZWJhcm55YSBkYW4KICAgICAgICAgICAgICAgIC8vIGRpdGVuZ2Foa2FuIOKAlCB0aWRhayBtZWxlYmFyIHBlbnVoIHNlcGVydGkgZGkgaVBob25lLgogICAgICAgICAgICAgICAgLmZyYW1lKG1heFdpZHRoOiBBZGFwdGl2ZS5jb250ZW50TWF4V2lkdGgoaG9yaXpvbnRhbDogaG9yaXpvbnRhbFNpemVDbGFzcykpCiAgICAgICAgICAgIH0KICAgICAgICAgICAgLm5hdmlnYXRpb25CYXJIaWRkZW4odHJ1ZSkKICAgICAgICAgICAgLnNoZWV0KGlzUHJlc2VudGVkOiAkc2hvd0Fib3V0KSB7IEFib3V0VmlldygpIH0KICAgICAgICAgICAgLy8gUGx1Zy1hbmQtcGxheTogYnVrYSBhcHAgPSBsYW5nc3VuZyBjYXJpICYgc2FtYnVuZyBzZW5kaXJpLAogICAgICAgICAgICAvLyB0aWRhayBwZXJsdSB0YXAgU2FtYnVuZy4gS2FsYXUgc2VydmVyIGJlbHVtIGphbGFuIC8ga2FiZWwKICAgICAgICAgICAgLy8gYmVsdW0gZGljb2xvaywgYXBwIHRldGFwIG1lbmNhcmkgdGlhcCAzIGRldGlrIHNhbXBhaSBrZXRlbXUuCiAgICAgICAgICAgIC5vbkFwcGVhciB7IHRyYW5zcG9ydC5jb25uZWN0KCkgfQogICAgICAgIH0KICAgIH0KCiAgICAvLyBNQVJLOiAtIEhlbHBlcnMKCiAgICBwcml2YXRlIGZ1bmMgbWVkaWFLZXkoY29kZTogSW50KSB7CiAgICAgICAgVUlJbXBhY3RGZWVkYmFja0dlbmVyYXRvcihzdHlsZTogLmxpZ2h0KS5pbXBhY3RPY2N1cnJlZCgpCiAgICAgICAgdHJhbnNwb3J0LnNlbmQoLmtleShjb2RlOiBjb2RlLCBkb3duOiB0cnVlLCBtb2RzOiBbXSkpCiAgICAgICAgdHJhbnNwb3J0LnNlbmQoLmtleShjb2RlOiBjb2RlLCBkb3duOiBmYWxzZSwgbW9kczogW10pKQogICAgfQoKICAgIHByaXZhdGUgZnVuYyBwYXN0ZUNsaXBib2FyZCgpIHsKICAgICAgICBndWFyZCBsZXQgdGV4dCA9IFVJUGFzdGVib2FyZC5nZW5lcmFsLnN0cmluZywgIXRleHQuaXNFbXB0eSBlbHNlIHsgcmV0dXJuIH0KICAgICAgICB0cmFuc3BvcnQuc2VuZFRleHQodGV4dCkKICAgICAgICBwYXN0ZU5vdGljZSA9ICJNZW5lbXBlbCBcKHRleHQuY291bnQpIGthcmFrdGVyLi4uIgogICAgICAgIERpc3BhdGNoUXVldWUubWFpbi5hc3luY0FmdGVyKGRlYWRsaW5lOiAubm93KCkgKyAxLjUpIHsKICAgICAgICAgICAgcGFzdGVOb3RpY2UgPSAiIgogICAgICAgIH0KICAgIH0KfQoKcHJpdmF0ZSBzdHJ1Y3QgTWVkaWFLZXlCdXR0b246IFZpZXcgewogICAgbGV0IHN5c3RlbU5hbWU6IFN0cmluZwogICAgbGV0IGxhYmVsOiBTdHJpbmcKICAgIGxldCBhY3Rpb246ICgpIC0+IFZvaWQKCiAgICB2YXIgYm9keTogc29tZSBWaWV3IHsKICAgICAgICBCdXR0b24oYWN0aW9uOiBhY3Rpb24pIHsKICAgICAgICAgICAgVlN0YWNrKHNwYWNpbmc6IDIpIHsKICAgICAgICAgICAgICAgIEltYWdlKHN5c3RlbU5hbWU6IHN5c3RlbU5hbWUpCiAgICAgICAgICAgICAgICAgICAgLmZvbnQoLnN5c3RlbShzaXplOiAxNiwgd2VpZ2h0OiAuc2VtaWJvbGQpKQogICAgICAgICAgICAgICAgVGV4dChsYWJlbCkKICAgICAgICAgICAgICAgICAgICAuZm9udCguc3lzdGVtKHNpemU6IDEwLCB3ZWlnaHQ6IC5tZWRpdW0pKQogICAgICAgICAgICAgICAgICAgIC5saW5lTGltaXQoMSkKICAgICAgICAgICAgICAgICAgICAubWluaW11bVNjYWxlRmFjdG9yKDAuNykKICAgICAgICAgICAgfQogICAgICAgICAgICAuZnJhbWUobWF4V2lkdGg6IC5pbmZpbml0eSkKICAgICAgICAgICAgLnBhZGRpbmcoLnZlcnRpY2FsLCA4KQogICAgICAgICAgICAuZ2xhc3NDYXJkKHJhZGl1czogMTIpCiAgICAgICAgfQogICAgICAgIC5idXR0b25TdHlsZSgucGxhaW4pCiAgICB9Cn0K
+import SwiftUI
+import UIKit
+
+/// Layar utama — dipisah dua bagian (v1.5.0) supaya layar kendali
+/// tidak kepanjangan:
+/// - Remote: kendali langsung (trackpad / keyboard / shortcut /
+///   simbol / layar / slide / ketik) + pill status koneksi ringkas di atas.
+///   Kalau belum terhubung, pill-nya mengarah ke Setup.
+/// - Setup: semua pengaturan koneksi ke server Mac (mode transport,
+///   IP manual, cara pakai USB, Sambung/Putus, pairing, server
+///   ditemukan, sensitivitas) — pindah ke SetupView.
+struct ContentView: View {
+    @EnvironmentObject var transport: TransportManager
+    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
+    @Environment(\.verticalSizeClass) private var verticalSizeClass
+    @State private var section: Section = .remote
+    @State private var tab: Tab = .trackpad
+    @State private var pasteNotice = ""
+    @State private var showAbout = false
+
+    enum Section: String, CaseIterable {
+        case remote = "Remote"
+        case setup = "Setup"
+    }
+
+    enum Tab: String, CaseIterable {
+        case trackpad = "Trackpad"
+        case keyboard = "Keyboard"
+        case shortcut = "Shortcut"
+        case simbol = "Simbol"
+        case layar = "Layar"
+        case presentasi = "Slide"
+        case ketik = "Ketik"
+        case debug = "Debug"
+    }
+
+    var body: some View {
+        NavigationView {
+            ScrollView {
+                VStack(spacing: 14) {
+                    // MARK: Header — app mark + name + tagline
+                    HStack(spacing: 12) {
+                        Image(systemName: "keyboard")
+                            .font(.system(size: 22, weight: .semibold))
+                            .foregroundColor(.white)
+                            .frame(width: 44, height: 44)
+                            .background(LiquidGlass.accent)
+                            .cornerRadius(12)
+                            .shadow(color: .blue.opacity(0.35), radius: 8, x: 0, y: 3)
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text("RemoteKey")
+                                .font(.system(size: 22, weight: .bold))
+                            Text("Turn your iPhone into a mouse & keyboard for Mac")
+                                .font(.caption)
+                                .foregroundColor(.secondary)
+                        }
+                        Spacer()
+                        Button {
+                            UIImpactFeedbackGenerator(style: .light).impactOccurred()
+                            showAbout = true
+                        } label: {
+                            Image(systemName: "info.circle")
+                                .font(.system(size: 22, weight: .regular))
+                                .foregroundColor(.secondary)
+                        }
+                        .buttonStyle(.plain)
+                    }
+                    .padding(.horizontal)
+
+                    // MARK: Remote / Setup — kendali vs koneksi
+                    Picker("Bagian", selection: $section) {
+                        ForEach(Section.allCases, id: \.self) { s in
+                            Text(s.rawValue).tag(s)
+                        }
+                    }
+                    .pickerStyle(.segmented)
+                    .padding(.horizontal)
+
+                    if section == .setup {
+                        SetupView()
+                    } else {
+                        // MARK: Pill status koneksi (ringkas) — tap
+                        // untuk buka Setup kalau mau ganti koneksi.
+                        Button {
+                            UIImpactFeedbackGenerator(style: .light).impactOccurred()
+                            section = .setup
+                        } label: {
+                            HStack(spacing: 10) {
+                                Circle()
+                                    .fill(transport.isConnected ? Color.green : Color.orange)
+                                    .frame(width: 10, height: 10)
+                                VStack(alignment: .leading, spacing: 1) {
+                                    Text(transport.isConnected ? "Terhubung" : "Belum terhubung")
+                                        .font(.subheadline)
+                                        .fontWeight(.semibold)
+                                        .lineLimit(1)
+                                    Text(transport.isConnected ? transport.activeTransport : "Buka Setup untuk sambung ke Mac")
+                                        .font(.caption)
+                                        .foregroundColor(.secondary)
+                                        .lineLimit(1)
+                                }
+                                Spacer()
+                                Text("Setup")
+                                    .font(.caption)
+                                    .fontWeight(.semibold)
+                                    .foregroundColor(.blue)
+                                Image(systemName: "chevron.right")
+                                    .font(.caption)
+                                    .foregroundColor(.secondary)
+                            }
+                            .padding(12)
+                            .glassCard(radius: 16)
+                        }
+                        .buttonStyle(.plain)
+                        .padding(.horizontal)
+
+                        // MARK: Media keys + paste (only when connected)
+                        HStack(spacing: 10) {
+                            MediaKeyButton(systemName: "speaker.wave.1", label: "Vol -") {
+                                mediaKey(code: 73)
+                            }
+                            MediaKeyButton(systemName: "speaker.wave.3", label: "Vol +") {
+                                mediaKey(code: 72)
+                            }
+                            MediaKeyButton(systemName: "speaker.slash", label: "Mute") {
+                                mediaKey(code: 74)
+                            }
+                            MediaKeyButton(systemName: "playpause", label: "Play") {
+                                mediaKey(code: 100)
+                            }
+                            MediaKeyButton(systemName: "doc.on.clipboard", label: "Tempel") {
+                                pasteClipboard()
+                            }
+                            .disabled((UIPasteboard.general.string ?? "").isEmpty)
+                            // v1.6.0: Ambil — clipboard Mac -> iPhone
+                            // (kebalikan Tempel: copy di Mac, tempel di HP).
+                            MediaKeyButton(systemName: "arrow.down.doc", label: "Ambil") {
+                                UIImpactFeedbackGenerator(style: .light).impactOccurred()
+                                transport.requestMacClipboard()
+                            }
+                        }
+                        .disabled(!transport.isConnected)
+                        .padding(.horizontal)
+                        .onChange(of: transport.macClipboard) { text in
+                            guard let text = text else { return }
+                            transport.macClipboard = nil
+                            guard !text.isEmpty else {
+                                pasteNotice = "Clipboard Mac kosong"
+                                DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
+                                    pasteNotice = ""
+                                }
+                                return
+                            }
+                            UIPasteboard.general.string = text
+                            let preview = text.count > 60 ? String(text.prefix(60)) + "…" : text
+                            pasteNotice = "Disalin dari Mac: \(preview)"
+                            DispatchQueue.main.asyncAfter(deadline: .now() + 2.5) {
+                                pasteNotice = ""
+                            }
+                        }
+                        if !pasteNotice.isEmpty {
+                            Text(pasteNotice)
+                                .font(.caption)
+                                .foregroundColor(.secondary)
+                        }
+
+                        // v1.6.1: chip geser, BUKAN segmented picker — 6 tab
+                        // tidak muat di segmented picker iPhone, labelnya
+                        // kepotong ("Trackp…", "Keybo…", "Shortc…").
+                        // Chip ala slider kategori emoji: label utuh,
+                        // yang aktif bergradasi, geser otomatis ke tab aktif.
+                        ScrollViewReader { proxy in
+                            ScrollView(.horizontal, showsIndicators: false) {
+                                HStack(spacing: 8) {
+                                    ForEach(Tab.allCases, id: \.self) { t in
+                                        Button {
+                                            UIImpactFeedbackGenerator(style: .light).impactOccurred()
+                                            tab = t
+                                        } label: {
+                                            Text(t.rawValue)
+                                                .font(.subheadline)
+                                                .fontWeight(.semibold)
+                                                .padding(.horizontal, 14)
+                                                .padding(.vertical, 8)
+                                                .background(tab == t ? AnyShapeStyle(LiquidGlass.accent) : AnyShapeStyle(Color.secondary.opacity(0.12)))
+                                                .foregroundColor(tab == t ? .white : .primary)
+                                                .cornerRadius(999)
+                                        }
+                                        .buttonStyle(.plain)
+                                        .id(t)
+                                    }
+                                }
+                                .padding(.horizontal)
+                            }
+                            .onChange(of: tab) { newTab in
+                                withAnimation {
+                                    proxy.scrollTo(newTab, anchor: .center)
+                                }
+                            }
+                        }
+
+                        if tab == .trackpad {
+                            TrackpadView(sensitivity: transport.sensitivity) { msg in transport.send(msg) }
+                                // minHeight, BUKAN maxHeight: maxHeight tidak
+                                // mengembangkan view — trackpad selama ini
+                                // hanya setinggi kontennya (~65pt) walau
+                                // maxHeight 320/400. minHeight memaksa
+                                // tinggi yang diminta.
+                                .frame(maxWidth: .infinity, minHeight: Adaptive.trackpadHeight(vertical: verticalSizeClass))
+                                .padding(.horizontal)
+                            // Explicit click buttons (the trackpad gestures
+                            // still work too: tap = left, 2-finger tap = right).
+                            HStack(spacing: 12) {
+                                Button("Klik Kiri") {
+                                    UIImpactFeedbackGenerator(style: .light).impactOccurred()
+                                    transport.send(.click(button: "left", action: "tap"))
+                                }
+                                .buttonStyle(.bordered)
+                                Button("Klik Kanan") {
+                                    UIImpactFeedbackGenerator(style: .light).impactOccurred()
+                                    transport.send(.click(button: "right", action: "tap"))
+                                }
+                                .buttonStyle(.bordered)
+                            }
+                            .disabled(!transport.isConnected)
+                            Text("1 jari geser = gerak • tap = klik kiri • tap 2 jari = klik kanan • double tap = double klik • geser 2 jari = scroll • geser 3 jari = Mission Control / ganti desktop • cubit = zoom")
+                                .font(.caption)
+                                .foregroundColor(.secondary)
+                                .multilineTextAlignment(.center)
+                                .padding(.horizontal)
+                        } else if tab == .keyboard {
+                            // Touch Bar ala MacBook Pro: lagu yang sedang
+                            // diputar + kontrol media + panel lirik.
+                            TouchBarView(
+                                nowPlaying: transport.nowPlaying,
+                                isConnected: transport.isConnected,
+                                onMessage: { msg in transport.send(msg) }
+                            )
+                            .padding(.horizontal)
+                            KeyboardView { msg in transport.send(msg) }
+                                .padding(.horizontal)
+                                // TIDAK ada padding atas di sini: dulu ada
+                                // .padding(.top, 60) untuk ruang popup tombol,
+                                // tapi itu meninggalkan celah kosong besar
+                                // di antara Touch Bar dan baris F1 (v1.5.1).
+                                // Popup kini boleh sedikit menimpa Touch Bar
+                                // saat ditekan — seperti popup keyboard iOS.
+                        } else if tab == .simbol {
+                            SymbolsView(
+                                isConnected: transport.isConnected,
+                                onText: { text in transport.sendText(text) }
+                            )
+                            .padding(.horizontal)
+                        } else if tab == .layar {
+                            // v1.6.0: lihat screenshot layar Mac.
+                            ScreenView(transport: transport)
+                                .padding(.horizontal)
+                        } else if tab == .presentasi {
+                            // v1.6.0: mode presentasi (Keynote/PowerPoint).
+                            PresentationView(
+                                onMessage: { msg in transport.send(msg) },
+                                isConnected: transport.isConnected
+                            )
+                            .padding(.horizontal)
+                        } else if tab == .ketik {
+                            // v1.6.2: ketik pakai keyboard native iPhone —
+                            // menu sendiri (bukan Tempel / keyboard virtual).
+                            NativeTypeView(
+                                isConnected: transport.isConnected,
+                                onText: { text in transport.sendText(text) },
+                                onMessage: { msg in transport.send(msg) }
+                            )
+                            .padding(.horizontal)
+                        } else if tab == .debug {
+                            // v1.6.6: tab Debug — status server, ack,
+                            // ping, log pesan, tes ketik, cek USB.
+                            DebugView()
+                                .padding(.horizontal)
+                        } else {
+                            ShortcutMenuView(
+                                onMessage: { msg in transport.send(msg) },
+                                isConnected: transport.isConnected
+                            )
+                            .padding(.horizontal)
+                        }
+                    }
+                }
+                .padding(.vertical, 8)
+                // iPad / layar lebar: konten dibatasi lebarnya dan
+                // ditengahkan — tidak melebar penuh seperti di iPhone.
+                .frame(maxWidth: Adaptive.contentMaxWidth(horizontal: horizontalSizeClass))
+            }
+            .navigationBarHidden(true)
+            .sheet(isPresented: $showAbout) { AboutView() }
+            // Plug-and-play: buka app = langsung cari & sambung sendiri,
+            // tidak perlu tap Sambung. Kalau server belum jalan / kabel
+            // belum dicolok, app tetap mencari tiap 3 detik sampai ketemu.
+            .onAppear { transport.connect() }
+        }
+    }
+
+    // MARK: - Helpers
+
+    private func mediaKey(code: Int) {
+        UIImpactFeedbackGenerator(style: .light).impactOccurred()
+        transport.send(.key(code: code, down: true, mods: []))
+        transport.send(.key(code: code, down: false, mods: []))
+    }
+
+    private func pasteClipboard() {
+        guard let text = UIPasteboard.general.string, !text.isEmpty else { return }
+        transport.sendText(text)
+        pasteNotice = "Menempel \(text.count) karakter..."
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
+            pasteNotice = ""
+        }
+    }
+}
+
+private struct MediaKeyButton: View {
+    let systemName: String
+    let label: String
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            VStack(spacing: 2) {
+                Image(systemName: systemName)
+                    .font(.system(size: 16, weight: .semibold))
+                Text(label)
+                    .font(.system(size: 10, weight: .medium))
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.7)
+            }
+            .frame(maxWidth: .infinity)
+            .padding(.vertical, 8)
+            .glassCard(radius: 12)
+        }
+        .buttonStyle(.plain)
+    }
+}
