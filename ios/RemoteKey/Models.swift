@@ -28,6 +28,9 @@ enum RemoteMessage {
     case power(action: String)
     case launch(app: String)
     case clipboardGet
+    /// v1.6.4: heartbeat — keeps idle sockets alive through routers
+    /// that drop them; server replies {"type":"pong"}.
+    case ping
 
     var jsonLine: String {
         let dict: [String: Any]
@@ -52,6 +55,8 @@ enum RemoteMessage {
             dict = ["type": "launch", "app": app]
         case .clipboardGet:
             dict = ["type": "clipboard_get"]
+        case .ping:
+            dict = ["type": "ping"]
         }
         let data = try! JSONSerialization.data(withJSONObject: dict)
         return String(data: data, encoding: .utf8)! + "\n"
