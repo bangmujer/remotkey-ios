@@ -236,13 +236,28 @@ private struct ActionItem {
     let action: () -> Void
 }
 
+/// v1.6.5: press highlight driven by the button's own pressed state.
+/// The old tile used .simultaneousGesture(DragGesture(minimumDistance: 0))
+/// just for the highlight — that drag gesture claimed every touch that
+/// started on a tile, so the ScrollView could not scroll from a tile
+/// (scrolling only worked from empty areas). A ButtonStyle's
+/// configuration.isPressed gives the same highlight with no competing
+/// gesture, so drag-from-tile scrolls the page again.
+private struct PressHighlightStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .overlay(
+                RoundedRectangle(cornerRadius: 14, style: .continuous)
+                    .fill(configuration.isPressed ? Color.black.opacity(0.08) : Color.clear)
+            )
+    }
+}
+
 private struct ShortcutTile: View {
     let label: String
     let hint: String
     let systemName: String
     let action: () -> Void
-
-    @State private var isPressed = false
 
     var body: some View {
         Button(action: action) {
@@ -263,16 +278,7 @@ private struct ShortcutTile: View {
             .frame(maxWidth: .infinity)
             .padding(.vertical, 10)
             .glassCard(radius: 14)
-            .overlay(
-                RoundedRectangle(cornerRadius: 14, style: .continuous)
-                    .fill(isPressed ? Color.black.opacity(0.08) : Color.clear)
-            )
         }
-        .buttonStyle(.plain)
-        .simultaneousGesture(
-            DragGesture(minimumDistance: 0)
-                .onChanged { _ in isPressed = true }
-                .onEnded { _ in isPressed = false }
-        )
+        .buttonStyle(PressHighlightStyle())
     }
 }
