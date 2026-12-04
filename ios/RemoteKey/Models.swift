@@ -1,1 +1,129 @@
-aW1wb3J0IEZvdW5kYXRpb24KCi8vIE1BUks6IC0gVHJhbnNwb3J0IG1vZGUgKHRoZSB3aG9sZSBwb2ludCBvZiB0aGlzIGFwcDogV2lGaSArIFVTQiBpbiBvbmUpCgplbnVtIFRyYW5zcG9ydE1vZGU6IFN0cmluZywgQ2FzZUl0ZXJhYmxlLCBJZGVudGlmaWFibGUgewogICAgY2FzZSBhdXRvID0gIk90b21hdGlzIgogICAgY2FzZSB3aWZpID0gIldpRmkiCiAgICBjYXNlIHVzYiA9ICJVU0IiCgogICAgdmFyIGlkOiBTdHJpbmcgeyByYXdWYWx1ZSB9Cn0KCi8vLyBPbmUgbGluZSBvZiB0aGUgd2lyZSBwcm90b2NvbCAoc2VlIC4uL1BST1RPQ09MLm1kKS4KLy8vIEV2ZXJ5dGhpbmcgaXMgYW4gZXZlbnQsIG5ldmVyIHBsYWluIHRleHQsIHNvIHNob3J0Y3V0cywgRi1rZXlzIGFuZAovLy8gcGFzc3dvcmQgZmllbGRzIGFsbCB3b3JrLgplbnVtIFJlbW90ZU1lc3NhZ2UgewogICAgY2FzZSBrZXkoY29kZTogSW50LCBkb3duOiBCb29sLCBtb2RzOiBbU3RyaW5nXSkKICAgIGNhc2UgbW91c2VNb3ZlKGR4OiBJbnQsIGR5OiBJbnQpCiAgICBjYXNlIGNsaWNrKGJ1dHRvbjogU3RyaW5nLCBhY3Rpb246IFN0cmluZykKICAgIGNhc2Ugc2Nyb2xsKGR4OiBJbnQsIGR5OiBJbnQpCiAgICBjYXNlIHJlbGVhc2VBbGwKICAgIC8vLyB2MS4xOiBwYXN0ZSBjbGlwYm9hcmQgdGV4dCBhcyByZWFsIGtleXN0cm9rZXMgb24gdGhlIE1hYwogICAgLy8vIChzZXJ2ZXIgdHlwZXMgaXQgdmlhIENHRXZlbnRLZXlib2FyZFNldFVuaWNvZGVTdHJpbmcpLgogICAgY2FzZSB0ZXh0KHRleHQ6IFN0cmluZykKICAgIC8vLyB2MS42LjA6IHNjcmVlbnNob3QgbGF5YXIgTWFjLCBkYXlhLCBidWthIGFwbGlrYXNpLCBkYW4KICAgIC8vLyBjbGlwYm9hcmQgTWFjIC0+IGlQaG9uZS4KICAgIGNhc2Ugc2NyZWVuc2hvdAogICAgY2FzZSBwb3dlcihhY3Rpb246IFN0cmluZykKICAgIGNhc2UgbGF1bmNoKGFwcDogU3RyaW5nKQogICAgY2FzZSBjbGlwYm9hcmRHZXQKICAgIC8vLyB2MS42LjQ6IGhlYXJ0YmVhdCDigJQga2VlcHMgaWRsZSBzb2NrZXRzIGFsaXZlIHRocm91Z2ggcm91dGVycwogICAgLy8vIHRoYXQgZHJvcCB0aGVtOyBzZXJ2ZXIgcmVwbGllcyB7InR5cGUiOiJwb25nIn0uCiAgICBjYXNlIHBpbmcKICAgIC8vLyB2MS42LjY6IGRpYWdub3N0aWNzIOKAlCBhcHAgYXNrcyB0aGUgc2VydmVyIGZvciBpdHMgb3duIHN0YXR1cwogICAgLy8vIChBY2Nlc3NpYmlsaXR5IGdyYW50ZWQ/IG1lc3NhZ2UgY291bnRlcnM/KTsgc2VydmVyIHJlcGxpZXMKICAgIC8vLyB7InR5cGUiOiJkZWJ1Z19zdGF0dXMiLC4uLn0uIFNlZSB0aGUgRGVidWcgdGFiLgogICAgY2FzZSBkZWJ1ZyhjbWQ6IFN0cmluZykKCiAgICB2YXIganNvbkxpbmU6IFN0cmluZyB7CiAgICAgICAgbGV0IGRpY3Q6IFtTdHJpbmc6IEFueV0KICAgICAgICBzd2l0Y2ggc2VsZiB7CiAgICAgICAgY2FzZSAua2V5KGxldCBjb2RlLCBsZXQgZG93biwgbGV0IG1vZHMpOgogICAgICAgICAgICBkaWN0ID0gWyJ0eXBlIjogImtleSIsICJjb2RlIjogY29kZSwgImRvd24iOiBkb3duLCAibW9kcyI6IG1vZHNdCiAgICAgICAgY2FzZSAubW91c2VNb3ZlKGxldCBkeCwgbGV0IGR5KToKICAgICAgICAgICAgZGljdCA9IFsidHlwZSI6ICJtb3VzZV9tb3ZlIiwgImR4IjogZHgsICJkeSI6IGR5XQogICAgICAgIGNhc2UgLmNsaWNrKGxldCBidXR0b24sIGxldCBhY3Rpb24pOgogICAgICAgICAgICBkaWN0ID0gWyJ0eXBlIjogImNsaWNrIiwgImJ1dHRvbiI6IGJ1dHRvbiwgImFjdGlvbiI6IGFjdGlvbl0KICAgICAgICBjYXNlIC5zY3JvbGwobGV0IGR4LCBsZXQgZHkpOgogICAgICAgICAgICBkaWN0ID0gWyJ0eXBlIjogInNjcm9sbCIsICJkeCI6IGR4LCAiZHkiOiBkeV0KICAgICAgICBjYXNlIC5yZWxlYXNlQWxsOgogICAgICAgICAgICBkaWN0ID0gWyJ0eXBlIjogInJlbGVhc2VfYWxsIl0KICAgICAgICBjYXNlIC50ZXh0KGxldCB0ZXh0KToKICAgICAgICAgICAgZGljdCA9IFsidHlwZSI6ICJ0ZXh0IiwgInRleHQiOiB0ZXh0XQogICAgICAgIGNhc2UgLnNjcmVlbnNob3Q6CiAgICAgICAgICAgIGRpY3QgPSBbInR5cGUiOiAic2NyZWVuc2hvdCJdCiAgICAgICAgY2FzZSAucG93ZXIobGV0IGFjdGlvbik6CiAgICAgICAgICAgIGRpY3QgPSBbInR5cGUiOiAicG93ZXIiLCAiYWN0aW9uIjogYWN0aW9uXQogICAgICAgIGNhc2UgLmxhdW5jaChsZXQgYXBwKToKICAgICAgICAgICAgZGljdCA9IFsidHlwZSI6ICJsYXVuY2giLCAiYXBwIjogYXBwXQogICAgICAgIGNhc2UgLmNsaXBib2FyZEdldDoKICAgICAgICAgICAgZGljdCA9IFsidHlwZSI6ICJjbGlwYm9hcmRfZ2V0Il0KICAgICAgICBjYXNlIC5waW5nOgogICAgICAgICAgICBkaWN0ID0gWyJ0eXBlIjogInBpbmciXQogICAgICAgIGNhc2UgLmRlYnVnKGxldCBjbWQpOgogICAgICAgICAgICBkaWN0ID0gWyJ0eXBlIjogImRlYnVnIiwgImNtZCI6IGNtZF0KICAgICAgICB9CiAgICAgICAgbGV0IGRhdGEgPSB0cnkhIEpTT05TZXJpYWxpemF0aW9uLmRhdGEod2l0aEpTT05PYmplY3Q6IGRpY3QpCiAgICAgICAgcmV0dXJuIFN0cmluZyhkYXRhOiBkYXRhLCBlbmNvZGluZzogLnV0ZjgpISArICJcbiIKICAgIH0KfQoKLy8gTUFSSzogLSBOb3cgUGxheWluZyAoVG91Y2ggQmFyLCB2MS4yKQoKLy8vIFdoYXQgdGhlIE1hYyBpcyBjdXJyZW50bHkgcGxheWluZywgcHVzaGVkIGJ5IHRoZSBzZXJ2ZXIuCi8vLyBgbHlyaWNzYCBvbmx5IGNvbWVzIGZyb20gdGhlIE11c2ljIGFwcCAoU3BvdGlmeSwgWW91VHViZSBhbmQKLy8vIGJyb3dzZXJzIGRvIG5vdCBleHBvc2UgbHlyaWNzKS4gYHN1YnRpdGxlYCBpcyB0aGUgY3VycmVudCBmaWxtCi8vLyBzdWJ0aXRsZSBsaW5lLCBvbmx5IGZyb20gbXB2IChuZWVkcyAtLWlucHV0LWlwYy1zZXJ2ZXIpLgpzdHJ1Y3QgTm93UGxheWluZzogRXF1YXRhYmxlIHsKICAgIHZhciBzb3VyY2U6IFN0cmluZyAgICAgIC8vICJNdXNpYyIgLyAiU3BvdGlmeSIgLyAiWW91VHViZSIgLyAiWW91VHViZSBNdXNpYyIgLyAibXB2IiAvICJRdWlja1RpbWUiIC8gIiIKICAgIHZhciBzdGF0ZTogU3RyaW5nICAgICAgIC8vICJwbGF5aW5nIiAvICJwYXVzZWQiIC8gInN0b3BwZWQiCiAgICB2YXIgdGl0bGU6IFN0cmluZwogICAgdmFyIGFydGlzdDogU3RyaW5nCiAgICB2YXIgYWxidW06IFN0cmluZwogICAgdmFyIGx5cmljczogU3RyaW5nCiAgICB2YXIgc3VidGl0bGU6IFN0cmluZwp9CgovLyBNQVJLOiAtIG1hY09TIGtleWNvZGVzIChzYW1lIHRhYmxlIGFzIHRoZSBQeXRob24gc2VydmVyKQoKZW51bSBNYWNLZXkgewogICAgLy8gbGFiZWwgLT4gKGtleWNvZGUsIGRpc3BsYXkpCiAgICBzdGF0aWMgbGV0IHJvd3M6IFtbKGxhYmVsOiBTdHJpbmcsIGNvZGU6IEludCldXSA9IFsKICAgICAgICBbKCJlc2MiLCA1MyksICgiRjEiLCAxMjIpLCAoIkYyIiwgMTIwKSwgKCJGMyIsIDk5KSwgKCJGNCIsIDExOCksCiAgICAgICAgICgiRjUiLCA5NiksICgiRjYiLCA5NyksICgiRjciLCA5OCksICgiRjgiLCAxMDApLCAoIkY5IiwgMTAxKSwKICAgICAgICAgKCJGMTAiLCAxMDkpLCAoIkYxMSIsIDEwMyksICgiRjEyIiwgMTExKV0sCiAgICAgICAgWygiYCIsIDUwKSwgKCIxIiwgMTgpLCAoIjIiLCAxOSksICgiMyIsIDIwKSwgKCI0IiwgMjEpLCAoIjUiLCAyMyksCiAgICAgICAgICgiNiIsIDIyKSwgKCI3IiwgMjYpLCAoIjgiLCAyOCksICgiOSIsIDI1KSwgKCIwIiwgMjkpLCAoIi0iLCAyNyksCiAgICAgICAgICgiPSIsIDI0KSwgKCJkZWwiLCA1MSldLAogICAgICAgIFsoInRhYiIsIDQ4KSwgKCJxIiwgMTIpLCAoInciLCAxMyksICgiZSIsIDE0KSwgKCJyIiwgMTUpLCAoInQiLCAxNyksCiAgICAgICAgICgieSIsIDE2KSwgKCJ1IiwgMzIpLCAoImkiLCAzNCksICgibyIsIDMxKSwgKCJwIiwgMzUpLCAoIlsiLCAzMyksCiAgICAgICAgICgiXSIsIDMwKSwgKCJcXCIsIDQyKV0sCiAgICAgICAgWygiY2FwcyIsIDU3KSwgKCJhIiwgMCksICgicyIsIDEpLCAoImQiLCAyKSwgKCJmIiwgMyksICgiZyIsIDUpLAogICAgICAgICAoImgiLCA0KSwgKCJqIiwgMzgpLCAoImsiLCA0MCksICgibCIsIDM3KSwgKCI7IiwgNDEpLCAoIiciLCAzOSksCiAgICAgICAgICgicmV0dXJuIiwgMzYpXSwKICAgICAgICBbKCJzaGlmdCIsIC0xKSwgKCJ6IiwgNiksICgieCIsIDcpLCAoImMiLCA4KSwgKCJ2IiwgOSksICgiYiIsIDExKSwKICAgICAgICAgKCJuIiwgNDUpLCAoIm0iLCA0NiksICgiLCIsIDQzKSwgKCIuIiwgNDcpLCAoIi8iLCA0NCksCiAgICAgICAgICgidXAiLCAxMjYpXSwKICAgICAgICAvLyBCYXJpcyBiYXdhaCBhbGEga2V5Ym9hcmQgTWFjQm9vazogZm4gZGkga2lyaSwgQ21kICsgT3B0aW9uCiAgICAgICAgLy8gZGkgS0VEVUEgc2lzaSBTcGFjZSwgcGFuYWggZGFsYW0gZm9ybWFzaSBUIHRlcmJhbGlrICh1cCBkaQogICAgICAgIC8vIGF0YXMgZG93bikuICJjbWQyIi8iYWx0MiIgaGFueWEgc3VwYXlhIGxhYmVsIHVuaWsgZGkgRm9yRWFjaCDigJQKICAgICAgICAvLyBtb2RpZmllcm55YSB0ZXRhcCAiY21kIi8iYWx0IiB5YW5nIHNhbWEuCiAgICAgICAgWygiZm4iLCAtNSksICgiY3RybCIsIC0yKSwgKCJhbHQiLCAtMyksICgiY21kIiwgLTQpLCAoInNwYWNlIiwgNDkpLAogICAgICAgICAoImNtZDIiLCAtNCksICgiYWx0MiIsIC0zKSwgKCJsZWZ0IiwgMTIzKSwgKCJkb3duIiwgMTI1KSwgKCJyaWdodCIsIDEyNCldLAogICAgXQoKICAgIC8vLyBNb2RpZmllciBrZXlzIGFyZSBoYW5kbGVkIGJ5IHRoZSBzdGlja3ktbW9kaWZpZXIgc3RhdGUgaW4KICAgIC8vLyBLZXlib2FyZFZpZXcsIG5vdCBzZW50IGFzIHBsYWluIGtleWNvZGVzLiBOZWdhdGl2ZSBjb2RlcyBtYXJrIHRoZW0uCiAgICBzdGF0aWMgZnVuYyBpc01vZGlmaWVyKGNvZGU6IEludCkgLT4gQm9vbCB7IGNvZGUgPCAwIH0KICAgIHN0YXRpYyBmdW5jIG1vZE5hbWUoY29kZTogSW50KSAtPiBTdHJpbmcgewogICAgICAgIHN3aXRjaCBjb2RlIHsKICAgICAgICBjYXNlIC0xOiByZXR1cm4gInNoaWZ0IgogICAgICAgIGNhc2UgLTI6IHJldHVybiAiY3RybCIKICAgICAgICBjYXNlIC0zOiByZXR1cm4gImFsdCIgICAvLyBPcHRpb24gb24gbWFjT1MKICAgICAgICBjYXNlIC00OiByZXR1cm4gImNtZCIgICAvLyBDb21tYW5kIG9uIG1hY09TCiAgICAgICAgY2FzZSAtNTogcmV0dXJuICJmbiIgICAgLy8gRm4gKGdsb2JlKSBvbiBtYWNPUwogICAgICAgIGRlZmF1bHQ6IHJldHVybiAiIgogICAgICAgIH0KICAgIH0KfQo=
+import Foundation
+
+// MARK: - Transport mode (the whole point of this app: WiFi + USB in one)
+
+enum TransportMode: String, CaseIterable, Identifiable {
+    case auto = "Otomatis"
+    case wifi = "WiFi"
+    case usb = "USB"
+
+    var id: String { rawValue }
+}
+
+/// One line of the wire protocol (see ../PROTOCOL.md).
+/// Everything is an event, never plain text, so shortcuts, F-keys and
+/// password fields all work.
+enum RemoteMessage {
+    case key(code: Int, down: Bool, mods: [String])
+    case mouseMove(dx: Int, dy: Int)
+    case click(button: String, action: String)
+    case scroll(dx: Int, dy: Int)
+    case releaseAll
+    /// v1.1: paste clipboard text as real keystrokes on the Mac
+    /// (server types it via CGEventKeyboardSetUnicodeString).
+    case text(text: String)
+    /// v1.6.0: screenshot layar Mac, daya, buka aplikasi, dan
+    /// clipboard Mac -> iPhone.
+    case screenshot
+    case power(action: String)
+    case launch(app: String)
+    case clipboardGet
+    /// v1.6.4: heartbeat — keeps idle sockets alive through routers
+    /// that drop them; server replies {"type":"pong"}.
+    case ping
+    /// v1.6.6: diagnostics — app asks the server for its own status
+    /// (Accessibility granted? message counters?); server replies
+    /// {"type":"debug_status",...}. See the Debug tab.
+    case debug(cmd: String)
+
+    var jsonLine: String {
+        let dict: [String: Any]
+        switch self {
+        case .key(let code, let down, let mods):
+            dict = ["type": "key", "code": code, "down": down, "mods": mods]
+        case .mouseMove(let dx, let dy):
+            dict = ["type": "mouse_move", "dx": dx, "dy": dy]
+        case .click(let button, let action):
+            dict = ["type": "click", "button": button, "action": action]
+        case .scroll(let dx, let dy):
+            dict = ["type": "scroll", "dx": dx, "dy": dy]
+        case .releaseAll:
+            dict = ["type": "release_all"]
+        case .text(let text):
+            dict = ["type": "text", "text": text]
+        case .screenshot:
+            dict = ["type": "screenshot"]
+        case .power(let action):
+            dict = ["type": "power", "action": action]
+        case .launch(let app):
+            dict = ["type": "launch", "app": app]
+        case .clipboardGet:
+            dict = ["type": "clipboard_get"]
+        case .ping:
+            dict = ["type": "ping"]
+        case .debug(let cmd):
+            dict = ["type": "debug", "cmd": cmd]
+        }
+        let data = try! JSONSerialization.data(withJSONObject: dict)
+        return String(data: data, encoding: .utf8)! + "\n"
+    }
+}
+
+// MARK: - Now Playing (Touch Bar, v1.2)
+
+/// What the Mac is currently playing, pushed by the server.
+/// `lyrics` only comes from the Music app (Spotify, YouTube and
+/// browsers do not expose lyrics). `subtitle` is the current film
+/// subtitle line, only from mpv (needs --input-ipc-server).
+struct NowPlaying: Equatable {
+    var source: String      // "Music" / "Spotify" / "YouTube" / "YouTube Music" / "mpv" / "QuickTime" / ""
+    var state: String       // "playing" / "paused" / "stopped"
+    var title: String
+    var artist: String
+    var album: String
+    var lyrics: String
+    var subtitle: String
+}
+
+// MARK: - macOS keycodes (same table as the Python server)
+
+enum MacKey {
+    // label -> (keycode, display)
+    static let rows: [[(label: String, code: Int)]] = [
+        [("esc", 53), ("F1", 122), ("F2", 120), ("F3", 99), ("F4", 118),
+         ("F5", 96), ("F6", 97), ("F7", 98), ("F8", 100), ("F9", 101),
+         ("F10", 109), ("F11", 103), ("F12", 111)],
+        [("`", 50), ("1", 18), ("2", 19), ("3", 20), ("4", 21), ("5", 23),
+         ("6", 22), ("7", 26), ("8", 28), ("9", 25), ("0", 29), ("-", 27),
+         ("=", 24), ("del", 51)],
+        [("tab", 48), ("q", 12), ("w", 13), ("e", 14), ("r", 15), ("t", 17),
+         ("y", 16), ("u", 32), ("i", 34), ("o", 31), ("p", 35), ("[", 33),
+         ("]", 30), ("\\", 42)],
+        [("caps", 57), ("a", 0), ("s", 1), ("d", 2), ("f", 3), ("g", 5),
+         ("h", 4), ("j", 38), ("k", 40), ("l", 37), (";", 41), ("'", 39),
+         ("return", 36)],
+        [("shift", -1), ("z", 6), ("x", 7), ("c", 8), ("v", 9), ("b", 11),
+         ("n", 45), ("m", 46), (",", 43), (".", 47), ("/", 44),
+         ("up", 126)],
+        // Baris bawah ala keyboard MacBook: fn di kiri, Cmd + Option
+        // di KEDUA sisi Space, panah dalam formasi T terbalik (up di
+        // atas down). "cmd2"/"alt2" hanya supaya label unik di ForEach —
+        // modifiernya tetap "cmd"/"alt" yang sama.
+        [("fn", -5), ("ctrl", -2), ("alt", -3), ("cmd", -4), ("space", 49),
+         ("cmd2", -4), ("alt2", -3), ("left", 123), ("down", 125), ("right", 124)],
+    ]
+
+    /// Modifier keys are handled by the sticky-modifier state in
+    /// KeyboardView, not sent as plain keycodes. Negative codes mark them.
+    static func isModifier(code: Int) -> Bool { code < 0 }
+    static func modName(code: Int) -> String {
+        switch code {
+        case -1: return "shift"
+        case -2: return "ctrl"
+        case -3: return "alt"   // Option on macOS
+        case -4: return "cmd"   // Command on macOS
+        case -5: return "fn"    // Fn (globe) on macOS
+        default: return ""
+        }
+    }
+}
