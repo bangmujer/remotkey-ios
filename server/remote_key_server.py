@@ -12,9 +12,10 @@ device: the iPhone talks to this server over a network, and this server
 does the injection.
 
 Requirements on the Mac:
-  pip install pyobjc-framework-Quartz
+  pip install pyobjc-framework-Quartz pyobjc-framework-Cocoa
   System Settings > Privacy & Security > Accessibility: allow Terminal
   (or the Python interpreter you run this with) AND Input Monitoring.
+  Screen Recording: allow the same Python for the Layar (Screen) tab.
 
   Pairing: on first run the server prints a 6-digit code and writes a
   token to ~/.remote-key-token. The iPhone app must send that code once;
@@ -113,6 +114,30 @@ except Exception as exc:  # noqa: BLE001 - run in dry-run mode without macOS
     HAS_QUARTZ = False
     print(f"[warn] Quartz unavailable ({exc}); running in dry-run mode.", file=sys.stderr)
 
+try:
+    from AppKit import NSEvent, NSSystemDefined
+    HAS_APPKIT = True
+except Exception as exc:  # noqa: BLE001 - media keys fall back to plain keycodes
+    HAS_APPKIT = False
+    print(f"[warn] AppKit unavailable ({exc}); media keys fall back to plain keycodes.",
+          file=sys.stderr)
+
+# v1.6.7: macOS media-key types for NSSystemDefined events (subtype 8).
+# Plain keycodes do NOT work as media keys: brightness was sent as
+# F1/F2 (122/120), which never adjusts brightness on any Mac, and the
+# volume keycodes 72/73/74 were ignored by this Hackintosh. The OS
+# only treats these as media keys when they arrive as system-defined
+# events — the same path a physical keyboard uses.
+NX_MEDIA = {
+    "volumeup": 0, "volumedown": 1,
+    "brightnessup": 2, "brightnessdown": 3,
+    "mute": 7, "play": 16, "next": 17, "previous": 18,
+}
+# Fallback plain keycodes when AppKit is missing (v1.1 behaviour).
+MEDIA_KEYCODE_FALLBACK = {
+    "volumeup": 72, "volumedown": 73, "mute": 74, "play": 100,
+}
+
 # macOS keycodes for the keys the iOS keyboard sends.
 KEYCODES = {
     "a": 0, "s": 1, "d": 2, "f": 3, "h": 4, "g": 5, "z": 6, "x": 7,
@@ -190,6 +215,33 @@ class Injector:
                 self.held_keys.add(code)
             else:
                 self.held_keys.discard(code)
+
+    def media_key(self, name):
+        """v1.6.7: post a real macOS media key (volume / brightness /
+        play / next / previous) as an NSSystemDefined event. Returns
+        True if an event was posted."""
+        nx = NX_MEDIA.get(name)
+        if nx is None:
+            return False
+        if HAS_APPKIT:
+            # data1 = (key type << 16) | key state (0xA00 down, 0xB00 up);
+            # subtype 8 = media key; data2 is unused (-1).
+            for down in (True, False):
+                data1 = (nx << 16) | (0xA00 if down else 0xB00)
+                ev = NSEvent.otherEventWithType_location_modifierFlags_timestamp_windowNumber_context_subtype_data1_data2_(
+                    NSSystemDefined, (0, 0), 0, 0, 0, None, 8, data1, -1)
+                CGEventPost(kCGHIDEventTap, ev.CGEvent())
+            return True
+        # No AppKit (pyobjc-framework-Cocoa not installed): fall back to
+        # the v1.1 plain-keycode post for the keys that have one.
+        code = MEDIA_KEYCODE_FALLBACK.get(name)
+        if code is None:
+            print(f"[warn] media key '{name}' needs AppKit (no keycode fallback); skipped.",
+                  flush=True)
+            return False
+        self.key(code, True, [])
+        self.key(code, False, [])
+        return True
 
     def mouse_move(self, dx, dy):
         self.mouse_move_relative(dx, dy)
@@ -579,6 +631,12 @@ def now_playing_loop(conn, send_lock, stop_event):
 
 def handle_client(conn, addr, injector, saved_token, pair_code):
     print(f"[+] client {addr}")
+    # v1.6.7: disable Nagle — small trackpad moves must not wait for
+    # the delayed-ACK timer; without this the cursor trails the finger.
+    try:
+        conn.setsockopt(socket.IPPROTO_TCP, socket.TCP_NODELAY, 1)
+    except OSError:
+        pass
     with STATS_LOCK:
         SERVER_STATS["clients"] += 1
     f = conn.makefile("r", encoding="utf-8", newline="\n")
@@ -670,6 +728,20 @@ def handle_client(conn, addr, injector, saved_token, pair_code):
                     # prove the keystroke reached the server.
                     send_json({"type": "ack", "for": "key", "code": code,
                                "down": bool(msg.get("down", True))})
+            elif mtype == "media":
+                # v1.6.7: {"type":"media","name":"volumeup"} — a real
+                # macOS media key via NSSystemDefined (see Injector).
+                # Always ack (with "error" when nothing was posted):
+                # silence looks like an old server not responding.
+                name = str(msg.get("name", ""))
+                ok = injector.media_key(name)
+                with STATS_LOCK:
+                    if ok:
+                        SERVER_STATS["keys"] += 1
+                ack = {"type": "ack", "for": "media", "name": name}
+                if not ok:
+                    ack["error"] = "appkit-missing"
+                send_json(ack)
             elif mtype == "mouse_move":
                 injector.mouse_move_relative(int(msg.get("dx", 0)), int(msg.get("dy", 0)))
                 with STATS_LOCK:
@@ -844,6 +916,9 @@ def main():
 
     srv = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
     srv.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+    # v1.6.7: disable Nagle on the listener too (accepted sockets get
+    # it in handle_client); trackpad moves go out immediately.
+    srv.setsockopt(socket.IPPROTO_TCP, socket.TCP_NODELAY, 1)
     srv.bind((HOST, PORT))
     srv.listen(5)
     try:
