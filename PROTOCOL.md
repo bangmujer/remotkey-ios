@@ -129,6 +129,13 @@ Itulah yang membuat shortcut, tombol F, dan kolom password bisa jalan.
   piksel via `CGDisplayPixelsWide/High`). `button`: `left` (tap 1 jari)
   atau `right` (tap 2 jari). Server membalas
   `{"type":"ack","for":"screen_tap","x":...,"y":...}`.
+- `scroll` (v1.6.13): geser 2 jari di tab Layar = scroll konten layar
+  Mac (`dx`/`dy` = delta jari × 2.0, arah natural seperti trackpad:
+  geser ke atas = scroll ke bawah). Pesan yang sama dipakai trackpad
+  (geser 2 jari). Tidak di-ack (terlalu sering). Ketik langsung di tab
+  Layar (v1.6.13) tidak menambah pesan — ketuk gambar memfokuskan
+  kolom ketik app, yang mengirim `text` / `key` seperti tab Ketik;
+  layar penuh juga tidak menambah pesan.
 - `media` (v1.6.7): tombol media macOS beneran (volume / kecerahan /
   putar / berikut / sebelum) — dikirim sebagai
   `{"type":"media","name":"volumeup"}`, server membalas

@@ -1,6 +1,14 @@
 # RemoteKey — Changelog
 
-Version history, newest first. The current version is **v1.6.12** (build 31).
+Version history, newest first. The current version is **v1.6.13** (build 32).
+
+## v1.6.13 — Screen tab: scroll, tap-to-type, live cursor, fullscreen (2026-12-06)
+
+- **Two-finger scroll on the Layar tab**: drag with two fingers on the screenshot to scroll the Mac's screen content (web pages, documents, Finder lists) — same natural direction as the Mac trackpad (drag up to scroll down). The picture refreshes automatically when the drag ends so the scrolled content shows. Uses the existing `scroll` message (the one the trackpad already sends).
+- **Tap-to-type in the Layar tab**: tapping the screenshot (e.g. Chrome's URL bar) now also brings up the iPhone keyboard right there in the Screen tab — type directly without switching to the Ketik tab, Enter to submit. A "Selesai" button above the keyboard dismisses it. The type field lives under the screenshot; the page scrolls so the field stays visible while typing.
+- **Live cursor marker**: while dragging (or right after a tap), a small cursor arrow is drawn on the screenshot at the finger's position — the Mac cursor itself, live, since drag positions are absolute. The marker hides when a fresh screenshot arrives (the real cursor is in the photo).
+- **Fullscreen Screen tab**: the ⛶ button next to the zoom controls opens the Mac screen edge-to-edge (portrait or landscape), with floating keyboard and close buttons. All gestures work the same; tapping a text field opens the type bar at the bottom.
+- App-only change (the server is unchanged — no one-liner re-run needed, just install the new IPA); README + CHANGELOG + FEATURES + PROTOCOL updated in the same push.
 
 ## v1.6.12 — Launcher restores minimized windows + confirmation keys (2026-12-06)
 

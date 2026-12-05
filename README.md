@@ -49,7 +49,7 @@ Bonjour discovery does not cross the Tailscale tunnel, so the manual IP is the w
 - **WiFi + USB** — Bonjour auto-discovery, last-IP memory, USB tether subnet scan, 15-second heartbeat so the connection stays alive
 - **Quick Shortcuts** — 66 shortcut tiles, custom shortcuts, Mac power controls, one-tap app launcher, kill-app shortcut, confirmation Enter/Esc keys
 - **Symbols & emoji** — punctuation, currency, and a complete emoji browser (3,963 emoji, Unicode 18.0)
-- **Screen, Slides & Type** — see and control the Mac display (tap the screenshot to click, drag to move the cursor, two-finger tap to right-click, pinch or use the −/+ buttons to zoom), drive Keynote/PowerPoint, or type with the native iPhone keyboard
+- **Screen, Slides & Type** — see and control the Mac display (tap the screenshot to click and bring up the keyboard to type right there, drag to move the cursor with a live cursor marker, two-finger tap to right-click, two-finger drag to scroll, pinch or use the −/+ buttons to zoom, ⛶ for fullscreen), drive Keynote/PowerPoint, or type with the native iPhone keyboard
 - **Touch Bar** — Now Playing from Music, Spotify, YouTube, mpv, and QuickTime, with media and brightness keys
 - **Clipboard both ways** — paste from the iPhone, grab from the Mac
 - **Debug tab** — pinpoints whether a problem is the network or the Mac
