@@ -56,6 +56,18 @@ Bonjour discovery does not cross the Tailscale tunnel, so the manual IP is the w
 
 See [FEATURES.md](FEATURES.md) for the full list.
 
+## Screenshots
+
+RemoteKey v1.6.13 in action — connected over local WiFi (ping 9 ms):
+
+| Layar | Trackpad | Keyboard |
+| --- | --- | --- |
+| ![Layar tab — the Mac display on the iPhone, with tap-to-type](assets/screenshots/layar.png) | ![Trackpad tab](assets/screenshots/trackpad.png) | ![Keyboard tab](assets/screenshots/keyboard.png) |
+
+| Shortcut | Debug | Setup |
+| --- | --- | --- |
+| ![Shortcut tab — Kill App and confirmation keys](assets/screenshots/shortcut.png) | ![Debug tab — connection, ping and server status](assets/screenshots/debug.png) | ![Setup tab — WiFi and USB transports](assets/screenshots/setup.png) |
+
 ## Platform compatibility
 
 | Device | Role | Requirement |
@@ -66,7 +78,7 @@ See [FEATURES.md](FEATURES.md) for the full list.
 
 ## Installation
 
-- **Latest version:** [RemoteKey v1.6.12](https://github.com/bangmujer/remotkey-ios/releases/tag/v1.6.12) — `remotekey-unsigned.ipa`
+- **Latest version:** [RemoteKey v1.6.13](https://github.com/bangmujer/remotkey-ios/releases/tag/v1.6.13) — `remotekey-unsigned.ipa`
 - **Rolling build:** [Latest build](https://github.com/bangmujer/remotkey-ios/releases/download/latest/remotekey-unsigned.ipa) — rebuilt from `main` on every push
 
 The IPA is **unsigned**: sideload it with a tool of your choice (e.g. AltStore, Sideloadly) or build it yourself in Xcode — see [BUILDING.md](BUILDING.md).
