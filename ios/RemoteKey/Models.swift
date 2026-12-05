@@ -40,6 +40,10 @@ enum RemoteMessage {
     /// an NSSystemDefined event (plain F-key/volume keycodes do not
     /// reach the OS media-key path, esp. brightness).
     case media(name: String)
+    /// v1.6.8: remote screen control — tap/drag the screenshot to
+    /// click/move the Mac cursor. Fractions 0...1 of the Mac display.
+    case screenTap(x: Double, y: Double, button: String)
+    case screenMove(x: Double, y: Double)
 
     var jsonLine: String {
         let dict: [String: Any]
@@ -70,6 +74,10 @@ enum RemoteMessage {
             dict = ["type": "debug", "cmd": cmd]
         case .media(let name):
             dict = ["type": "media", "name": name]
+        case .screenTap(let x, let y, let button):
+            dict = ["type": "screen_tap", "x": x, "y": y, "button": button]
+        case .screenMove(let x, let y):
+            dict = ["type": "screen_move", "x": x, "y": y]
         }
         let data = try! JSONSerialization.data(withJSONObject: dict)
         return String(data: data, encoding: .utf8)! + "\n"

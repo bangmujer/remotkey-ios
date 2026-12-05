@@ -150,6 +150,31 @@ final class TransportManager: NSObject, ObservableObject {
         sendRaw(RemoteMessage.screenshot.jsonLine)
     }
 
+    /// v1.6.8: tap the screenshot = click the Mac at that point,
+    /// then refresh the picture so the result is visible.
+    func screenTap(x: Double, y: Double, button: String) {
+        guard isConnected else { return }
+        send(.screenTap(x: x, y: y, button: button))
+        refreshScreenshotSoon()
+    }
+
+    /// v1.6.8: drag on the screenshot = move the Mac cursor.
+    func screenMove(x: Double, y: Double) {
+        guard isConnected else { return }
+        send(.screenMove(x: x, y: y))
+    }
+
+    /// v1.6.8: refresh the picture after a drag ends.
+    func screenDragEnded() {
+        refreshScreenshotSoon()
+    }
+
+    private func refreshScreenshotSoon() {
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) { [weak self] in
+            self?.requestScreenshot()
+        }
+    }
+
     /// v1.6.0: minta isi clipboard Mac (tombol Ambil).
     func requestMacClipboard() {
         guard isConnected else { return }
