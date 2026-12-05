@@ -1,6 +1,6 @@
 # RemoteKey — Turn Your iPhone into a Mouse & Keyboard for Mac
 
-[![Release](https://img.shields.io/github/v/release/bangmujer/remotkey-ios)](https://github.com/bangmujer/remotkey-ios/releases/tag/v1.6.6)
+[![Release](https://img.shields.io/github/v/release/bangmujer/remotkey-ios)](https://github.com/bangmujer/remotkey-ios/releases/tag/v1.6.7)
 [![Build](https://github.com/bangmujer/remotkey-ios/actions/workflows/build-ipa.yml/badge.svg)](https://github.com/bangmujer/remotkey-ios/actions/workflows/build-ipa.yml)
 [![iOS](https://img.shields.io/badge/iOS-16.0%2B-blue)](https://github.com/bangmujer/remotkey-ios)
 [![Swift](https://img.shields.io/badge/Swift-5.10-orange)](https://github.com/bangmujer/remotkey-ios)
@@ -16,9 +16,21 @@
    curl -fsSL https://raw.githubusercontent.com/bangmujer/remotkey-ios/main/server/bootstrap.sh | bash
    ```
 
-2. **Install the app on your iPhone.** Grab the unsigned IPA from [Releases](https://github.com/bangmujer/remotkey-ios/releases/tag/v1.6.6), sideload it with a tool of your choice (e.g. AltStore or Sideloadly), or [build it from source](#build-from-source).
+2. **Install the app on your iPhone.** Grab the unsigned IPA from [Releases](https://github.com/bangmujer/remotkey-ios/releases/tag/v1.6.7), sideload it with a tool of your choice (e.g. AltStore or Sideloadly), or [build it from source](#build-from-source).
 3. **Open the app.** It finds the server automatically. The first time on WiFi, enter the 6-digit pairing code shown by the server. Over USB, just plug in the cable with Personal Hotspot on — it pairs itself.
 4. Type, click, scroll. Done.
+
+## macOS permissions
+
+The server injects real keyboard and mouse events, so macOS must allow the exact program that runs it. Grant each of these once — the installer opens the Accessibility panel for you and prints the pairing code at the end:
+
+| Permission | Allow | Needed for |
+| --- | --- | --- |
+| Accessibility | Terminal **and** `/usr/local/bin/python3` (shown as `python3.14` in System Settings) | Keyboard, mouse, trackpad, media keys — without it the app connects but nothing types (Debug tab shows Accessibility: BELUM) |
+| Input Monitoring | Terminal / Python | The event taps the server relies on |
+| Screen Recording | `python3.14` | The Layar (Screen) tab — without it, the screen shows black |
+
+On the iPhone, allow **Local Network** for RemoteKey (Settings → Privacy & Security → Local Network) so Bonjour discovery can find the server. If discovery still finds nothing, type the Mac's IP in the "IP WiFi laptop" field in Setup — the app connects to that IP directly (find it with `ipconfig getifaddr en1` on the Mac).
 
 ## What you get
 
@@ -40,11 +52,11 @@ See [FEATURES.md](FEATURES.md) for the full list.
 | --- | --- | --- |
 | iPhone | Remote (app) | iOS 16.0 or later |
 | iPad | Remote (app) | iPadOS 16.0 or later, adaptive layout |
-| Mac | Server | macOS with Python 3 and pyobjc-framework-Quartz; auto-starts after login via LaunchAgent |
+| Mac | Server | macOS with Python 3, pyobjc-framework-Quartz and pyobjc-framework-Cocoa; auto-starts after login via LaunchAgent |
 
 ## Installation
 
-- **Latest version:** [RemoteKey v1.6.6](https://github.com/bangmujer/remotkey-ios/releases/tag/v1.6.6) — `remotekey-unsigned.ipa`
+- **Latest version:** [RemoteKey v1.6.7](https://github.com/bangmujer/remotkey-ios/releases/tag/v1.6.7) — `remotekey-unsigned.ipa`
 - **Rolling build:** [Latest build](https://github.com/bangmujer/remotkey-ios/releases/download/latest/remotekey-unsigned.ipa) — rebuilt from `main` on every push
 
 The IPA is **unsigned**: sideload it with a tool of your choice (e.g. AltStore, Sideloadly) or build it yourself in Xcode — see [BUILDING.md](BUILDING.md).

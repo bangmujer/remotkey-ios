@@ -95,6 +95,7 @@ Itulah yang membuat shortcut, tombol F, dan kolom password bisa jalan.
 {"type":"clipboard_get"}
 {"type":"ping"}
 {"type":"debug","cmd":"status"}
+{"type":"media","name":"volumeup"}
 ```
 
 - `code`: keycode macOS (lihat tabel di `server/remote_key_server.py`).
@@ -119,9 +120,16 @@ Itulah yang membuat shortcut, tombol F, dan kolom password bisa jalan.
   di Mac (`CGEventKeyboardSetUnicodeString`). Contoh:
   `{"type":"text","text":"halo dari iPhone"}`. Bukan keydown/keyup
   per huruf — satu pesan untuk seluruh string.
-- Media keycodes (v1.1, baru): volume up = 72, volume down = 73,
-  mute = 74, play/pause = F8 = 100. Dikirim sebagai pesan `key`
-  biasa, misal `{"type":"key","code":72,"down":true,"mods":[]}`.
+- `media` (v1.6.7): tombol media macOS beneran (volume / kecerahan /
+  putar / berikut / sebelum) — dikirim sebagai
+  `{"type":"media","name":"volumeup"}`, server membalas
+  `{"type":"ack","for":"media","name":"volumeup"}`. Nama: `volumeup`,
+  `volumedown`, `mute`, `play`, `next`, `previous`, `brightnessup`,
+  `brightnessdown`. Server mem-posting-nya sebagai event
+  NSSystemDefined (AppKit) — jalur yang sama dengan keyboard fisik.
+  Cara lama (v1.1–v1.6.6) mengirim keycode biasa (volume 72/73/74,
+  kecerahan = F1/F2) TIDAK jalan: F1/F2 tidak pernah mengatur
+  kecerahan, dan keycode volume diabaikan Hackintosh.
 - `release_all`: client WAJIB kirim saat disconnect / app ke background,
   server melepas semua tombol dan klik yang masih tertahan.
 - `screenshot` (v1.6.0): minta foto layar Mac. Server memotret lewat

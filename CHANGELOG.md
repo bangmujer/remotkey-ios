@@ -1,6 +1,14 @@
 # RemoteKey — Changelog
 
-Version history, newest first. The current version is **v1.6.6** (build 25).
+Version history, newest first. The current version is **v1.6.7** (build 26).
+
+## v1.6.7 — Real media keys + faster trackpad (2026-12-05)
+
+- **Volume / brightness / media keys now work**: they are posted as real macOS system-defined media-key events (AppKit `NSEvent`, the same path a physical keyboard uses) via a new `{"type":"media","name":"..."}` message. Before this, brightness sent plain F1/F2 keycodes — which never adjust brightness on any Mac — and volume sent plain keycodes 72/73/74, which the Hackintosh ignored.
+- **Trackpad less laggy**: TCP_NODELAY on both ends (server socket + iPhone connection), so small mouse moves are sent immediately instead of waiting for Nagle's delayed-ACK timer. Note: the Hackintosh WiFi itself measures ~132 ms ping, so some lag remains while on that network.
+- **Bonjour discovery debugged**: the browser restarts on every connect attempt, and failed searches/resolves are now logged to the Debug tab instead of failing silently. Manual IP in Setup remains the fallback.
+- **Docs**: README now has a macOS Permissions section (Accessibility + Input Monitoring for Terminal/Python, Screen Recording for `python3.14`, Local Network on the iPhone, manual-IP fallback).
+- Server now also needs `pyobjc-framework-Cocoa` (AppKit) — installed automatically when you re-run the one-liner. **Re-run the one-liner on the Mac after updating the app**, or the server will not know the new `media` message.
 
 ## v1.6.6 — Debug tab (2026-12-05)
 
