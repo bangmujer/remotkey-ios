@@ -45,11 +45,32 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
+          set -euo pipefail
           VERSION=$(grep -E 'MARKETING_VERSION:' project.yml | sed -E 's/.*"([0-9]+\.[0-9]+\.[0-9]+)".*/\1/')
           if [ -z "$VERSION" ]; then echo "VERSION empty, aborting"; exit 1; fi
           echo "Releasing v$VERSION"
-          if ! gh release view "v$VERSION" >/dev/null 2>&1; then
-            gh release create "v$VERSION" --title "RemoteKey v$VERSION" --generate-notes
+          # Release notes are built from the template + the commits since
+          # the previous version tag (this repo has no pull requests, so
+          # --generate-notes would come back empty). Rules live in
+          # .github/scripts/build-release-notes.py.
+          python3 .github/scripts/build-release-notes.py \
+            --repo "$GITHUB_REPOSITORY" --version "$VERSION" \
+            --head "$(git rev-parse HEAD)" \
+            --template .github/release-notes-template.md \
+            --out /tmp/release-notes.md
+          # Plain X.Y.Z = stable release; anything else (e.g. 1.6.7-beta.1)
+          # is a pre-release.
+          if [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            PRE_FLAG=""
+          else
+            PRE_FLAG="--prerelease"
+          fi
+          if gh release view "v$VERSION" >/dev/null 2>&1; then
+            gh release edit "v$VERSION" --title "RemoteKey v$VERSION" --notes-file /tmp/release-notes.md
+          elif [ -n "$PRE_FLAG" ]; then
+            gh release create "v$VERSION" --title "RemoteKey v$VERSION" --notes-file /tmp/release-notes.md --prerelease
+          else
+            gh release create "v$VERSION" --title "RemoteKey v$VERSION" --notes-file /tmp/release-notes.md
           fi
           gh release upload "v$VERSION" build/ipa/remotekey-unsigned.ipa --clobber
       - name: Publish rolling release
@@ -57,7 +78,14 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          set -euo pipefail
+          VERSION=$(grep -E 'MARKETING_VERSION:' project.yml | sed -E 's/.*"([0-9]+\.[0-9]+\.[0-9]+)".*/\1/')
+          if [ -z "$VERSION" ]; then echo "VERSION empty, aborting"; exit 1; fi
+          sed -e "s|{{VERSION}}|$VERSION|g" -e "s|{{REPO}}|$GITHUB_REPOSITORY|g" \
+            .github/release-notes-latest.md > /tmp/latest-notes.md
           if ! gh release view latest >/dev/null 2>&1; then
-            gh release create latest --title "Latest build" --notes "Rolling build from main." --prerelease
+            gh release create latest --title "Latest build" --notes-file /tmp/latest-notes.md --prerelease
+          else
+            gh release edit latest --notes-file /tmp/latest-notes.md
           fi
           gh release upload latest build/ipa/remotekey-unsigned.ipa --clobber
