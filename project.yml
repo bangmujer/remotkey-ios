@@ -51,8 +51,8 @@ targets:
       base:
         PRODUCT_NAME: "RemoteKey"
         PRODUCT_BUNDLE_IDENTIFIER: com.bangmujer.remotekey
-        MARKETING_VERSION: "1.6.10"
-        CURRENT_PROJECT_VERSION: "29"
+        MARKETING_VERSION: "1.6.11"
+        CURRENT_PROJECT_VERSION: "30"
         SWIFT_VERSION: "5.10"
         TARGETED_DEVICE_FAMILY: "1,2"
         IPHONEOS_DEPLOYMENT_TARGET: "16.0"

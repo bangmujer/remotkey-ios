@@ -1,6 +1,11 @@
 # RemoteKey — Changelog
 
-Version history, newest first. The current version is **v1.6.10** (build 29).
+Version history, newest first. The current version is **v1.6.11** (build 30).
+
+## v1.6.11 — Kill App shortcut (2026-12-05)
+
+- **Kill App tile** (Shortcut tab, Mac section): one tap force-quits the frontmost Mac app (SIGKILL, like the Force Quit window), with a confirmation alert first because unsaved work is lost. The server finds the frontmost app itself — the client never sends a process name — and system processes (loginwindow, WindowServer, Dock, SystemUIServer) can never be killed. Handy together with the launcher: kill a stuck app, then tap its tile to open it fresh.
+- Server: new `kill_front` message; app: `RemoteMessage.killFront` + tile + confirmation alert; README + CHANGELOG + FEATURES + PROTOCOL updated in the same push.
 
 ## v1.6.10 — App launcher reopens running apps (2026-12-05)
 

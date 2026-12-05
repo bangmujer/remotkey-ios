@@ -98,6 +98,7 @@ Itulah yang membuat shortcut, tombol F, dan kolom password bisa jalan.
 {"type":"media","name":"volumeup"}
 {"type":"screen_tap","x":0.5,"y":0.5,"button":"left"}
 {"type":"screen_move","x":0.5,"y":0.5}
+{"type":"kill_front"}
 ```
 
 - `code`: keycode macOS (lihat tabel di `server/remote_key_server.py`).
@@ -151,6 +152,15 @@ Itulah yang membuat shortcut, tombol F, dan kolom password bisa jalan.
 - `launch` (v1.6.0): `{"type":"launch","app":"Safari"}` — hanya app di
   allowlist server (`ALLOWED_APPS`) yang bisa diaktifkan, jadi client
   tidak bisa menjalankan perintah sembarangan lewat server ini.
+  v1.6.10: setelah `activate` server juga mengirim `reopen` (event
+  klik Dock) supaya app yang sedang jalan tapi tidak punya jendela
+  terlihat tetap dibukakan jendelanya.
+- `kill_front` (v1.6.11): `{"type":"kill_front"}` — paksa tutup app
+  yang sedang aktif di Mac (SIGKILL, seperti Force Quit). Server yang
+  mencari sendiri app paling depan, jadi client tidak pernah mengirim
+  nama proses; server membalas `{"type":"ack","for":"kill_front",
+  "app":"<nama>"}` atau error. Proses sistem (loginwindow,
+  WindowServer, Dock, SystemUIServer) tidak pernah bisa di-kill.
 - `clipboard_get` (v1.6.0): minta isi clipboard Mac. Server membaca
   `pbpaste` dan membalas `{"type":"clipboard","text":"..."}`.
 - `ping` (v1.6.4): heartbeat — app mengirim satu tiap 15 detik saat
