@@ -82,6 +82,8 @@ def local_ips():
 
 try:
     from Quartz import (
+        CGDisplayPixelsHigh,
+        CGDisplayPixelsWide,
         CGEventCreateKeyboardEvent,
         CGEventCreateMouseEvent,
         CGEventCreateScrollWheelEvent,
@@ -90,6 +92,7 @@ try:
         CGEventPost,
         CGEventSetFlags,
         CGEventSourceCreate,
+        CGMainDisplayID,
         kCGEventFlagMaskAlternate,
         kCGEventFlagMaskCommand,
         kCGEventFlagMaskControl,
@@ -282,6 +285,45 @@ class Injector:
                 post(up_ev)
             elif action == "double":
                 post(down_ev); post(up_ev); post(down_ev); post(up_ev)
+
+    def click_at(self, button, x, y):
+        """v1.6.8: click at an absolute screen point (no position read:
+        the click must land exactly where the move put it)."""
+        if not HAS_QUARTZ:
+            print(f"[dry-run] click_at {button} {x},{y}")
+            return
+        down_ev, up_ev, btn = BUTTONS.get(button, BUTTONS["left"])
+        with self.lock:
+            for ev_type in (down_ev, up_ev):
+                event = CGEventCreateMouseEvent(self.source, ev_type, (x, y), btn)
+                CGEventPost(kCGHIDEventTap, event)
+
+    def mouse_move_absolute(self, x, y):
+        if not HAS_QUARTZ:
+            return
+        event = CGEventCreateMouseEvent(self.source, kCGEventMouseMoved, (x, y), 0)
+        CGEventPost(kCGHIDEventTap, event)
+
+    def screen_tap(self, fx, fy, button="left"):
+        """v1.6.8: tap on the iPhone screenshot -> move the cursor to
+        that fraction of the main display and click there."""
+        if not HAS_QUARTZ:
+            print(f"[dry-run] screen_tap {fx:.2f},{fy:.2f} {button}")
+            return
+        w = CGDisplayPixelsWide(CGMainDisplayID())
+        h = CGDisplayPixelsHigh(CGMainDisplayID())
+        x, y = int(fx * w), int(fy * h)
+        self.mouse_move_absolute(x, y)
+        self.click_at(button, x, y)
+
+    def screen_move(self, fx, fy):
+        """v1.6.8: drag on the iPhone screenshot -> move the cursor to
+        that fraction of the main display."""
+        if not HAS_QUARTZ:
+            return
+        w = CGDisplayPixelsWide(CGMainDisplayID())
+        h = CGDisplayPixelsHigh(CGMainDisplayID())
+        self.mouse_move_absolute(int(fx * w), int(fy * h))
 
     def type_text(self, text):
         """v1.1: type a whole string (clipboard paste) as Unicode keystrokes."""
@@ -753,6 +795,21 @@ def handle_client(conn, addr, injector, saved_token, pair_code):
                 send_json({"type": "ack", "for": "click",
                            "button": msg.get("button", "left"),
                            "action": msg.get("action", "tap")})
+            elif mtype == "screen_tap":
+                # v1.6.8: tap on the iPhone screenshot -> click on the Mac.
+                fx = max(0.0, min(1.0, float(msg.get("x", 0))))
+                fy = max(0.0, min(1.0, float(msg.get("y", 0))))
+                injector.screen_tap(fx, fy, str(msg.get("button", "left")))
+                with STATS_LOCK:
+                    SERVER_STATS["clicks"] += 1
+                send_json({"type": "ack", "for": "screen_tap", "x": fx, "y": fy})
+            elif mtype == "screen_move":
+                # v1.6.8: drag on the iPhone screenshot -> move the cursor.
+                fx = max(0.0, min(1.0, float(msg.get("x", 0))))
+                fy = max(0.0, min(1.0, float(msg.get("y", 0))))
+                injector.screen_move(fx, fy)
+                with STATS_LOCK:
+                    SERVER_STATS["mouse"] += 1
             elif mtype == "scroll":
                 injector.scroll(int(msg.get("dx", 0)), int(msg.get("dy", 0)))
             elif mtype == "text":
