@@ -40,6 +40,18 @@ jobs:
           name: remotekey-ios-unsigned-ipa
           path: build/ipa/*.ipa
           retention-days: 30
+      - name: Publish versioned release
+        if: success()
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          VERSION=$(grep -E 'MARKETING_VERSION:' project.yml | sed -E 's/.*"([0-9]+\.[0-9]+\.[0-9]+)".*/\1/')
+          if [ -z "$VERSION" ]; then echo "VERSION empty, aborting"; exit 1; fi
+          echo "Releasing v$VERSION"
+          if ! gh release view "v$VERSION" >/dev/null 2>&1; then
+            gh release create "v$VERSION" --title "RemoteKey v$VERSION" --generate-notes
+          fi
+          gh release upload "v$VERSION" build/ipa/remotekey-unsigned.ipa --clobber
       - name: Publish rolling release
         if: success()
         env:
