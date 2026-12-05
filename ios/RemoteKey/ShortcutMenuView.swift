@@ -28,6 +28,10 @@ struct ShortcutMenuView: View {
                 ActionItem(label: "Matikan", hint: "Shutdown", systemName: "power", action: { confirmPower = "shutdown" }),
                 ActionItem(label: "Kill App", hint: "Paksa Tutup", systemName: "xmark.octagon.fill", action: { confirmKill = true }),
             ])
+            section(title: "Konfirmasi", icon: "checkmark.circle", items: [
+                ShortcutItem(label: "Enter", hint: "Konfirmasi", systemName: "return", mods: [], code: 36),
+                ShortcutItem(label: "Esc", hint: "Batal", systemName: "escape", mods: [], code: 53),
+            ])
             actionSection(title: "Aplikasi", icon: "square.grid.2x2", items: [
                 ActionItem(label: "Safari", hint: "Browser", systemName: "safari", action: { onMessage(.launch(app: "Safari")) }),
                 ActionItem(label: "Finder", hint: "File", systemName: "folder", action: { onMessage(.launch(app: "Finder")) }),
