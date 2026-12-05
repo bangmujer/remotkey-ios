@@ -536,12 +536,21 @@ def launch_app(app):
     already visible. `reopen` is best effort: `_osascript` swallows
     AppleScript errors (returns ""), so an app that does not
     implement it simply keeps the old activate-only behavior.
+    v1.6.12: `reopen` alone does not reliably restore MINIMIZED
+    windows, so a third step explicitly un-minimizes every window
+    of the app via System Events. If the app was not running,
+    `activate` launches it (its default window opens) and the
+    System Events line harmlessly errors — swallowed by
+    `_osascript`, as above.
     """
     if app not in ALLOWED_APPS:
         return f"app not allowed: {app}"
     try:
         _osascript(f'tell application "{app}" to activate')
         _osascript(f'tell application "{app}" to reopen')
+        _osascript(
+            f'tell application "System Events" to tell process "{app}" '
+            f'to set minimized of every window to false')
         return None
     except Exception as exc:  # noqa: BLE001 - report the reason to the app
         return str(exc)
