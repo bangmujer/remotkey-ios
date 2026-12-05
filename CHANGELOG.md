@@ -1,0 +1,113 @@
+# RemoteKey — Changelog
+
+Version history, newest first. The current version is **v1.6.6** (build 25).
+
+## v1.6.6 — Debug tab (2026-12-05)
+
+- New 8th tab **Debug**: connection status + ping latency (from `pong`), messages sent vs acks received + last ack, server status box (Accessibility OK/BELUM, uptime, key/text/click/mouse counters, clients, last message), buttons "Minta Status Server" / "Tes Ketik 'tes'" / "Cek USB" (TCP probe of `172.20.10.2`–`.4` port 8899), timestamped 80-line log.
+- Server: Accessibility check via `AXIsProcessTrusted()`, `[izin]` verdict printed at startup, answers `debug` with `debug_status`, acks every `key`/`text`/`click`, global counters + `[msg]` log per non-mouse message.
+- Setup screen: Bonjour header now follows discovery state.
+- CI: workflow now publishes a **versioned release** (tag `vX.Y.Z`) in addition to the rolling `latest` release.
+- Run #141 green (IPA 770,285 bytes, sha `b2b3830f…c595`); run #142 green, release v1.6.6 published (IPA sha `b9e7b96e…8bab`).
+
+## v1.6.5 — Shortcut tiles no longer swallow scrolling (2026-12-04)
+
+- Root cause: the tile press highlight used a zero-distance drag gesture that claimed every touch. Fix: `ButtonStyle`-based press highlight. Keyboard keys intentionally still fire on press-down.
+- Run #123 green (IPA 745,468 bytes, sha `55efd46e…1d`).
+
+## v1.6.4 — USB fix + heartbeat + UTF-8-safe receive (2026-12-04)
+
+- USB mode scans `172.20.10.2`, `.3`, `.4` + Bonjour hosts. `172.20.10.1` (the iPhone itself on the hotspot network) is no longer tried as a target.
+- Heartbeat `ping` every 15 s, server replies `pong`; connect timeouts 2 s → 3 s.
+- Receive buffer split on newline bytes, decoded per complete line — fixes disconnects when a multi-byte character split across TCP chunks.
+- Run #120 green (IPA 746,884 bytes, sha `15d9de3c…8a`).
+
+## v1.6.3 — Brighter app icon (2026-12-04)
+
+- Same Logo B design, brightness 1.45× on the 1024 master, all 14 sizes regenerated.
+- Run #110 green (IPA 744,493 bytes, sha `c9a29cc9…ee583`).
+
+## v1.6.2 — Ketik tab (2026-12-03)
+
+- Type with the native iPhone keyboard: every keystroke is sent live to the Mac (backspace deletes there too). Autocorrect and auto-capitalization off; Enter and Clear buttons included.
+- Run #108 green (IPA sha `71f029b2…d9409`).
+
+## v1.6.1 — Tab chips + tagline (2026-12-03)
+
+- Six-tab segmented picker (labels truncated) replaced by a horizontally scrollable chip row that auto-scrolls to the active tab.
+- Header tagline: "Turn your iPhone into a mouse & keyboard for Mac"; About sheet fully in English.
+- Run #104 green (IPA sha `59ead462…f9c8c`).
+
+## v1.6.0 — Screen, gestures, power, launcher, clipboard, slides, custom shortcuts (2026-12-03)
+
+- **Layar tab:** screenshot of the Mac display (server `screencapture` → downscaled to max 1200 px; needs Screen Recording permission).
+- **Three-finger trackpad gestures:** swipe up = Mission Control, left/right = switch desktop, down = App Exposé; pinch = zoom (Cmd + / Cmd −).
+- **Mac power controls:** Lock, Sleep, Restart, Shut Down (restart/shutdown ask for confirmation).
+- **App launcher:** 15-app allowlist, one-tap tiles.
+- **Clipboard both ways:** Tempel (iPhone → Mac) and Ambil (Mac → iPhone).
+- **Presentation mode (Slide tab):** Previous/Next, Black Screen (B), White Screen (W), Start (F5), End (Esc) for Keynote and PowerPoint.
+- **Custom shortcuts:** record your own key combinations as tiles (UserDefaults JSON).
+- Run #100 green (IPA sha `ae6133c3…`).
+
+## v1.5.4 — Complete emoji browser (2026-12-03)
+
+- Official `emoji-test.txt` (Unicode 18.0): 3,963 fully-qualified emoji, 9 groups, 98 subgroups, Indonesian labels, Recently Used row.
+- Run #84 green.
+
+## v1.5.3 — Symbols tab (2026-12-03)
+
+- Symbols tab: punctuation, currency, quotes, and other symbols typed as literal text.
+- Server fix: `type_text` computes length in UTF-16 units so astral-plane emoji are not truncated.
+
+## v1.5.2 — Stray padding removed (2026-12-03)
+
+- Removed a stray `.padding(.top, 60)` in the keyboard branch (shipped inside v1.5.3+).
+
+## v1.5.1 — Trackpad height fix (2026-12-03)
+
+- `.frame(maxHeight:)` does not expand a view; fix is `.frame(minHeight:)` — iPad 480 pt, iPhone portrait 400 pt, landscape 280 pt.
+
+## v1.5.0 — Remote/Setup split (2026-12-03)
+
+- New Setup screen holds all connection UI; Remote shows a compact status pill (tap → Setup), media row, then tabs.
+
+## v1.4.1 — App icon fixed (2026-12-03)
+
+- A 1024-only app icon set produced no device icons. Fix: full 14-size icon set, `CFBundleIconName: AppIcon` + `ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon` in `project.yml`, Contents.json 1024 idiom `"ios-marketing"`.
+
+## v1.4.0 — Liquid Glass redesign (2026-12-03)
+
+- iOS 26 / macOS 26 style redesign (`.ultraThinMaterial` glass cards, blue → indigo → purple accent) + adaptive iPhone/iPad layout. Glass is reproduced with Material so it renders on iOS 16–26.
+
+## v1.3.4 — Full MacBook keyboard (2026-12-03)
+
+- Fn key (globe), Cmd + Option on both sides of Space, inverted-T arrows, Fn+arrows = Home/End/PgUp/PgDn, Fn+Delete = forward delete.
+
+## v1.3.3 — Hold-to-apply modifiers (2026-12-03)
+
+- Hold a modifier + tap a key = real shortcut; quick tap = sticky (one key); double tap = lock.
+
+## v1.3.2 — Force Quit + 66 shortcuts (2026-12-03)
+
+- Force Quit pill (⌘⌥Esc) + 66 shortcut tiles in the Quick Shortcuts tab.
+
+## v1.3.1 — Shift/Caps case display (2026-12-03)
+
+- Shift / Caps Lock changes letter key display case (and symbols to their shifted form).
+
+## v1.3 — Touch Bar extended (2026-12-03)
+
+- Now Playing from YouTube / YouTube Music (front Safari/Chrome tab title), mpv via IPC socket (live subtitle line), QuickTime title. Musixmatch cannot be a lyrics source (no API exposed).
+
+## v1.2 — Touch Bar (2026-12-03)
+
+- MacBook Pro-style strip above the keyboard: Now Playing from the Music app (including lyrics) and Spotify (without lyrics), media/brightness keys.
+
+## v1.1 — Polish (2026-12-02)
+
+- Aesthetic UI, haptics + iOS-style key popup, status card, trackpad cursor + click buttons, Bonjour server list, sensitivity slider, media keys, clipboard paste, Quick Shortcuts tab.
+- App icon: Logo B (dark trackpad + white cursor arrow), chosen by the author.
+
+## v1.0 — First working build (2026-12-02)
+
+- iPhone as keyboard + trackpad for Mac over WiFi/USB, Bonjour discovery, 6-digit pairing + token, Mac server (Quartz injection, LaunchAgent auto-start). Run #4 green; first install on a real iPhone.

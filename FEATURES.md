@@ -1,0 +1,82 @@
+# RemoteKey — Features
+
+Every feature below is implemented in the code in this repository (current version: **v1.6.6**). The app has two screens — **Remote** (the controls) and **Setup** (all connection settings) — and eight control tabs: Trackpad, Keyboard, Shortcut, Simbol, Layar, Slide, Ketik, Debug.
+
+## Connectivity
+
+- **Automatic mode (default).** On launch the app tries, in parallel, the last IP that worked, the USB tether subnet (`172.20.10.2`–`.4`), the manual WiFi IP, and Bonjour hosts — the first host to respond wins. No IP to type, no Connect button to tap unless you disconnected manually.
+- **WiFi mode.** iPhone and Mac on the same network. Enter the Mac's LAN IP once, or let the app discover it via Bonjour (`_remotekey._tcp`, port 8899).
+- **USB mode.** Personal Hotspot over a data cable. The cable is a network link, not a USB HID device — the Mac server still injects the input. The app scans `172.20.10.2`, `.3`, and `.4` plus Bonjour hosts. (`172.20.10.1` is the iPhone itself on the hotspot network, not the Mac.)
+- **Pairing.** First WiFi connection needs the 6-digit pairing code printed by the server; later connections use a stored token automatically. USB tethering pairs automatically (the tether subnet is trusted).
+- **Stable connection.** A heartbeat ping every 15 seconds (the server answers `pong`) keeps the socket alive through routers and access points, and incoming data is decoded safely even when a message is split across TCP packets.
+- **Setup screen.** Transport mode (Automatic / WiFi / USB), manual WiFi IP, USB instructions, Connect/Disconnect, pairing code entry, discovered servers (Bonjour), and trackpad sensitivity (0.5×–2.0×).
+- **Status pill.** A compact pill on the Remote screen shows the connection state (green = connected, orange = not connected); tap it to open Setup.
+
+## Trackpad
+
+- On-screen trackpad with a visible cursor and click buttons. Tap = left click, two-finger tap = right click, double tap = double click, two-finger drag = scroll.
+- **Three-finger gestures:** swipe up = Mission Control, swipe left/right = switch desktop, swipe down = App Exposé.
+- **Pinch to zoom:** Cmd + / Cmd −.
+- **Sizes:** 400 pt on iPhone portrait, 480 pt on iPad, 280 pt on iPhone landscape, with adjustable sensitivity (0.5×–2.0×).
+
+## Keyboard
+
+- Full MacBook-style keyboard: F1–F12, Esc, inverted-T arrow keys, Delete, Fn key, Cmd and Option on both sides of Space.
+- **Fn combinations:** Fn + arrows = Home / End / Page Up / Page Down; Fn + Delete = forward delete.
+- **Modifiers:** Shift / Ctrl / Option / Cmd / Fn are sticky (tap once = applies to the next key, tap twice = lock) or hold-to-apply (hold a modifier with one finger and tap keys with another for a real shortcut, e.g. Cmd+V).
+- **iOS-style feedback:** pressed keys pop up enlarged with haptic feedback; modifier lock state is clearly indicated; Shift / Caps Lock switches letter keys between lowercase and uppercase (and symbols to their shifted form).
+- **Shortcut bar under the keyboard:** Copy, Paste, Cut, Undo, Cmd Tab, Spotlight, Force Quit (Cmd+Opt+Esc opens the Force Quit window).
+
+## Quick Shortcuts
+
+- **66 shortcut tiles** in six sections: Edit, Text Formatting, System, App & Window, Browser & File, Navigation.
+- **Mac power controls:** Lock, Sleep, Restart, Shut Down (Restart and Shut Down ask for confirmation first).
+- **App launcher:** one-tap tiles to open 15 Mac apps — Safari, Finder, Terminal, Notes, Music, Mail, Calendar, Photos, Messages, FaceTime, System Settings, Preview, TextEdit, Calculator, Maps.
+- **Custom shortcuts:** record your own key combinations as tiles (pick a name, modifiers, and one key). Saved on the iPhone, deletable in Edit mode.
+- **Media keys:** volume, mute, play/pause.
+
+## Symbols & Emoji
+
+- **Symbols tab:** punctuation, currency symbols, quotes, and other symbols typed directly as Unicode text.
+- **Emoji browser:** 3,963 fully-qualified emoji from Unicode 18.0, in 9 groups and 98 subgroups with Indonesian labels, a horizontal category slider, subgroup sections, and a Recently Used row.
+
+## Screen (Layar)
+
+- Shows a screenshot of the Mac display on the iPhone (still image; tap Refresh for a new one). The server downscales it to a maximum of 1200 px so it loads fast.
+- Requires **Screen Recording** permission for the Terminal / Python running the server — without it, screenshots come back black (see [LIMITATIONS.md](LIMITATIONS.md)).
+
+## Presentation (Slide)
+
+- Big Previous / Next slide buttons, plus Black Screen (B), White Screen (W), Start (F5, PowerPoint), and End (Esc). Works with Keynote and PowerPoint.
+
+## Ketik (Type)
+
+- Type with the native iPhone keyboard — every keystroke is sent live to the Mac as you type (backspace deletes there too). Autocorrect and auto-capitalization are off, so what you see is what the Mac gets. Enter and Clear buttons included.
+
+## Touch Bar
+
+- A MacBook Pro-style strip above the keyboard showing what is currently playing — **Music app, Spotify, YouTube / YouTube Music** (in Safari or Chrome), **mpv**, **QuickTime** — with media transport and screen-brightness controls.
+- **Lyrics panel:** lyrics from the Music app only.
+- **Live film subtitles:** mpv only, and only when mpv is launched with `--input-ipc-server=/tmp/mpvsocket`.
+- Known source limits: YouTube's pause state cannot be detected from the tab title; Spotify provides no lyrics; Musixmatch cannot be a lyrics source. See [LIMITATIONS.md](LIMITATIONS.md).
+
+## Clipboard
+
+- **Tempel (Paste):** sends the iPhone clipboard to the Mac as typed text.
+- **Ambil (Grab):** copies the Mac clipboard to the iPhone.
+- Emoji pasting needs the current server — `type_text` sends Unicode by UTF-16 length, so astral-plane emoji arrive intact.
+
+## Debug
+
+- A dedicated tab that shows whether a problem is the network or the Mac: connection status, ping latency (from `pong`), messages sent vs acks received, last ack, and the server's own status (Accessibility granted or not, uptime, message/key/text/click/mouse counters, connected clients, last message).
+- Buttons: **Minta Status Server** (ask the server for its status), **Tes Ketik "tes"** (end-to-end type test), **Cek USB** (TCP probe of `172.20.10.2`–`.4` port 8899 with per-host results).
+- Timestamped message log (80 lines, newest last).
+- How to read it: acks rising but nothing types = macOS is blocking injection (Accessibility); acks at zero = messages never reach the server (network/socket); "Server tidak menjawab" = the Mac is still running an old server — re-run the one-line installer.
+- The server prints its Accessibility verdict (`[izin]`) at startup and answers every key/text/click with an ack.
+
+## Design & Layout
+
+- Liquid Glass design in the style of iOS 26 / macOS 26 (`.ultraThinMaterial` + white stroke + soft shadow; blue → indigo → purple accent gradient), rendering on iOS 16–26.
+- Adaptive layout for iPhone and iPad: taller keys on iPad (56 pt vs 46 pt portrait / 34 pt landscape on iPhone), content capped at 860 pt on regular-width screens.
+- Tab navigation is a horizontally scrollable chip row that auto-scrolls to the active tab.
+- **About sheet:** app version from the bundle, GitHub link, "© 2026 MJR".
