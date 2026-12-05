@@ -547,6 +547,35 @@ def launch_app(app):
         return str(exc)
 
 
+# v1.6.11: processes the kill-front shortcut must never touch —
+# killing one of these would break the session instead of an app
+# (loginwindow = forced logout, WindowServer = dead display).
+_NEVER_KILL = {"loginwindow", "WindowServer", "Dock", "SystemUIServer"}
+
+
+def kill_front_app():
+    """Force-quit the frontmost app (SIGKILL, like Force Quit).
+
+    The server finds the frontmost app itself, so the client never
+    sends a process name — a shortcut tap can only ever kill the app
+    the user is looking at. Returns (app_name, error).
+    """
+    name = _osascript(
+        'tell application "System Events" to get name of first '
+        'application process whose frontmost is true')
+    if not name:
+        return None, "no frontmost app"
+    if name in _NEVER_KILL:
+        return None, f"refusing to kill {name}"
+    try:
+        res = subprocess.run(["pkill", "-9", "-x", name], timeout=10)
+        if res.returncode != 0:
+            return None, f"could not kill {name} (not found)"
+        return name, None
+    except Exception as exc:  # noqa: BLE001 - report the reason to the app
+        return None, str(exc)
+
+
 def read_mac_clipboard():
     """Read the Mac pasteboard (plain text). Returns (text, error)."""
     try:
@@ -887,6 +916,19 @@ def handle_client(conn, addr, injector, saved_token, pair_code):
                         conn.sendall(
                             (json.dumps({"type": "error",
                                         "message": err}) + "\n").encode())
+            elif mtype == "kill_front":
+                # v1.6.11: force-quit the frontmost app (SIGKILL).
+                name, err = kill_front_app()
+                if err:
+                    with send_lock:
+                        conn.sendall(
+                            (json.dumps({"type": "error",
+                                        "message": err}) + "\n").encode())
+                else:
+                    with send_lock:
+                        conn.sendall(
+                            (json.dumps({"type": "ack", "for": "kill_front",
+                                        "app": name}) + "\n").encode())
             elif mtype == "clipboard_get":
                 # v1.6.0: read the Mac pasteboard, send it to the iPhone.
                 text, err = read_mac_clipboard()
