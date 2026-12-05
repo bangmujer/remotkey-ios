@@ -1,6 +1,12 @@
 # RemoteKey — Changelog
 
-Version history, newest first. The current version is **v1.6.7** (build 26).
+Version history, newest first. The current version is **v1.6.8** (build 27).
+
+## v1.6.8 — Control the Mac screen from the app (2026-12-05)
+
+- **Interactive Screen tab**: the screenshot is now touchable — tap it to click the Mac at that point, drag to move the cursor, two-finger tap to right-click. The picture refreshes automatically after each tap/drag so the result is visible. Still a still image per refresh, not live video.
+- **Remote access via Tailscale**: the app already connects to any IP, so a Mac at home can be controlled from the office — install Tailscale on the Mac + iPhone (same account), type the Mac's `100.x` Tailscale IP in the manual IP field. README has the steps; Bonjour does not cross the tunnel, and port 8899 must not be port-forwarded to the internet.
+- Server: new `screen_tap` / `screen_move` messages (fractions 0–1 of the main display, mapped with `CGDisplayPixelsWide/High`); README + PROTOCOL + FEATURES updated in the same push.
 
 ## v1.6.7 — Real media keys + faster trackpad (2026-12-05)
 

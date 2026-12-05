@@ -1,6 +1,6 @@
 # RemoteKey — Turn Your iPhone into a Mouse & Keyboard for Mac
 
-[![Release](https://img.shields.io/github/v/release/bangmujer/remotkey-ios)](https://github.com/bangmujer/remotkey-ios/releases/tag/v1.6.7)
+[![Release](https://img.shields.io/github/v/release/bangmujer/remotkey-ios)](https://github.com/bangmujer/remotkey-ios/releases/tag/v1.6.8)
 [![Build](https://github.com/bangmujer/remotkey-ios/actions/workflows/build-ipa.yml/badge.svg)](https://github.com/bangmujer/remotkey-ios/actions/workflows/build-ipa.yml)
 [![iOS](https://img.shields.io/badge/iOS-16.0%2B-blue)](https://github.com/bangmujer/remotkey-ios)
 [![Swift](https://img.shields.io/badge/Swift-5.10-orange)](https://github.com/bangmujer/remotkey-ios)
@@ -16,7 +16,7 @@
    curl -fsSL https://raw.githubusercontent.com/bangmujer/remotkey-ios/main/server/bootstrap.sh | bash
    ```
 
-2. **Install the app on your iPhone.** Grab the unsigned IPA from [Releases](https://github.com/bangmujer/remotkey-ios/releases/tag/v1.6.7), sideload it with a tool of your choice (e.g. AltStore or Sideloadly), or [build it from source](#build-from-source).
+2. **Install the app on your iPhone.** Grab the unsigned IPA from [Releases](https://github.com/bangmujer/remotkey-ios/releases/tag/v1.6.8), sideload it with a tool of your choice (e.g. AltStore or Sideloadly), or [build it from source](#build-from-source).
 3. **Open the app.** It finds the server automatically. The first time on WiFi, enter the 6-digit pairing code shown by the server. Over USB, just plug in the cable with Personal Hotspot on — it pairs itself.
 4. Type, click, scroll. Done.
 
@@ -32,6 +32,16 @@ The server injects real keyboard and mouse events, so macOS must allow the exact
 
 On the iPhone, allow **Local Network** for RemoteKey (Settings → Privacy & Security → Local Network) so Bonjour discovery can find the server. If discovery still finds nothing, type the Mac's IP in the "IP WiFi laptop" field in Setup — the app connects to that IP directly (find it with `ipconfig getifaddr en1` on the Mac).
 
+## Remote access (Tailscale)
+
+RemoteKey works over any network the iPhone can reach the Mac on — not just your home WiFi. To control a Mac at home from the office, put both on the same Tailscale network:
+
+1. Install [Tailscale](https://tailscale.com/download) on the Mac and on the iPhone, and sign in with the same account on both.
+2. On the Mac, find its Tailscale IP: `tailscale ip -4` in Terminal (it looks like `100.x.y.z`).
+3. In the app, open Setup (WiFi mode) and type that IP in the "IP WiFi laptop" field, then tap Sambung.
+
+Bonjour discovery does not cross the Tailscale tunnel, so the manual IP is the way to connect remotely. Do not expose port 8899 directly to the internet with port forwarding — the server injects real input, and Tailscale keeps that traffic encrypted and private.
+
 ## What you get
 
 - **Full MacBook keyboard** — F1–F12, Esc, inverted-T arrows, Fn key, Cmd/Option on both sides of Space, sticky or hold-to-apply modifiers, haptic key popups
@@ -39,7 +49,7 @@ On the iPhone, allow **Local Network** for RemoteKey (Settings → Privacy & Sec
 - **WiFi + USB** — Bonjour auto-discovery, last-IP memory, USB tether subnet scan, 15-second heartbeat so the connection stays alive
 - **Quick Shortcuts** — 66 shortcut tiles, custom shortcuts, Mac power controls, one-tap app launcher
 - **Symbols & emoji** — punctuation, currency, and a complete emoji browser (3,963 emoji, Unicode 18.0)
-- **Screen, Slides & Type** — see the Mac display, drive Keynote/PowerPoint, or type with the native iPhone keyboard
+- **Screen, Slides & Type** — see and control the Mac display (tap the screenshot to click, drag to move the cursor, two-finger tap to right-click), drive Keynote/PowerPoint, or type with the native iPhone keyboard
 - **Touch Bar** — Now Playing from Music, Spotify, YouTube, mpv, and QuickTime, with media and brightness keys
 - **Clipboard both ways** — paste from the iPhone, grab from the Mac
 - **Debug tab** — pinpoints whether a problem is the network or the Mac
@@ -56,7 +66,7 @@ See [FEATURES.md](FEATURES.md) for the full list.
 
 ## Installation
 
-- **Latest version:** [RemoteKey v1.6.7](https://github.com/bangmujer/remotkey-ios/releases/tag/v1.6.7) — `remotekey-unsigned.ipa`
+- **Latest version:** [RemoteKey v1.6.8](https://github.com/bangmujer/remotkey-ios/releases/tag/v1.6.8) — `remotekey-unsigned.ipa`
 - **Rolling build:** [Latest build](https://github.com/bangmujer/remotkey-ios/releases/download/latest/remotekey-unsigned.ipa) — rebuilt from `main` on every push
 
 The IPA is **unsigned**: sideload it with a tool of your choice (e.g. AltStore, Sideloadly) or build it yourself in Xcode — see [BUILDING.md](BUILDING.md).

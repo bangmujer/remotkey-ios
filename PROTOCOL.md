@@ -96,6 +96,8 @@ Itulah yang membuat shortcut, tombol F, dan kolom password bisa jalan.
 {"type":"ping"}
 {"type":"debug","cmd":"status"}
 {"type":"media","name":"volumeup"}
+{"type":"screen_tap","x":0.5,"y":0.5,"button":"left"}
+{"type":"screen_move","x":0.5,"y":0.5}
 ```
 
 - `code`: keycode macOS (lihat tabel di `server/remote_key_server.py`).
@@ -120,6 +122,12 @@ Itulah yang membuat shortcut, tombol F, dan kolom password bisa jalan.
   di Mac (`CGEventKeyboardSetUnicodeString`). Contoh:
   `{"type":"text","text":"halo dari iPhone"}`. Bukan keydown/keyup
   per huruf — satu pesan untuk seluruh string.
+- `screen_tap` / `screen_move` (v1.6.8): kontrol layar dari tab Layar —
+  tap di screenshot = klik di titik itu di Mac, geser = gerakin kursor.
+  `x`/`y` adalah fraksi 0–1 dari layar utama Mac (server memetakan ke
+  piksel via `CGDisplayPixelsWide/High`). `button`: `left` (tap 1 jari)
+  atau `right` (tap 2 jari). Server membalas
+  `{"type":"ack","for":"screen_tap","x":...,"y":...}`.
 - `media` (v1.6.7): tombol media macOS beneran (volume / kecerahan /
   putar / berikut / sebelum) — dikirim sebagai
   `{"type":"media","name":"volumeup"}`, server membalas
