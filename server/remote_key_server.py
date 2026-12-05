@@ -524,11 +524,24 @@ def do_power(action):
 
 
 def launch_app(app):
-    """Activate an app by name (allowlist only). Returns error or None."""
+    """Activate an app by name (allowlist only). Returns error or None.
+
+    v1.6.10: plain `activate` only brings the app forward — it does
+    NOT open a window when the app has none visible, so a running app
+    with closed or minimized windows looked dead from the shortcut
+    (and Finder with no window showed nothing at all). The fix is
+    `reopen` right after `activate`: that is the Dock-click event —
+    it opens a window when the app has none visible and restores
+    minimized windows, and does nothing extra when windows are
+    already visible. `reopen` is best effort: `_osascript` swallows
+    AppleScript errors (returns ""), so an app that does not
+    implement it simply keeps the old activate-only behavior.
+    """
     if app not in ALLOWED_APPS:
         return f"app not allowed: {app}"
     try:
         _osascript(f'tell application "{app}" to activate')
+        _osascript(f'tell application "{app}" to reopen')
         return None
     except Exception as exc:  # noqa: BLE001 - report the reason to the app
         return str(exc)
