@@ -1,6 +1,12 @@
 # RemoteKey — Changelog
 
-Version history, newest first. The current version is **v1.6.11** (build 30).
+Version history, newest first. The current version is **v1.6.12** (build 31).
+
+## v1.6.12 — Launcher restores minimized windows + confirmation keys (2026-12-06)
+
+- **Fixed the app launcher again**: `reopen` alone did not reliably restore minimized windows, so a running app whose only windows were minimized still looked dead from the shortcut. The server now also un-minimizes every window of the app via System Events after `activate` + `reopen` (activate → reopen → un-minimize all windows).
+- **Confirmation keys** (Shortcut tab, new "Konfirmasi" section): Enter and Esc tiles, so after any shortcut that pops a macOS confirmation dialog (e.g. Empty Trash) you can confirm with Enter or cancel with Esc right there, without switching to the Keyboard tab. Both are plain key messages (Return 36 / Esc 53) — no new protocol.
+- Server: `launch_app` gains the un-minimize step; app: "Konfirmasi" section in ShortcutMenuView; README + CHANGELOG + FEATURES + PROTOCOL updated in the same push.
 
 ## v1.6.11 — Kill App shortcut (2026-12-05)
 

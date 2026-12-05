@@ -154,7 +154,10 @@ Itulah yang membuat shortcut, tombol F, dan kolom password bisa jalan.
   tidak bisa menjalankan perintah sembarangan lewat server ini.
   v1.6.10: setelah `activate` server juga mengirim `reopen` (event
   klik Dock) supaya app yang sedang jalan tapi tidak punya jendela
-  terlihat tetap dibukakan jendelanya.
+  terlihat tetap dibukakan jendelanya. v1.6.12: setelah itu server
+  juga mengembalikan semua jendela yang minimize lewat System
+  Events (`set minimized of every window to false`) — `reopen`
+  saja tidak selalu mengembalikan jendela minimize.
 - `kill_front` (v1.6.11): `{"type":"kill_front"}` — paksa tutup app
   yang sedang aktif di Mac (SIGKILL, seperti Force Quit). Server yang
   mencari sendiri app paling depan, jadi client tidak pernah mengirim

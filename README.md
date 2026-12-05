@@ -1,6 +1,6 @@
 # RemoteKey — Turn Your iPhone into a Mouse & Keyboard for Mac
 
-[![Release](https://img.shields.io/github/v/release/bangmujer/remotkey-ios)](https://github.com/bangmujer/remotkey-ios/releases/tag/v1.6.11)
+[![Release](https://img.shields.io/github/v/release/bangmujer/remotkey-ios)](https://github.com/bangmujer/remotkey-ios/releases/tag/v1.6.12)
 [![Build](https://github.com/bangmujer/remotkey-ios/actions/workflows/build-ipa.yml/badge.svg)](https://github.com/bangmujer/remotkey-ios/actions/workflows/build-ipa.yml)
 [![iOS](https://img.shields.io/badge/iOS-16.0%2B-blue)](https://github.com/bangmujer/remotkey-ios)
 [![Swift](https://img.shields.io/badge/Swift-5.10-orange)](https://github.com/bangmujer/remotkey-ios)
@@ -16,7 +16,7 @@
    curl -fsSL https://raw.githubusercontent.com/bangmujer/remotkey-ios/main/server/bootstrap.sh | bash
    ```
 
-2. **Install the app on your iPhone.** Grab the unsigned IPA from [Releases](https://github.com/bangmujer/remotkey-ios/releases/tag/v1.6.11), sideload it with a tool of your choice (e.g. AltStore or Sideloadly), or [build it from source](#build-from-source).
+2. **Install the app on your iPhone.** Grab the unsigned IPA from [Releases](https://github.com/bangmujer/remotkey-ios/releases/tag/v1.6.12), sideload it with a tool of your choice (e.g. AltStore or Sideloadly), or [build it from source](#build-from-source).
 3. **Open the app.** It finds the server automatically. The first time on WiFi, enter the 6-digit pairing code shown by the server. Over USB, just plug in the cable with Personal Hotspot on — it pairs itself.
 4. Type, click, scroll. Done.
 
@@ -47,7 +47,7 @@ Bonjour discovery does not cross the Tailscale tunnel, so the manual IP is the w
 - **Full MacBook keyboard** — F1–F12, Esc, inverted-T arrows, Fn key, Cmd/Option on both sides of Space, sticky or hold-to-apply modifiers, haptic key popups
 - **Trackpad with a real cursor** — tap to click, two-finger tap to right-click, two-finger drag to scroll, three-finger swipes for Mission Control and desktop switching, pinch to zoom
 - **WiFi + USB** — Bonjour auto-discovery, last-IP memory, USB tether subnet scan, 15-second heartbeat so the connection stays alive
-- **Quick Shortcuts** — 66 shortcut tiles, custom shortcuts, Mac power controls, one-tap app launcher, kill-app shortcut
+- **Quick Shortcuts** — 66 shortcut tiles, custom shortcuts, Mac power controls, one-tap app launcher, kill-app shortcut, confirmation Enter/Esc keys
 - **Symbols & emoji** — punctuation, currency, and a complete emoji browser (3,963 emoji, Unicode 18.0)
 - **Screen, Slides & Type** — see and control the Mac display (tap the screenshot to click, drag to move the cursor, two-finger tap to right-click, pinch or use the −/+ buttons to zoom), drive Keynote/PowerPoint, or type with the native iPhone keyboard
 - **Touch Bar** — Now Playing from Music, Spotify, YouTube, mpv, and QuickTime, with media and brightness keys
@@ -66,7 +66,7 @@ See [FEATURES.md](FEATURES.md) for the full list.
 
 ## Installation
 
-- **Latest version:** [RemoteKey v1.6.11](https://github.com/bangmujer/remotkey-ios/releases/tag/v1.6.11) — `remotekey-unsigned.ipa`
+- **Latest version:** [RemoteKey v1.6.12](https://github.com/bangmujer/remotkey-ios/releases/tag/v1.6.12) — `remotekey-unsigned.ipa`
 - **Rolling build:** [Latest build](https://github.com/bangmujer/remotkey-ios/releases/download/latest/remotekey-unsigned.ipa) — rebuilt from `main` on every push
 
 The IPA is **unsigned**: sideload it with a tool of your choice (e.g. AltStore, Sideloadly) or build it yourself in Xcode — see [BUILDING.md](BUILDING.md).
