@@ -1,11 +1,15 @@
 import SwiftUI
 import UIKit
 
-/// Tab Layar (v1.6.0, interaktif sejak v1.6.8, zoom sejak v1.6.9):
+/// Tab Layar (v1.6.0, interaktif sejak v1.6.8, zoom sejak v1.6.9,
+/// scroll 2 jari + ketik langsung + kursor live + layar penuh
+/// sejak v1.6.13):
 /// lihat screenshot layar Mac di iPhone — dan kendalikan: ketuk
-/// gambar untuk klik di titik itu, geser untuk gerakin kursor,
-/// ketuk 2 jari untuk klik kanan. Gambar refresh otomatis setelah
-/// tiap aksi.
+/// gambar untuk klik di titik itu (keyboard langsung muncul buat
+/// ketik di kolom itu), geser untuk gerakin kursor (tanda kursor
+/// tampil langsung di gambar), ketuk 2 jari untuk klik kanan,
+/// geser 2 jari untuk scroll layar Mac. Gambar refresh otomatis
+/// setelah tiap aksi.
 ///
 /// Foto diam (bukan video live) — ketuk Segarkan untuk foto baru.
 /// Server memotret lewat `screencapture` + mengecilkan ke maks
@@ -17,16 +21,29 @@ struct ScreenView: View {
     @ObservedObject var transport: TransportManager
     /// v1.6.9: skala zoom gambar (1 = pas lebar layar).
     @State private var zoomScale: CGFloat = 1
+    /// v1.6.13: token fokus kolom ketik (naik tiap ketuk kiri di
+    /// gambar -> keyboard muncul) + mode layar penuh.
+    @State private var typeFocusToken = 0
+    @State private var isFullscreen = false
 
     var body: some View {
+        ScrollView {
         VStack(spacing: 12) {
             if let data = transport.screenshotData,
                let uiImage = UIImage(data: data) {
                 InteractiveScreenshotView(
                     uiImage: uiImage,
                     zoomScale: $zoomScale,
-                    onTap: { fx, fy, button in transport.screenTap(x: fx, y: fy, button: button) },
+                    onTap: { fx, fy, button in
+                        transport.screenTap(x: fx, y: fy, button: button)
+                        // v1.6.13: ketuk kiri = klik + keyboard muncul
+                        // (kolom ketik di bawah gambar langsung fokus
+                        // — ketik URL dsb. tanpa pindah tab). Tutup
+                        // keyboard via tombol Selesai di atasnya.
+                        if button == "left" { typeFocusToken += 1 }
+                    },
                     onMove: { fx, fy in transport.screenMove(x: fx, y: fy) },
+                    onScroll: { dx, dy in transport.scroll(dx: dx, dy: dy) },
                     onDragEnd: { transport.screenDragEnded() }
                 )
                 // v1.6.9: paksa lebar pas layar — UIImageView mentah
@@ -45,6 +62,7 @@ struct ScreenView: View {
                         .foregroundColor(.secondary)
                 }
                 // v1.6.9: tombol zoom − / + (selain cubit & ketuk 2×).
+                // v1.6.13: + tombol layar penuh (⛶) di ujung baris.
                 HStack(spacing: 20) {
                     Button {
                         zoomScale = max(1, zoomScale - 0.5)
@@ -65,8 +83,27 @@ struct ScreenView: View {
                             .font(.headline)
                     }
                     .disabled(zoomScale >= 4)
+                    Button {
+                        UIImpactFeedbackGenerator(style: .light).impactOccurred()
+                        isFullscreen = true
+                    } label: {
+                        Image(systemName: "arrow.up.left.and.arrow.down.right")
+                            .font(.headline)
+                    }
                 }
                 .buttonStyle(.bordered)
+
+                // v1.6.13: ketik langsung di tab Layar — kolom ini
+                // fokus otomatis tiap ketuk kiri di gambar (misal
+                // ketuk kolom URL Chrome -> keyboard muncul, ketik
+                // langsung di sini, Enter buat buka).
+                NativeTypeView(
+                    isConnected: transport.isConnected,
+                    onText: { text in transport.sendText(text) },
+                    onMessage: { msg in transport.send(msg) },
+                    autoFocus: false,
+                    focusToken: $typeFocusToken
+                )
             } else if let err = transport.screenshotError {
                 VStack(spacing: 6) {
                     Image(systemName: "exclamationmark.triangle")
@@ -110,15 +147,24 @@ struct ScreenView: View {
             .buttonStyle(.borderedProminent)
             .disabled(!transport.isConnected)
 
-            Text("Ketuk gambar untuk klik, geser untuk gerakin kursor, ketuk 2 jari untuk klik kanan. Cubit / ketuk 2× / tombol − + untuk zoom (saat zoom, geser 1 jari menggeser gambar, bukan kursor). Foto diam — bukan video live, gambar refresh otomatis setelah tiap aksi.")
+            Text("Ketuk gambar untuk klik + keyboard muncul, geser untuk gerakin kursor, ketuk 2 jari untuk klik kanan, geser 2 jari untuk scroll layar Mac. Cubit / ketuk 2× / tombol − + untuk zoom (saat zoom, geser 1 jari menggeser gambar, bukan kursor), tombol ⛶ untuk layar penuh. Foto diam — bukan video live, gambar refresh otomatis setelah tiap aksi.")
                 .font(.caption)
                 .foregroundColor(.secondary)
                 .multilineTextAlignment(.center)
+        }
         }
         .onAppear {
             if transport.screenshotData == nil && transport.isConnected {
                 transport.requestScreenshot()
             }
+        }
+        .fullScreenCover(isPresented: $isFullscreen) {
+            FullscreenScreenView(
+                transport: transport,
+                zoomScale: $zoomScale,
+                typeFocusToken: $typeFocusToken,
+                isPresented: $isFullscreen
+            )
         }
     }
 }
@@ -141,6 +187,7 @@ private struct InteractiveScreenshotView: UIViewRepresentable {
     @Binding var zoomScale: CGFloat
     var onTap: (Double, Double, String) -> Void
     var onMove: (Double, Double) -> Void
+    var onScroll: (Int, Int) -> Void
     var onDragEnd: () -> Void
 
     func makeUIView(context: Context) -> UIScrollView {
@@ -151,6 +198,9 @@ private struct InteractiveScreenshotView: UIViewRepresentable {
         scroll.showsHorizontalScrollIndicator = false
         scroll.showsVerticalScrollIndicator = false
         scroll.bouncesZoom = true
+        // v1.6.13: pan-nya scroll view hanya 1 jari (geser gambar
+        // saat zoom) — geser 2 jari jadi milik scrollPan kita.
+        scroll.panGestureRecognizer.maximumNumberOfTouches = 1
         let imageView = UIImageView(image: uiImage)
         imageView.contentMode = .scaleAspectFit
         imageView.isUserInteractionEnabled = true
@@ -158,6 +208,20 @@ private struct InteractiveScreenshotView: UIViewRepresentable {
         context.coordinator.scrollView = scroll
         context.coordinator.imageView = imageView
         context.coordinator.zoomScale = $zoomScale
+        // v1.6.13: tanda kursor live — panah kecil di titik sentuh,
+        // supaya kursor Mac kelihatan bergerak di gambar selagi
+        // di-geser (fotonya sendiri baru refresh setelah drag).
+        let dot = UIImageView(image: UIImage(systemName: "cursorarrow"))
+        dot.tintColor = .white
+        dot.contentMode = .scaleAspectFit
+        dot.frame = CGRect(x: 0, y: 0, width: 24, height: 24)
+        dot.layer.shadowColor = UIColor.black.cgColor
+        dot.layer.shadowOpacity = 0.9
+        dot.layer.shadowRadius = 2
+        dot.layer.shadowOffset = CGSize(width: 0, height: 1)
+        dot.isHidden = true
+        imageView.addSubview(dot)
+        context.coordinator.cursorDot = dot
         let tap1 = UITapGestureRecognizer(target: context.coordinator, action: #selector(Coordinator.tap1(_:)))
         tap1.numberOfTapsRequired = 1
         tap1.numberOfTouchesRequired = 1
@@ -172,10 +236,16 @@ private struct InteractiveScreenshotView: UIViewRepresentable {
         pan.minimumNumberOfTouches = 1
         pan.maximumNumberOfTouches = 1
         pan.delegate = context.coordinator
+        // v1.6.13: geser 2 jari = scroll layar Mac.
+        let scrollPan = UIPanGestureRecognizer(target: context.coordinator, action: #selector(Coordinator.scrollPan(_:)))
+        scrollPan.minimumNumberOfTouches = 2
+        scrollPan.maximumNumberOfTouches = 2
+        scrollPan.delegate = context.coordinator
         imageView.addGestureRecognizer(tap1)
         imageView.addGestureRecognizer(doubleTap)
         imageView.addGestureRecognizer(tap2)
         imageView.addGestureRecognizer(pan)
+        imageView.addGestureRecognizer(scrollPan)
         return scroll
     }
 
@@ -184,9 +254,13 @@ private struct InteractiveScreenshotView: UIViewRepresentable {
         c.scrollView = scroll
         c.onTap = onTap
         c.onMove = onMove
+        c.onScroll = onScroll
         c.onDragEnd = onDragEnd
         c.zoomScale = $zoomScale
         c.imageView?.image = uiImage
+        // Foto baru datang -> kursor asli Mac sudah ada di foto,
+        // tanda kursor live disembunyikan lagi.
+        c.cursorDot?.isHidden = true
         c.layoutImageView()
         // Tombol −/+ mengubah binding -> terapkan ke scroll view.
         if abs(scroll.zoomScale - zoomScale) > 0.01 {
@@ -199,10 +273,20 @@ private struct InteractiveScreenshotView: UIViewRepresentable {
     final class Coordinator: NSObject, UIScrollViewDelegate, UIGestureRecognizerDelegate {
         weak var scrollView: UIScrollView?
         weak var imageView: UIImageView?
+        weak var cursorDot: UIImageView?
         var zoomScale: Binding<CGFloat> = .constant(1)
         var onTap: ((Double, Double, String) -> Void)?
         var onMove: ((Double, Double) -> Void)?
+        var onScroll: ((Int, Int) -> Void)?
         var onDragEnd: (() -> Void)?
+        private var lastScrollPoint: CGPoint?
+
+        /// v1.6.13: tunjukkan tanda kursor di titik sentuh (posisi
+        /// absolut = posisi kursor Mac saat ini).
+        private func showCursor(at point: CGPoint) {
+            cursorDot?.center = point
+            cursorDot?.isHidden = false
+        }
 
         /// Pasang ukuran image view = lebar scroll view × rasio
         /// gambar. Dipanggil tiap updateUIView (layout awal,
@@ -248,6 +332,8 @@ private struct InteractiveScreenshotView: UIViewRepresentable {
 
         func scrollViewDidZoom(_ scrollView: UIScrollView) {
             centerImageView()
+            // Tanda kursor tetap seukuran layar walau gambar di-zoom.
+            cursorDot?.transform = CGAffineTransform(scaleX: 1 / scrollView.zoomScale, y: 1 / scrollView.zoomScale)
         }
 
         func scrollViewDidEndZooming(_ scrollView: UIScrollView, with view: UIView?, atScale scale: CGFloat) {
@@ -284,12 +370,14 @@ private struct InteractiveScreenshotView: UIViewRepresentable {
         @objc func tap1(_ g: UITapGestureRecognizer) {
             guard let imageView = imageView,
                   let (fx, fy) = fraction(at: g.location(in: imageView)) else { return }
+            showCursor(at: g.location(in: imageView))
             onTap?(fx, fy, "left")
         }
 
         @objc func tap2(_ g: UITapGestureRecognizer) {
             guard let imageView = imageView,
                   let (fx, fy) = fraction(at: g.location(in: imageView)) else { return }
+            showCursor(at: g.location(in: imageView))
             onTap?(fx, fy, "right")
         }
 
@@ -315,12 +403,142 @@ private struct InteractiveScreenshotView: UIViewRepresentable {
             switch g.state {
             case .changed:
                 if let (fx, fy) = fraction(at: g.location(in: imageView)) {
+                    showCursor(at: g.location(in: imageView))
                     onMove?(fx, fy)
                 }
             case .ended, .cancelled:
                 onDragEnd?()
             default:
                 break
+            }
+        }
+
+        /// v1.6.13: geser 2 jari = scroll layar Mac (arah natural
+        /// seperti trackpad: geser ke atas = scroll ke bawah).
+        /// Skala delta jari ×2.0, sama dengan trackpad. Jalan di
+        /// semua zoom (bukan navigasi gambar). Setelah drag, foto
+        /// di-refresh supaya isi yang sudah di-scroll kelihatan.
+        @objc func scrollPan(_ g: UIPanGestureRecognizer) {
+            guard let imageView = imageView else { return }
+            switch g.state {
+            case .began:
+                lastScrollPoint = g.location(in: imageView)
+            case .changed:
+                guard let last = lastScrollPoint else { return }
+                let point = g.location(in: imageView)
+                let dx = Int((point.x - last.x) * 2.0)
+                let dy = Int((point.y - last.y) * 2.0)
+                if dx != 0 || dy != 0 {
+                    onScroll?(dx, dy)
+                }
+                lastScrollPoint = point
+            case .ended, .cancelled:
+                lastScrollPoint = nil
+                onDragEnd?()
+            default:
+                break
+            }
+        }
+    }
+}
+
+/// v1.6.13: tab Layar mode layar penuh — hanya gambar Mac + tombol
+/// mengambang (keyboard, tutup). Gestur sama seperti mode normal
+/// (ketuk = klik + keyboard, geser = kursor, 2 jari = klik kanan /
+/// scroll, cubit / ketuk 2× = zoom). Kolom ketik muncul sebagai bar
+/// bawah saat dibutuhkan (ketuk kolom URL dsb. atau tombol ⌨️).
+private struct FullscreenScreenView: View {
+    @ObservedObject var transport: TransportManager
+    @Binding var zoomScale: CGFloat
+    @Binding var typeFocusToken: Int
+    @Binding var isPresented: Bool
+    @State private var showTypeBar = false
+
+    var body: some View {
+        ZStack {
+            Color.black.ignoresSafeArea()
+            VStack(spacing: 0) {
+                if let data = transport.screenshotData,
+                   let uiImage = UIImage(data: data) {
+                    // Gambar dipaskan ke lebar DAN tinggi layar
+                    // (portrait maupun landscape) — bukan cuma lebar.
+                    GeometryReader { geo in
+                        let ratio = uiImage.size.width / uiImage.size.height
+                        let w = min(geo.size.width, geo.size.height * ratio)
+                        let h = w / ratio
+                        InteractiveScreenshotView(
+                            uiImage: uiImage,
+                            zoomScale: $zoomScale,
+                            onTap: { fx, fy, button in
+                                transport.screenTap(x: fx, y: fy, button: button)
+                                if button == "left" {
+                                    showTypeBar = true
+                                    typeFocusToken += 1
+                                }
+                            },
+                            onMove: { fx, fy in transport.screenMove(x: fx, y: fy) },
+                            onScroll: { dx, dy in transport.scroll(dx: dx, dy: dy) },
+                            onDragEnd: { transport.screenDragEnded() }
+                        )
+                        .frame(width: w, height: h)
+                        .position(x: geo.size.width / 2, y: geo.size.height / 2)
+                    }
+                } else {
+                    Spacer()
+                    Text("Belum ada gambar layar Mac")
+                        .foregroundColor(.secondary)
+                    Button("Segarkan Layar") { transport.requestScreenshot() }
+                        .buttonStyle(.borderedProminent)
+                        .padding(.top, 8)
+                    Spacer()
+                }
+                if showTypeBar {
+                    NativeTypeView(
+                        isConnected: transport.isConnected,
+                        onText: { text in transport.sendText(text) },
+                        onMessage: { msg in transport.send(msg) },
+                        autoFocus: false,
+                        focusToken: $typeFocusToken
+                    )
+                    .padding()
+                    // Bar dilepas dari hierarchy -> keyboard ikut
+                    // tertutup sendiri (field resign first responder).
+                }
+            }
+            // Tombol mengambang di pojok kanan atas.
+            VStack {
+                HStack(spacing: 12) {
+                    Spacer()
+                    Button {
+                        showTypeBar.toggle()
+                        if showTypeBar { typeFocusToken += 1 }
+                    } label: {
+                        Image(systemName: "keyboard")
+                            .font(.headline)
+                            .foregroundColor(.white)
+                            .padding(10)
+                            .background(Color.black.opacity(0.55))
+                            .clipShape(Circle())
+                    }
+                    Button {
+                        isPresented = false
+                    } label: {
+                        Image(systemName: "xmark")
+                            .font(.headline)
+                            .foregroundColor(.white)
+                            .padding(10)
+                            .background(Color.black.opacity(0.55))
+                            .clipShape(Circle())
+                    }
+                }
+                .padding()
+                Spacer()
+            }
+        }
+        .statusBar(hidden: true)
+        .onAppear {
+            if transport.screenshotData == nil && transport.isConnected {
+                transport.requestScreenshot()
             }
         }
     }

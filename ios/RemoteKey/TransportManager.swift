@@ -164,6 +164,14 @@ final class TransportManager: NSObject, ObservableObject {
         send(.screenMove(x: x, y: y))
     }
 
+    /// v1.6.13: two-finger drag on the screenshot = scroll the Mac
+    /// screen (same `scroll` message the trackpad sends, same
+    /// scale: finger delta x2.0). No ack — scroll is too frequent.
+    func scroll(dx: Int, dy: Int) {
+        guard isConnected else { return }
+        send(.scroll(dx: dx, dy: dy))
+    }
+
     /// v1.6.8: refresh the picture after a drag ends.
     func screenDragEnded() {
         refreshScreenshotSoon()

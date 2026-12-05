@@ -20,6 +20,12 @@ struct NativeTypeView: View {
     let isConnected: Bool
     let onText: (String) -> Void
     let onMessage: (RemoteMessage) -> Void
+    /// v1.6.13: tab Layar menanam view ini TANPA auto-focus — keyboard
+    /// baru muncul saat user mengetuk screenshot (focusToken naik).
+    /// Tab Ketik memakai default (autoFocus true, token 0 = tidak
+    /// pernah dipicu dari luar).
+    var autoFocus: Bool = true
+    var focusToken: Binding<Int> = .constant(0)
 
     @State private var text = ""
     @State private var baseline = ""
@@ -49,6 +55,20 @@ struct NativeTypeView: View {
                     .focused($focused)
                     .submitLabel(.return)
                     .onSubmit { sendReturn() }
+                    // v1.6.13: tombol Selesai di atas keyboard (tutup
+                    // keyboard) + fokus dari luar (tab Layar: ketuk
+                    // screenshot -> keyboard muncul).
+                    .toolbar {
+                        ToolbarItemGroup(placement: .keyboard) {
+                            Spacer()
+                            Button("Selesai") { focused = false }
+                        }
+                    }
+                    .onChange(of: focusToken.wrappedValue) { _ in
+                        if focusToken.wrappedValue > 0 {
+                            focused = true
+                        }
+                    }
                     .onChange(of: text) { newText in
                         applyDiff(newText: newText)
                     }
@@ -90,7 +110,7 @@ struct NativeTypeView: View {
             }
         }
         .onAppear {
-            if isConnected {
+            if isConnected && autoFocus {
                 focused = true
             }
         }
