@@ -44,6 +44,10 @@ enum RemoteMessage {
     /// click/move the Mac cursor. Fractions 0...1 of the Mac display.
     case screenTap(x: Double, y: Double, button: String)
     case screenMove(x: Double, y: Double)
+    /// v1.6.11: force-quit the frontmost Mac app (SIGKILL).
+    /// The server finds the frontmost app itself — the client
+    /// never sends a process name.
+    case killFront
 
     var jsonLine: String {
         let dict: [String: Any]
@@ -78,6 +82,8 @@ enum RemoteMessage {
             dict = ["type": "screen_tap", "x": x, "y": y, "button": button]
         case .screenMove(let x, let y):
             dict = ["type": "screen_move", "x": x, "y": y]
+        case .killFront:
+            dict = ["type": "kill_front"]
         }
         let data = try! JSONSerialization.data(withJSONObject: dict)
         return String(data: data, encoding: .utf8)! + "\n"

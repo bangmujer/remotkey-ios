@@ -14,6 +14,9 @@ struct ShortcutMenuView: View {
     @State private var showCustomEditor = false
     @State private var editingCustom = false
     @State private var confirmPower: String?
+    /// v1.6.11: konfirmasi kill app (paksa tutup = kerjaan yang
+    /// belum disimpan bisa hilang).
+    @State private var confirmKill = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 18) {
@@ -23,6 +26,7 @@ struct ShortcutMenuView: View {
                 ActionItem(label: "Tidur", hint: "Sleep", systemName: "moon.zzz", action: { onMessage(.power(action: "sleep")) }),
                 ActionItem(label: "Restart", hint: "Reboot", systemName: "arrow.clockwise", action: { confirmPower = "restart" }),
                 ActionItem(label: "Matikan", hint: "Shutdown", systemName: "power", action: { confirmPower = "shutdown" }),
+                ActionItem(label: "Kill App", hint: "Paksa Tutup", systemName: "xmark.octagon.fill", action: { confirmKill = true }),
             ])
             actionSection(title: "Aplikasi", icon: "square.grid.2x2", items: [
                 ActionItem(label: "Safari", hint: "Browser", systemName: "safari", action: { onMessage(.launch(app: "Safari")) }),
@@ -131,6 +135,15 @@ struct ShortcutMenuView: View {
             Button("Batal", role: .cancel) { confirmPower = nil }
         } message: {
             Text(confirmPower == "restart" ? "Mac akan restart sekarang." : "Mac akan mati sekarang.")
+        }
+        .alert("Kill App?", isPresented: $confirmKill) {
+            Button("Paksa Tutup", role: .destructive) {
+                onMessage(.killFront)
+                confirmKill = false
+            }
+            Button("Batal", role: .cancel) { confirmKill = false }
+        } message: {
+            Text("Aplikasi yang sedang aktif di Mac akan langsung dimatikan (paksa). Kerjaan yang belum disimpan bisa hilang.")
         }
     }
 
