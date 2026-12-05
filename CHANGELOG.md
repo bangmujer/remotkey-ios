@@ -1,6 +1,12 @@
 # RemoteKey — Changelog
 
-Version history, newest first. The current version is **v1.6.8** (build 27).
+Version history, newest first. The current version is **v1.6.9** (build 28).
+
+## v1.6.9 — Screen image fits + zoom (2026-12-05)
+
+- **Fixed the oversized screen image**: v1.6.8's raw `UIImageView` sized itself to the screenshot's pixels (1200 pt wide) and overflowed the phone screen, showing a huge cropped picture. The image is now forced to fit the screen width (`aspectRatio` fit + `UIScrollView`-sized image view).
+- **Zoom**: pinch 1–4×, double-tap to toggle 2×, or use the − / + buttons under the picture (tap the % to reset to 100%). While zoomed, a one-finger drag pans the picture instead of moving the cursor; taps still click at the tapped point, and the zoom level survives screenshot refreshes.
+- Client-side only — no server or protocol change; README + CHANGELOG + FEATURES updated in the same push.
 
 ## v1.6.8 — Control the Mac screen from the app (2026-12-05)
 

@@ -1,6 +1,6 @@
 # RemoteKey — Features
 
-Every feature below is implemented in the code in this repository (current version: **v1.6.8**). The app has two screens — **Remote** (the controls) and **Setup** (all connection settings) — and eight control tabs: Trackpad, Keyboard, Shortcut, Simbol, Layar, Slide, Ketik, Debug.
+Every feature below is implemented in the code in this repository (current version: **v1.6.9**). The app has two screens — **Remote** (the controls) and **Setup** (all connection settings) — and eight control tabs: Trackpad, Keyboard, Shortcut, Simbol, Layar, Slide, Ketik, Debug.
 
 ## Connectivity
 
@@ -42,7 +42,7 @@ Every feature below is implemented in the code in this repository (current versi
 
 ## Screen (Layar)
 
-- Shows a screenshot of the Mac display on the iPhone (still image; tap Refresh for a new one). Tap the screenshot to click the Mac at that point, drag to move the cursor, two-finger tap to right-click; the picture refreshes automatically after each tap/drag. The server downscales it to a maximum of 1200 px so it loads fast.
+- Shows a screenshot of the Mac display on the iPhone (still image; tap Refresh for a new one). Tap the screenshot to click the Mac at that point, drag to move the cursor, two-finger tap to right-click; the picture refreshes automatically after each tap/drag. The server downscales it to a maximum of 1200 px so it loads fast. Zoom: pinch 1–4×, double-tap to toggle 2×, or the − / + buttons under the picture (tap the % to reset); while zoomed, a one-finger drag pans the picture instead of moving the cursor.
 - Requires **Screen Recording** permission for the Terminal / Python running the server — without it, screenshots come back black (see [LIMITATIONS.md](LIMITATIONS.md)).
 
 ## Presentation (Slide)
