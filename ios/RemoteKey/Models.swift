@@ -35,6 +35,11 @@ enum RemoteMessage {
     /// (Accessibility granted? message counters?); server replies
     /// {"type":"debug_status",...}. See the Debug tab.
     case debug(cmd: String)
+    /// v1.6.7: real macOS media key (volume / brightness / play) —
+    /// sent as {"type":"media","name":"volumeup"}; the server posts
+    /// an NSSystemDefined event (plain F-key/volume keycodes do not
+    /// reach the OS media-key path, esp. brightness).
+    case media(name: String)
 
     var jsonLine: String {
         let dict: [String: Any]
@@ -63,6 +68,8 @@ enum RemoteMessage {
             dict = ["type": "ping"]
         case .debug(let cmd):
             dict = ["type": "debug", "cmd": cmd]
+        case .media(let name):
+            dict = ["type": "media", "name": name]
         }
         let data = try! JSONSerialization.data(withJSONObject: dict)
         return String(data: data, encoding: .utf8)! + "\n"

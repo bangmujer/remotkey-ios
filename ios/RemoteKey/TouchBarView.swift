@@ -37,14 +37,14 @@ struct TouchBarView: View {
                         .lineLimit(1)
                 }
                 Spacer()
-                TouchBarButton(systemName: "backward.fill") { mediaKey(code: 98) }   // F7 prev
-                TouchBarButton(systemName: isPlaying ? "pause.fill" : "play.fill") { mediaKey(code: 100) } // F8 play/pause
-                TouchBarButton(systemName: "forward.fill") { mediaKey(code: 101) }    // F9 next
+                TouchBarButton(systemName: "backward.fill") { mediaKey(name: "previous") }   // NX previous
+                TouchBarButton(systemName: isPlaying ? "pause.fill" : "play.fill") { mediaKey(name: "play") } // NX play/pause
+                TouchBarButton(systemName: "forward.fill") { mediaKey(name: "next") }    // NX next
                 Divider()
                     .frame(height: 20)
                     .background(Color.white.opacity(0.3))
-                TouchBarButton(systemName: "sun.min.fill") { mediaKey(code: 122) }    // F1 brightness down
-                TouchBarButton(systemName: "sun.max.fill") { mediaKey(code: 120) }    // F2 brightness up
+                TouchBarButton(systemName: "sun.min.fill") { mediaKey(name: "brightnessdown") }    // NX brightness down
+                TouchBarButton(systemName: "sun.max.fill") { mediaKey(name: "brightnessup") }    // NX brightness up
                 TouchBarButton(systemName: "text.quote", isActive: showLyrics) {
                     UIImpactFeedbackGenerator(style: .light).impactOccurred()
                     withAnimation(.easeOut(duration: 0.15)) { showLyrics.toggle() }
@@ -130,10 +130,9 @@ struct TouchBarView: View {
         return lyrics
     }
 
-    private func mediaKey(code: Int) {
+    private func mediaKey(name: String) {
         UIImpactFeedbackGenerator(style: .light).impactOccurred()
-        onMessage(.key(code: code, down: true, mods: []))
-        onMessage(.key(code: code, down: false, mods: []))
+        onMessage(.media(name: name))
     }
 }
 

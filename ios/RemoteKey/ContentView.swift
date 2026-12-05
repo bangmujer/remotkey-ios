@@ -117,16 +117,16 @@ struct ContentView: View {
                         // MARK: Media keys + paste (only when connected)
                         HStack(spacing: 10) {
                             MediaKeyButton(systemName: "speaker.wave.1", label: "Vol -") {
-                                mediaKey(code: 73)
+                                mediaKey(name: "volumedown")
                             }
                             MediaKeyButton(systemName: "speaker.wave.3", label: "Vol +") {
-                                mediaKey(code: 72)
+                                mediaKey(name: "volumeup")
                             }
                             MediaKeyButton(systemName: "speaker.slash", label: "Mute") {
-                                mediaKey(code: 74)
+                                mediaKey(name: "mute")
                             }
                             MediaKeyButton(systemName: "playpause", label: "Play") {
-                                mediaKey(code: 100)
+                                mediaKey(name: "play")
                             }
                             MediaKeyButton(systemName: "doc.on.clipboard", label: "Tempel") {
                                 pasteClipboard()
@@ -301,10 +301,9 @@ struct ContentView: View {
 
     // MARK: - Helpers
 
-    private func mediaKey(code: Int) {
+    private func mediaKey(name: String) {
         UIImpactFeedbackGenerator(style: .light).impactOccurred()
-        transport.send(.key(code: code, down: true, mods: []))
-        transport.send(.key(code: code, down: false, mods: []))
+        transport.send(.media(name: name))
     }
 
     private func pasteClipboard() {

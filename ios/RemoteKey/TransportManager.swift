@@ -120,6 +120,16 @@ final class TransportManager: NSObject, ObservableObject {
         UserDefaults.standard.set(manualHost, forKey: "remotekey.manualHost")
     }
 
+    /// v1.6.7: one connection factory — TCP_NODELAY so small trackpad
+    /// moves are sent immediately instead of waiting for Nagle's
+    /// delayed-ACK timer (the cursor lag the user reported).
+    private static func makeConnection(host: String) -> NWConnection {
+        let tcp = NWProtocolTCP.Options()
+        tcp.noDelay = true
+        let params = NWParameters(tls: nil, tcp: tcp)
+        return NWConnection(host: NWEndpoint.Host(host), port: Self.port, using: params)
+    }
+
     /// v1.1: connect straight to a discovered (Bonjour) host.
     func connect(to host: String) {
         manualHost = host
@@ -151,6 +161,7 @@ final class TransportManager: NSObject, ObservableObject {
     func connect() {
         autoReconnect = true
         disconnect(silent: true)
+        restartBonjour()
         isConnecting = true
         status = "Mencari server..."
         let candidates = candidateHosts()
@@ -174,7 +185,7 @@ final class TransportManager: NSObject, ObservableObject {
         parallelConnections = []
         var finished = 0
         for host in candidates {
-            let conn = NWConnection(host: NWEndpoint.Host(host), port: Self.port, using: .tcp)
+            let conn = Self.makeConnection(host: host)
             parallelConnections.append(conn)
             let timeout = DispatchWorkItem { conn.cancel() }
             DispatchQueue.main.asyncAfter(deadline: .now() + 3.0, execute: timeout)
@@ -252,7 +263,7 @@ final class TransportManager: NSObject, ObservableObject {
         }
         let host = candidates[index]
         status = "Mencoba \(host)..."
-        let conn = NWConnection(host: NWEndpoint.Host(host), port: Self.port, using: .tcp)
+        let conn = Self.makeConnection(host: host)
         connection = conn
         var timedOut = false
         let timeout = DispatchWorkItem { [weak self] in
@@ -383,7 +394,7 @@ final class TransportManager: NSObject, ObservableObject {
         log("USB scan: mulai")
         var remaining = Self.usbScanHosts.count
         for host in Self.usbScanHosts {
-            let conn = NWConnection(host: NWEndpoint.Host(host), port: Self.port, using: .tcp)
+            let conn = Self.makeConnection(host: host)
             var done = false
             let timeout = DispatchWorkItem { [weak self] in
                 guard let self = self, !done else { return }
@@ -552,6 +563,15 @@ final class TransportManager: NSObject, ObservableObject {
         browser?.delegate = self
         browser?.searchForServices(ofType: "_remotekey._tcp", inDomain: "local.")
     }
+
+    /// v1.6.7: re-run Bonjour discovery on every connect attempt —
+    /// the browser created once in init can go stale, and a failed
+    /// resolve used to fail silently (no host ever appeared).
+    private func restartBonjour() {
+        browser?.stop()
+        bonjourServices.removeAll()
+        startBonjour()
+    }
 }
 
 extension TransportManager: NetServiceBrowserDelegate {
@@ -572,6 +592,10 @@ extension TransportManager: NetServiceBrowserDelegate {
         }
     }
 
+    func netServiceBrowser(_ browser: NetServiceBrowser, didNotSearch errorDict: [String: NSNumber]) {
+        log("Bonjour gagal cari: \(errorDict)")
+    }
+
     private func addBonjourHost(_ host: String?) {
         guard let host = host, !host.isEmpty else { return }
         DispatchQueue.main.async { [weak self] in
@@ -584,5 +608,9 @@ extension TransportManager: NetServiceBrowserDelegate {
 extension TransportManager: NetServiceDelegate {
     func netServiceDidResolveAddress(_ sender: NetService) {
         addBonjourHost(sender.hostName)
+    }
+
+    func netService(_ sender: NetService, didNotResolve errorDict: [String: NSNumber]) {
+        log("Bonjour gagal resolve \(sender.name): \(errorDict)")
     }
 }
