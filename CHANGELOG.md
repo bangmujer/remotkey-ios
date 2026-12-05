@@ -1,6 +1,11 @@
 # RemoteKey — Changelog
 
-Version history, newest first. The current version is **v1.6.9** (build 28).
+Version history, newest first. The current version is **v1.6.10** (build 29).
+
+## v1.6.10 — App launcher reopens running apps (2026-12-05)
+
+- **Fixed the app launcher**: tapping a shortcut for an already-running app did nothing visible when that app had no window open (closed or minimized) — Finder included, which showed nothing at all. Plain `activate` only brings the app forward; the server now also sends `reopen` (the Dock-click event) right after it, so the app opens a window when it has none visible and restores minimized windows. No need to quit the app first anymore.
+- Server-only change (the app itself is untouched, but the version still bumps so the release carries the fixed server); README + CHANGELOG + FEATURES updated in the same push.
 
 ## v1.6.9 — Screen image fits + zoom (2026-12-05)
 

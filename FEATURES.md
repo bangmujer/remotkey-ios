@@ -1,6 +1,6 @@
 # RemoteKey — Features
 
-Every feature below is implemented in the code in this repository (current version: **v1.6.9**). The app has two screens — **Remote** (the controls) and **Setup** (all connection settings) — and eight control tabs: Trackpad, Keyboard, Shortcut, Simbol, Layar, Slide, Ketik, Debug.
+Every feature below is implemented in the code in this repository (current version: **v1.6.10**). The app has two screens — **Remote** (the controls) and **Setup** (all connection settings) — and eight control tabs: Trackpad, Keyboard, Shortcut, Simbol, Layar, Slide, Ketik, Debug.
 
 ## Connectivity
 
@@ -31,7 +31,7 @@ Every feature below is implemented in the code in this repository (current versi
 
 - **66 shortcut tiles** in six sections: Edit, Text Formatting, System, App & Window, Browser & File, Navigation.
 - **Mac power controls:** Lock, Sleep, Restart, Shut Down (Restart and Shut Down ask for confirmation first).
-- **App launcher:** one-tap tiles to open 15 Mac apps — Safari, Finder, Terminal, Notes, Music, Mail, Calendar, Photos, Messages, FaceTime, System Settings, Preview, TextEdit, Calculator, Maps.
+- **App launcher:** one-tap tiles to open 15 Mac apps — Safari, Finder, Terminal, Notes, Music, Mail, Calendar, Photos, Messages, FaceTime, System Settings, Preview, TextEdit, Calculator, Maps. Tapping a tile also reopens the app's window when it is already running (Dock-click behavior): a running app with closed or minimized windows gets a window back instead of just switching to it.
 - **Custom shortcuts:** record your own key combinations as tiles (pick a name, modifiers, and one key). Saved on the iPhone, deletable in Edit mode.
 - **Media keys:** volume, mute, play/pause.
 
