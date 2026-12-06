@@ -1,35 +1,169 @@
 import UIKit
 
-/// v1.6.18: RemoteKey keyboard — a custom iOS keyboard that types
-/// straight to the Mac from ANY app (Facebook, Threads, Notes, …).
+/// v1.6.19: RemoteKey keyboard rebuilt to look and work like the
+/// iOS 27 system keyboard — suggestion bar, iOS letter/number/symbol
+/// page layout, caps lock, key popups, and a full emoji picker
+/// (the same 3,963-emoji Unicode 18.0 dataset as the app's Emoji
+/// tab, shared via EmojiData.swift) with search + categories.
 ///
-/// Enable it in Settings → General → Keyboard → Keyboards → Add New
-/// Keyboard → RemoteKey, then turn on "Allow Full Access" (required:
-/// without it iOS blocks the keyboard's network access entirely —
-/// Apple's rule, not ours). Switch to it with the globe key.
-///
-/// Keys go to the Mac ONLY — nothing is inserted into the local field
-/// (the preview line above the keys shows what was just sent). The
-/// same text-field filter as v1.6.17 applies: keys only send while
-/// the Mac is in an editable text field; otherwise they are dropped
-/// and the pill says so. The system keyboard stays local-only —
-/// typing with it in Facebook never reaches the Mac.
+/// Still Mac-only: keys send to the Mac and are NOT inserted into
+/// the local field. The text-field filter (v1.6.17) applies to every
+/// key and emoji. Two honest iOS limits: no microphone/dictation
+/// button (keyboard extensions cannot access the microphone), and
+/// suggestions are simple prefix completions from a built-in
+/// Indonesian word list — not the system's predictive engine.
 final class KeyboardViewController: UIInputViewController {
     private let transport = KeyboardTransport()
+
+    private enum Page { case letters, numbers, symbols }
+    private var page: Page = .letters
     private var shifted = false
-    private var symbolsPage = false
+    private var capsLock = false
+    private var emojiMode = false
+    private var lastShiftTap = Date.distantPast
+    private var currentWord = ""
     private var sentPreview = ""
     private var backspaceTimer: Timer?
+
+    private var heightConstraint: NSLayoutConstraint?
+
+    // MARK: - Top rows
 
     private let statusDot = UIView()
     private let statusLabel = UILabel()
     private let previewLabel = UILabel()
+    private var suggestionButtons: [UIButton] = []
+    private let suggestionBar = UIStackView()
     private let keysStack = UIStackView()
+    private let accessoryRow = UIStackView()
+    private let popupLabel = UILabel()
+
+    // MARK: - Emoji picker
+
+    private struct EmojiGroup {
+        let name: String
+        let icon: String
+        var subgroups: [(name: String, emojis: [String])]
+    }
+
+    private static let emojiGroups: [EmojiGroup] = {
+        var result: [EmojiGroup] = []
+        for line in EmojiData.raw.split(separator: "\n") {
+            let parts = line.split(separator: "|", omittingEmptySubsequences: false)
+            guard parts.count == 4 else { continue }
+            let name = String(parts[0]), icon = String(parts[1])
+            let subgroup = (name: String(parts[2]),
+                            emojis: Array(String(parts[3])).map(String.init))
+            if let idx = result.firstIndex(where: { $0.name == name }) {
+                result[idx].subgroups.append(subgroup)
+            } else {
+                result.append(EmojiGroup(name: name, icon: icon, subgroups: [subgroup]))
+            }
+        }
+        return result
+    }()
+
+    /// Indonesian keywords for emoji search (the dataset's own
+    /// subgroup names are English codes like "face-smiling").
+    private static let emojiKeywords: [String: [String]] = [
+        "senyum": ["😀", "😃", "😄", "😁", "😆", "😊"], "cinta": ["❤️", "😍", "🥰", "😘", "💕"],
+        "hati": ["❤️", "💔", "💖", "💗"], "api": ["🔥"], "kucing": ["🐱", "😺", "😸"],
+        "anjing": ["🐶", "🐕", "🦮"], "makan": ["🍔", "🍕", "🍟"], "minum": ["☕", "🍺", "🥤"],
+        "kopi": ["☕"], "bir": ["🍺"], "mobil": ["🚗", "🚙"], "motor": ["🏍️"],
+        "bola": ["⚽", "🏀", "🏈"], "bunga": ["🌹", "🌸", "🌻"], "matahari": ["☀️"],
+        "bulan": ["🌙"], "hujan": ["🌧️", "☔"], "tangis": ["😭", "😢"], "marah": ["😡", "🤬"],
+        "tidur": ["😴", "💤"], "uang": ["💰", "💵"], "hadiah": ["🎁"], "musik": ["🎵", "🎶", "🎧"],
+        "pesta": ["🎉", "🥳", "🎊"], "jempol": ["👍"], "doa": ["🙏"], "oke": ["👌", "👍"],
+        "olahraga": ["⚽", "🏀", "🎾"], "pesawat": ["✈️"], "kereta": ["🚆"], "kapal": ["🚢"],
+        "buku": ["📖", "📚"], "foto": ["📷", "📸"], "telepon": ["📱", "☎️"],
+        "rumah": ["🏠"], "sekolah": ["🏫"], "kesehatan": ["🏥", "💊"], "sakit": ["🤒", "🤕"],
+    ]
+
+    private let emojiContainer = UIView()
+    private let emojiSearchField = UITextField()
+    private var emojiCollectionView: UICollectionView!
+    private let emojiCategoryBar = UIScrollView()
+    private let emojiCategoryStack = UIStackView()
+    private var searchQuery = ""
+    private var recentEmojis: [String] {
+        get {
+            let s = UserDefaults(suiteName: KeyboardTransport.appGroupID)?.string(forKey: "remotekey.recentEmoji") ?? ""
+            return Array(s).map(String.init)
+        }
+        set {
+            UserDefaults(suiteName: KeyboardTransport.appGroupID)?.set(newValue.joined(), forKey: "remotekey.recentEmoji")
+        }
+    }
+
+    /// Sections shown in the grid: recents first, then one section
+    /// per subgroup. While searching, a single "Hasil" section.
+    private var emojiSections: [(title: String, emojis: [String])] {
+        if !searchQuery.isEmpty {
+            let q = searchQuery.lowercased()
+            var seen = Set<String>()
+            var hits: [String] = []
+            let add: (String) -> Void = { e in
+                if !seen.contains(e) { seen.insert(e); hits.append(e) }
+            }
+            for (keyword, emojis) in Self.emojiKeywords where keyword.contains(q) || q.contains(keyword) {
+                emojis.forEach(add)
+            }
+            for group in Self.emojiGroups {
+                for sub in group.subgroups {
+                    if group.name.lowercased().contains(q) || sub.name.lowercased().contains(q) {
+                        sub.emojis.forEach(add)
+                    }
+                }
+            }
+            return [("Hasil", hits)]
+        }
+        var sections: [(title: String, emojis: [String])] = []
+        let recents = recentEmojis
+        if !recents.isEmpty { sections.append(("Terbaru", recents)) }
+        for group in Self.emojiGroups {
+            for sub in group.subgroups {
+                sections.append((sub.name, sub.emojis))
+            }
+        }
+        return sections
+    }
+
+    // MARK: - Suggestions (prefix completions, Indonesian)
+
+    private static let wordList: [String] = [
+        "aku", "saya", "kamu", "dia", "kita", "kami", "mereka", "yang", "dan", "di", "ke", "dari",
+        "untuk", "dengan", "ini", "itu", "ada", "tidak", "bisa", "mau", "sudah", "belum", "lagi",
+        "juga", "sangat", "hari", "malam", "pagi", "siang", "sore", "rumah", "kerja", "makan",
+        "minum", "jalan", "pergi", "pulang", "datang", "lihat", "dengar", "bicara", "kata", "tahu",
+        "pikir", "rasa", "hati", "cinta", "sayang", "teman", "keluarga", "anak", "ibu", "bapak",
+        "kakak", "adik", "orang", "semua", "banyak", "sedikit", "besar", "kecil", "baru", "lama",
+        "baik", "buruk", "cepat", "lambat", "panas", "dingin", "hujan", "matahari", "bulan",
+        "bintang", "langit", "laut", "gunung", "kota", "desa", "sekolah", "buku", "telepon",
+        "komputer", "internet", "pesan", "kabar", "berita", "uang", "harga", "beli", "jual",
+        "bayar", "gratis", "mahal", "murah", "enak", "sehat", "sakit", "senang", "sedih", "marah",
+        "takut", "capek", "tidur", "bangun", "mandi", "pakai", "bawa", "ambil", "beri", "terima",
+        "tolong", "maaf", "kasih", "halo", "selamat", "sampai", "jumpa", "nanti", "sekarang",
+        "besok", "kemarin", "dulu", "selalu", "kadang", "sering", "jarang", "mungkin", "pasti",
+        "harus", "jangan", "boleh", "suka", "benci", "ingin", "butuh", "cari", "temukan", "tunggu",
+        "buka", "tutup", "masuk", "keluar", "naik", "turun", "duduk", "berdiri", "lari", "main",
+        "nonton", "baca", "tulis", "kirim", "foto", "video", "lagu", "film", "game", "bola",
+        "mobil", "motor", "pesawat", "kereta", "kapal", "toko", "pasar", "restoran", "kamar",
+        "dapur", "pintu", "jendela", "meja", "kursi", "lampu", "air", "api", "tanah", "pohon",
+        "bunga", "buah", "sayur", "daging", "nasi", "roti", "kopi", "teh", "susu", "gula",
+        "garam", "pedas", "manis", "asin", "asam", "pahit", "hangat", "sejuk", "basah", "kering",
+        "bersih", "kotor", "ramai", "sepi", "indah", "jelek", "lucu", "pintar", "bodoh", "kaya",
+        "miskin", "kuat", "lemah", "tinggi", "rendah", "panjang", "pendek", "lebar", "sempit",
+        "tebal", "tipis", "berat", "ringan", "keras", "lembut", "tajam", "tumpul", "terang",
+        "gelap", "sunyi", "bising", "aman", "bahaya", "penting", "mudah", "sulit", "benar",
+        "salah", "asli", "palsu", "bekas",
+    ]
+
+    // MARK: - Lifecycle
 
     override func viewDidLoad() {
         super.viewDidLoad()
-        // Fixed height: top bar + 5 key rows.
-        view.heightAnchor.constraint(equalToConstant: 280).isActive = true
+        heightConstraint = view.heightAnchor.constraint(equalToConstant: 320)
+        heightConstraint?.isActive = true
         buildUI()
         transport.onStateChange = { [weak self] in
             DispatchQueue.main.async { self?.refreshStatus() }
@@ -48,15 +182,24 @@ final class KeyboardViewController: UIInputViewController {
         backspaceTimer = nil
     }
 
-    // MARK: - UI
+    override func viewDidLayoutSubviews() {
+        super.viewDidLayoutSubviews()
+        if let layout = emojiCollectionView.collectionViewLayout as? UICollectionViewFlowLayout {
+            let w = (emojiCollectionView.bounds.width - 12) / 7
+            if w > 0 { layout.itemSize = CGSize(width: w, height: 44) }
+        }
+    }
+
+    // MARK: - UI construction
 
     private func buildUI() {
         view.backgroundColor = .systemGray6
-        // Top bar: status pill + preview + dismiss.
-        let topBar = UIStackView()
-        topBar.axis = .horizontal
-        topBar.spacing = 8
-        topBar.alignment = .center
+
+        // Status bar: Mac connection pill + sent preview.
+        let statusBar = UIStackView()
+        statusBar.axis = .horizontal
+        statusBar.spacing = 8
+        statusBar.alignment = .center
         statusDot.layer.cornerRadius = 4
         statusDot.translatesAutoresizingMaskIntoConstraints = false
         NSLayoutConstraint.activate([
@@ -70,20 +213,58 @@ final class KeyboardViewController: UIInputViewController {
         previewLabel.textAlignment = .right
         previewLabel.setContentHuggingPriority(.defaultLow, for: .horizontal)
         statusLabel.setContentHuggingPriority(.defaultHigh, for: .horizontal)
-        let dismiss = UIButton(type: .system)
-        dismiss.setTitle("⌄", for: .normal)
-        dismiss.titleLabel?.font = .systemFont(ofSize: 20)
-        dismiss.addTarget(self, action: #selector(dismissKeyboard), for: .touchUpInside)
-        topBar.addArrangedSubview(statusDot)
-        topBar.addArrangedSubview(statusLabel)
-        topBar.addArrangedSubview(previewLabel)
-        topBar.addArrangedSubview(dismiss)
+        statusBar.addArrangedSubview(statusDot)
+        statusBar.addArrangedSubview(statusLabel)
+        statusBar.addArrangedSubview(previewLabel)
+
+        // Suggestion bar: current word | completion | completion.
+        // Dividers are fixed-width; the three buttons share the rest.
+        suggestionBar.axis = .horizontal
+        suggestionBar.distribution = .fill
+        for i in 0..<3 {
+            let b = UIButton(type: .system)
+            b.titleLabel?.font = .systemFont(ofSize: 15)
+            b.setTitleColor(.label, for: .normal)
+            b.tag = i
+            b.addTarget(self, action: #selector(suggestionTapped(_:)), for: .touchUpInside)
+            if i > 0 {
+                b.widthAnchor.constraint(equalTo: suggestionButtons[0].widthAnchor).isActive = true
+            }
+            suggestionButtons.append(b)
+            suggestionBar.addArrangedSubview(b)
+            if i < 2 {
+                let div = UIView()
+                div.backgroundColor = .systemGray4
+                div.translatesAutoresizingMaskIntoConstraints = false
+                div.widthAnchor.constraint(equalToConstant: 1).isActive = true
+                suggestionBar.addArrangedSubview(div)
+            }
+        }
 
         keysStack.axis = .vertical
         keysStack.spacing = 6
         keysStack.distribution = .fillEqually
 
-        let root = UIStackView(arrangedSubviews: [topBar, keysStack])
+        buildEmojiPicker()
+
+        // Bottom accessory row: globe left, dismiss right.
+        accessoryRow.axis = .horizontal
+        accessoryRow.distribution = .fill
+        let globe = UIButton(type: .system)
+        globe.setImage(UIImage(systemName: "globe"), for: .normal)
+        globe.widthAnchor.constraint(equalToConstant: 44).isActive = true
+        globe.addTarget(self, action: #selector(globeTapped), for: .touchUpInside)
+        let dismiss = UIButton(type: .system)
+        dismiss.setTitle("⌄", for: .normal)
+        dismiss.titleLabel?.font = .systemFont(ofSize: 20)
+        dismiss.widthAnchor.constraint(equalToConstant: 44).isActive = true
+        dismiss.addTarget(self, action: #selector(dismissKeyboard), for: .touchUpInside)
+        let spacer = UIView()
+        accessoryRow.addArrangedSubview(globe)
+        accessoryRow.addArrangedSubview(spacer)
+        accessoryRow.addArrangedSubview(dismiss)
+
+        let root = UIStackView(arrangedSubviews: [statusBar, suggestionBar, keysStack, emojiContainer, accessoryRow])
         root.axis = .vertical
         root.spacing = 6
         root.translatesAutoresizingMaskIntoConstraints = false
@@ -94,65 +275,216 @@ final class KeyboardViewController: UIInputViewController {
             root.topAnchor.constraint(equalTo: view.topAnchor, constant: 6),
             root.bottomAnchor.constraint(equalTo: view.bottomAnchor, constant: -6),
         ])
+
+        // Key popup bubble (shown above the pressed key).
+        popupLabel.font = .systemFont(ofSize: 28)
+        popupLabel.textAlignment = .center
+        popupLabel.backgroundColor = .white
+        popupLabel.layer.cornerRadius = 8
+        popupLabel.layer.shadowColor = UIColor.black.cgColor
+        popupLabel.layer.shadowOpacity = 0.25
+        popupLabel.layer.shadowRadius = 4
+        popupLabel.layer.shadowOffset = CGSize(width: 0, height: 2)
+        popupLabel.isHidden = true
+        popupLabel.translatesAutoresizingMaskIntoConstraints = false
+        view.addSubview(popupLabel)
+
+        emojiContainer.isHidden = true
         rebuildKeys()
+        refreshSuggestions()
     }
+
+    private func buildEmojiPicker() {
+        emojiSearchField.placeholder = "Cari Emoji"
+        emojiSearchField.borderStyle = .roundedRect
+        emojiSearchField.font = .systemFont(ofSize: 14)
+        emojiSearchField.clearButtonMode = .whileEditing
+        emojiSearchField.addTarget(self, action: #selector(emojiSearchChanged), for: .editingChanged)
+
+        let layout = UICollectionViewFlowLayout()
+        layout.minimumInteritemSpacing = 0
+        layout.minimumLineSpacing = 2
+        layout.headerReferenceSize = CGSize(width: 0, height: 22)
+        emojiCollectionView = UICollectionView(frame: .zero, collectionViewLayout: layout)
+        emojiCollectionView.backgroundColor = .clear
+        emojiCollectionView.dataSource = self
+        emojiCollectionView.delegate = self
+        emojiCollectionView.register(EmojiCell.self, forCellWithReuseIdentifier: "emoji")
+        emojiCollectionView.register(EmojiHeaderView.self,
+                                     forSupplementaryViewOfKind: UICollectionView.elementKindSectionHeader,
+                                     withReuseIdentifier: "header")
+
+        // Category bar: ABC + recents + one button per group (scrollable).
+        emojiCategoryStack.axis = .horizontal
+        emojiCategoryStack.spacing = 4
+        emojiCategoryStack.alignment = .center
+        let abc = UIButton(type: .system)
+        abc.setTitle("ABC", for: .normal)
+        abc.titleLabel?.font = .systemFont(ofSize: 15)
+        abc.addTarget(self, action: #selector(emojiBackToLetters), for: .touchUpInside)
+        emojiCategoryStack.addArrangedSubview(abc)
+        let recent = UIButton(type: .system)
+        recent.setTitle("🕐", for: .normal)
+        recent.titleLabel?.font = .systemFont(ofSize: 20)
+        recent.tag = -1
+        recent.addTarget(self, action: #selector(emojiCategoryTapped(_:)), for: .touchUpInside)
+        emojiCategoryStack.addArrangedSubview(recent)
+        for (i, group) in Self.emojiGroups.enumerated() {
+            let b = UIButton(type: .system)
+            b.setTitle(group.icon, for: .normal)
+            b.titleLabel?.font = .systemFont(ofSize: 20)
+            b.tag = i
+            b.addTarget(self, action: #selector(emojiCategoryTapped(_:)), for: .touchUpInside)
+            emojiCategoryStack.addArrangedSubview(b)
+        }
+        let del = UIButton(type: .system)
+        del.setTitle("⌫", for: .normal)
+        del.titleLabel?.font = .systemFont(ofSize: 20)
+        del.addTarget(self, action: #selector(backspaceTapped), for: .touchUpInside)
+        emojiCategoryStack.addArrangedSubview(del)
+
+        emojiCategoryBar.showsHorizontalScrollIndicator = false
+        emojiCategoryBar.addSubview(emojiCategoryStack)
+        emojiCategoryStack.translatesAutoresizingMaskIntoConstraints = false
+        NSLayoutConstraint.activate([
+            emojiCategoryStack.leadingAnchor.constraint(equalTo: emojiCategoryBar.leadingAnchor),
+            emojiCategoryStack.trailingAnchor.constraint(equalTo: emojiCategoryBar.trailingAnchor),
+            emojiCategoryStack.topAnchor.constraint(equalTo: emojiCategoryBar.topAnchor),
+            emojiCategoryStack.bottomAnchor.constraint(equalTo: emojiCategoryBar.bottomAnchor),
+            emojiCategoryStack.heightAnchor.constraint(equalTo: emojiCategoryBar.heightAnchor),
+        ])
+
+        emojiContainer.addSubview(emojiSearchField)
+        emojiContainer.addSubview(emojiCollectionView)
+        emojiContainer.addSubview(emojiCategoryBar)
+        for v in [emojiSearchField, emojiCollectionView, emojiCategoryBar] {
+            v.translatesAutoresizingMaskIntoConstraints = false
+        }
+        NSLayoutConstraint.activate([
+            emojiSearchField.leadingAnchor.constraint(equalTo: emojiContainer.leadingAnchor),
+            emojiSearchField.trailingAnchor.constraint(equalTo: emojiContainer.trailingAnchor),
+            emojiSearchField.topAnchor.constraint(equalTo: emojiContainer.topAnchor),
+            emojiSearchField.heightAnchor.constraint(equalToConstant: 34),
+            emojiCollectionView.leadingAnchor.constraint(equalTo: emojiContainer.leadingAnchor),
+            emojiCollectionView.trailingAnchor.constraint(equalTo: emojiContainer.trailingAnchor),
+            emojiCollectionView.topAnchor.constraint(equalTo: emojiSearchField.bottomAnchor, constant: 4),
+            emojiCollectionView.bottomAnchor.constraint(equalTo: emojiCategoryBar.topAnchor, constant: -4),
+            emojiCategoryBar.leadingAnchor.constraint(equalTo: emojiContainer.leadingAnchor),
+            emojiCategoryBar.trailingAnchor.constraint(equalTo: emojiContainer.trailingAnchor),
+            emojiCategoryBar.bottomAnchor.constraint(equalTo: emojiContainer.bottomAnchor),
+            emojiCategoryBar.heightAnchor.constraint(equalToConstant: 40),
+        ])
+    }
+
+    // MARK: - Key rows (iOS layout)
 
     private var letterRows: [[String]] {
-        if shifted {
-            return [["1", "2", "3", "4", "5", "6", "7", "8", "9", "0"],
-                    ["Q", "W", "E", "R", "T", "Y", "U", "I", "O", "P"],
-                    ["A", "S", "D", "F", "G", "H", "J", "K", "L"],
-                    ["⇧", "Z", "X", "C", "V", "B", "N", "M", "⌫"]]
-        }
-        return [["1", "2", "3", "4", "5", "6", "7", "8", "9", "0"],
-                ["q", "w", "e", "r", "t", "y", "u", "i", "o", "p"],
-                ["a", "s", "d", "f", "g", "h", "j", "k", "l"],
-                ["⇧", "z", "x", "c", "v", "b", "n", "m", "⌫"]]
+        let upper = shifted || capsLock
+        let a = upper ? ["Q", "W", "E", "R", "T", "Y", "U", "I", "O", "P"] : ["q", "w", "e", "r", "t", "y", "u", "i", "o", "p"]
+        let b = upper ? ["A", "S", "D", "F", "G", "H", "J", "K", "L"] : ["a", "s", "d", "f", "g", "h", "j", "k", "l"]
+        let c = upper ? ["Z", "X", "C", "V", "B", "N", "M"] : ["z", "x", "c", "v", "b", "n", "m"]
+        return [a, b, c]
     }
 
+    private let numberRows: [[String]] = [
+        ["1", "2", "3", "4", "5", "6", "7", "8", "9", "0"],
+        ["-", "/", ":", ";", "(", ")", "$", "&", "\""],
+        [".", ",", "?", "!", "'"],
+    ]
+
     private let symbolRows: [[String]] = [
-        [".", ",", "?", "!", "'", "\"", "-", ":", ";", "("],
-        [")", "@", "#", "/", "_", "+", "=", "$", "&", "*"],
-        ["%", "^", "~", "`", "|", "<", ">", "{", "}", "⌫"],
+        ["[", "]", "{", "}", "#", "%", "^", "*", "+", "="],
+        ["_", "\\", "|", "~", "<", ">", "€", "£", "¥", "•"],
+        ["=", "+", "-", "×", "÷", "±", "√", "π"],
     ]
 
     private func rebuildKeys() {
         keysStack.arrangedSubviews.forEach { $0.removeFromSuperview() }
-        let rows = symbolsPage ? symbolRows : letterRows
-        for row in rows {
-            keysStack.addArrangedSubview(makeRow(titles: row))
+        switch page {
+        case .letters:
+            keysStack.addArrangedSubview(makeRow(titles: letterRows[0]))
+            keysStack.addArrangedSubview(makeRow(titles: letterRows[1], indent: 14))
+            keysStack.addArrangedSubview(makeShiftRow(titles: letterRows[2]))
+            keysStack.addArrangedSubview(makeBottomRow(toggleTitle: "123"))
+        case .numbers:
+            keysStack.addArrangedSubview(makeRow(titles: numberRows[0]))
+            keysStack.addArrangedSubview(makeRow(titles: numberRows[1], indent: 14))
+            keysStack.addArrangedSubview(makePageRow(titles: numberRows[2], pageKey: "#+="))
+            keysStack.addArrangedSubview(makeBottomRow(toggleTitle: "ABC"))
+        case .symbols:
+            keysStack.addArrangedSubview(makeRow(titles: symbolRows[0]))
+            keysStack.addArrangedSubview(makeRow(titles: symbolRows[1], indent: 14))
+            keysStack.addArrangedSubview(makePageRow(titles: symbolRows[2], pageKey: "123"))
+            keysStack.addArrangedSubview(makeBottomRow(toggleTitle: "ABC"))
         }
-        keysStack.addArrangedSubview(makeBottomRow())
     }
 
-    private func makeRow(titles: [String]) -> UIStackView {
+    private func makeRow(titles: [String], indent: CGFloat = 0) -> UIStackView {
         let row = UIStackView()
         row.axis = .horizontal
         row.spacing = 4
         row.distribution = .fillEqually
+        if indent > 0 {
+            row.isLayoutMarginsRelativeArrangement = true
+            row.layoutMargins = UIEdgeInsets(top: 0, left: indent, bottom: 0, right: indent)
+        }
         for title in titles {
             row.addArrangedSubview(makeKey(title))
         }
         return row
     }
 
-    /// Bottom row: globe (switch keyboard), page toggle, wide space,
-    /// return. Space stretches; the others keep fixed widths.
-    private func makeBottomRow() -> UIStackView {
+    /// Shift row: fixed-width shift + letters + fixed-width backspace.
+    private func makeShiftRow(titles: [String]) -> UIStackView {
         let row = UIStackView()
         row.axis = .horizontal
         row.spacing = 4
         row.distribution = .fill
-        let globe = UIButton(type: .system)
-        globe.setImage(UIImage(systemName: "globe"), for: .normal)
-        styleSpecialKey(globe)
-        globe.widthAnchor.constraint(equalToConstant: 44).isActive = true
-        globe.addTarget(self, action: #selector(globeTapped), for: .touchUpInside)
-        let toggle = makeKey(symbolsPage ? "ABC" : "123")
+        let shift = makeKey("⇧")
+        styleShiftKey(shift)
+        shift.widthAnchor.constraint(equalToConstant: 48).isActive = true
+        row.addArrangedSubview(shift)
+        for title in titles {
+            row.addArrangedSubview(makeKey(title))
+        }
+        let back = makeKey("⌫")
+        back.widthAnchor.constraint(equalToConstant: 48).isActive = true
+        row.addArrangedSubview(back)
+        return row
+    }
+
+    /// Symbol rows: fixed-width page key + symbols + fixed-width backspace.
+    private func makePageRow(titles: [String], pageKey: String) -> UIStackView {
+        let row = UIStackView()
+        row.axis = .horizontal
+        row.spacing = 4
+        row.distribution = .fill
+        let pk = makeKey(pageKey)
+        pk.titleLabel?.font = .systemFont(ofSize: 15)
+        pk.widthAnchor.constraint(equalToConstant: 56).isActive = true
+        row.addArrangedSubview(pk)
+        for title in titles {
+            row.addArrangedSubview(makeKey(title))
+        }
+        let back = makeKey("⌫")
+        back.widthAnchor.constraint(equalToConstant: 48).isActive = true
+        row.addArrangedSubview(back)
+        return row
+    }
+
+    /// Bottom row: page toggle, emoji key, wide space, return.
+    private func makeBottomRow(toggleTitle: String) -> UIStackView {
+        let row = UIStackView()
+        row.axis = .horizontal
+        row.spacing = 4
+        row.distribution = .fill
+        let toggle = makeKey(toggleTitle)
         toggle.titleLabel?.font = .systemFont(ofSize: 15)
-        toggle.widthAnchor.constraint(equalToConstant: 60).isActive = true
-        // Space gets its own button (not makeKey): its visible label
-        // is "space" but it must send " " to the Mac.
+        toggle.widthAnchor.constraint(equalToConstant: 56).isActive = true
+        let emoji = makeKey("😀")
+        emoji.titleLabel?.font = .systemFont(ofSize: 20)
+        emoji.widthAnchor.constraint(equalToConstant: 56).isActive = true
+        // Space gets its own button: visible label "space", sends " ".
         let space = UIButton(type: .system)
         space.setTitle("space", for: .normal)
         space.titleLabel?.font = .systemFont(ofSize: 13)
@@ -165,9 +497,9 @@ final class KeyboardViewController: UIInputViewController {
         space.layer.shadowOffset = CGSize(width: 0, height: 1)
         space.addTarget(self, action: #selector(spaceTapped), for: .touchUpInside)
         let ret = makeKey("⏎")
-        ret.widthAnchor.constraint(equalToConstant: 60).isActive = true
-        row.addArrangedSubview(globe)
+        ret.widthAnchor.constraint(equalToConstant: 56).isActive = true
         row.addArrangedSubview(toggle)
+        row.addArrangedSubview(emoji)
         row.addArrangedSubview(space)
         row.addArrangedSubview(ret)
         return row
@@ -184,6 +516,8 @@ final class KeyboardViewController: UIInputViewController {
         key.layer.shadowOpacity = 0.15
         key.layer.shadowRadius = 0.5
         key.layer.shadowOffset = CGSize(width: 0, height: 1)
+        key.addTarget(self, action: #selector(keyTouchDown(_:)), for: .touchDown)
+        key.addTarget(self, action: #selector(keyTouchUp(_:)), for: [.touchUpInside, .touchUpOutside, .touchCancel])
         if title == "⇧" {
             styleSpecialKey(key)
             key.addTarget(self, action: #selector(shiftTapped), for: .touchUpInside)
@@ -193,12 +527,15 @@ final class KeyboardViewController: UIInputViewController {
             let long = UILongPressGestureRecognizer(target: self, action: #selector(backspaceLongPress(_:)))
             long.minimumPressDuration = 0.4
             key.addGestureRecognizer(long)
-        } else if title == "123" || title == "ABC" {
+        } else if title == "123" || title == "ABC" || title == "#+=" {
             styleSpecialKey(key)
-            key.addTarget(self, action: #selector(pageTapped), for: .touchUpInside)
+            key.addTarget(self, action: #selector(pageTapped(_:)), for: .touchUpInside)
         } else if title == "⏎" {
             styleSpecialKey(key)
             key.addTarget(self, action: #selector(returnTapped), for: .touchUpInside)
+        } else if title == "😀" {
+            styleSpecialKey(key)
+            key.addTarget(self, action: #selector(emojiTapped), for: .touchUpInside)
         } else {
             key.addTarget(self, action: #selector(charTapped(_:)), for: .touchUpInside)
         }
@@ -209,31 +546,68 @@ final class KeyboardViewController: UIInputViewController {
         key.backgroundColor = .systemGray4
     }
 
+    private func styleShiftKey(_ key: UIButton) {
+        if capsLock {
+            key.backgroundColor = .systemBlue
+            key.setTitleColor(.white, for: .normal)
+        } else if shifted {
+            key.backgroundColor = .systemGray2
+        } else {
+            key.backgroundColor = .systemGray4
+        }
+    }
+
+    // MARK: - Key popup
+
+    @objc private func keyTouchDown(_ sender: UIButton) {
+        guard let title = sender.currentTitle, !title.isEmpty else { return }
+        popupLabel.text = title
+        popupLabel.sizeToFit()
+        let frameInView = sender.convert(sender.bounds, to: view)
+        var frame = frameInView
+        frame.size.width = max(frame.width + 16, 44)
+        frame.size.height = 52
+        frame.origin.x = frameInView.midX - frame.width / 2
+        frame.origin.y = frameInView.minY - 58
+        popupLabel.frame = frame
+        popupLabel.isHidden = false
+    }
+
+    @objc private func keyTouchUp(_ sender: UIButton) {
+        popupLabel.isHidden = true
+    }
+
     // MARK: - Actions
 
     @objc private func charTapped(_ sender: UIButton) {
         guard let ch = sender.currentTitle, !ch.isEmpty else { return }
         if transport.sendText(ch) {
             sentPreview += ch
-            if shifted {
+            currentWord += ch
+            if shifted && !capsLock {
                 shifted = false
                 rebuildKeys()
             }
         }
         refreshPreview()
+        refreshSuggestions()
     }
 
     @objc private func spaceTapped() {
         if transport.sendText(" ") {
             sentPreview += " "
-            refreshPreview()
+            currentWord = ""
         }
+        refreshPreview()
+        refreshSuggestions()
     }
 
     @objc private func backspaceTapped() {
         if transport.sendKey(code: 51) {
             sentPreview = String(sentPreview.dropLast())
+            currentWord = String(currentWord.dropLast())
             refreshPreview()
+            refreshSuggestions()
         }
     }
 
@@ -255,22 +629,130 @@ final class KeyboardViewController: UIInputViewController {
     @objc private func returnTapped() {
         if transport.sendKey(code: 36) {
             sentPreview = ""
+            currentWord = ""
             refreshPreview()
+            refreshSuggestions()
         }
     }
 
     @objc private func shiftTapped() {
-        shifted.toggle()
+        let now = Date()
+        if now.timeIntervalSince(lastShiftTap) < 0.35 {
+            // Double-tap = caps lock (iOS behavior).
+            capsLock.toggle()
+            shifted = capsLock
+        } else {
+            capsLock = false
+            shifted.toggle()
+        }
+        lastShiftTap = now
         rebuildKeys()
     }
 
-    @objc private func pageTapped() {
-        symbolsPage.toggle()
+    @objc private func pageTapped(_ sender: UIButton) {
+        switch sender.currentTitle {
+        case "123": page = .numbers
+        case "#+=": page = .symbols
+        default: page = .letters
+        }
         rebuildKeys()
     }
 
     @objc private func globeTapped() {
         advanceToNextInputMode()
+    }
+
+    // MARK: - Suggestions
+
+    private func refreshSuggestions() {
+        let word = currentWord.lowercased()
+        var completions: [String] = []
+        if !word.isEmpty {
+            for w in Self.wordList where w.hasPrefix(word) && w != word {
+                completions.append(w)
+                if completions.count == 2 { break }
+            }
+        }
+        // Slot 0 = current word (tap = accept + space); slots 1-2 = completions.
+        suggestionButtons[0].setTitle(currentWord.isEmpty ? "" : currentWord, for: .normal)
+        suggestionButtons[1].setTitle(completions.count > 0 ? completions[0] : "", for: .normal)
+        suggestionButtons[2].setTitle(completions.count > 1 ? completions[1] : "", for: .normal)
+    }
+
+    @objc private func suggestionTapped(_ sender: UIButton) {
+        guard let title = sender.currentTitle, !title.isEmpty else { return }
+        if sender.tag == 0 {
+            // Accept the word as-is + space.
+            if transport.sendText(" ") {
+                sentPreview += " "
+                currentWord = ""
+            }
+        } else {
+            // Send the remaining letters of the completion + space.
+            let suffix = String(title.dropFirst(currentWord.count))
+            if !suffix.isEmpty { _ = transport.sendText(suffix); sentPreview += suffix }
+            if transport.sendText(" ") { sentPreview += " " }
+            currentWord = ""
+        }
+        refreshPreview()
+        refreshSuggestions()
+    }
+
+    // MARK: - Emoji mode
+
+    @objc private func emojiTapped() {
+        setEmojiMode(true)
+    }
+
+    @objc private func emojiBackToLetters() {
+        setEmojiMode(false)
+    }
+
+    private func setEmojiMode(_ on: Bool) {
+        emojiMode = on
+        emojiContainer.isHidden = !on
+        suggestionBar.isHidden = on
+        keysStack.isHidden = on
+        heightConstraint?.constant = on ? 360 : 320
+        if on {
+            emojiSearchField.text = ""
+            searchQuery = ""
+            emojiCollectionView.reloadData()
+        }
+        view.layoutIfNeeded()
+    }
+
+    @objc private func emojiSearchChanged() {
+        searchQuery = emojiSearchField.text ?? ""
+        emojiCollectionView.reloadData()
+    }
+
+    @objc private func emojiCategoryTapped(_ sender: UIButton) {
+        // tag -1 = recents (section 0); tag N = first section of group N.
+        var section = 0
+        if sender.tag >= 0 {
+            var idx = recentEmojis.isEmpty ? 0 : 1
+            for (i, group) in Self.emojiGroups.enumerated() {
+                if i == sender.tag { section = idx; break }
+                idx += group.subgroups.count
+            }
+        }
+        guard section < emojiSections.count else { return }
+        emojiCollectionView.scrollToItem(at: IndexPath(item: 0, section: section),
+                                         at: .top, animated: true)
+    }
+
+    private func sendEmoji(_ emoji: String) {
+        if transport.sendText(emoji) {
+            sentPreview += emoji
+            currentWord = ""
+            var recents = recentEmojis
+            recents.removeAll { $0 == emoji }
+            recents.insert(emoji, at: 0)
+            recentEmojis = Array(recents.prefix(24))
+            refreshPreview()
+            refreshSuggestions()
+        }
     }
 
     // MARK: - Status + preview
@@ -303,5 +785,69 @@ final class KeyboardViewController: UIInputViewController {
             statusDot.backgroundColor = .systemGray
             statusLabel.text = "Memeriksa kolom teks Mac…"
         }
+    }
+}
+
+// MARK: - Emoji grid
+
+private final class EmojiCell: UICollectionViewCell {
+    let label = UILabel()
+    override init(frame: CGRect) {
+        super.init(frame: frame)
+        label.font = .systemFont(ofSize: 28)
+        label.textAlignment = .center
+        label.translatesAutoresizingMaskIntoConstraints = false
+        contentView.addSubview(label)
+        NSLayoutConstraint.activate([
+            label.centerXAnchor.constraint(equalTo: contentView.centerXAnchor),
+            label.centerYAnchor.constraint(equalTo: contentView.centerYAnchor),
+        ])
+    }
+    required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
+}
+
+private final class EmojiHeaderView: UICollectionReusableView {
+    let label = UILabel()
+    override init(frame: CGRect) {
+        super.init(frame: frame)
+        label.font = .systemFont(ofSize: 13, weight: .semibold)
+        label.textColor = .secondaryLabel
+        label.translatesAutoresizingMaskIntoConstraints = false
+        addSubview(label)
+        NSLayoutConstraint.activate([
+            label.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 4),
+            label.centerYAnchor.constraint(equalTo: centerYAnchor),
+        ])
+    }
+    required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
+}
+
+extension KeyboardViewController: UICollectionViewDataSource, UICollectionViewDelegateFlowLayout {
+    func numberOfSections(in collectionView: UICollectionView) -> Int {
+        emojiSections.count
+    }
+
+    func collectionView(_ collectionView: UICollectionView, numberOfItemsInSection section: Int) -> Int {
+        emojiSections[section].emojis.count
+    }
+
+    func collectionView(_ collectionView: UICollectionView, cellForItemAt indexPath: IndexPath) -> UICollectionViewCell {
+        let cell = collectionView.dequeueReusableCell(withReuseIdentifier: "emoji", for: indexPath) as! EmojiCell
+        cell.label.text = emojiSections[indexPath.section].emojis[indexPath.item]
+        return cell
+    }
+
+    func collectionView(_ collectionView: UICollectionView, viewForSupplementaryElementOfKind kind: String, at indexPath: IndexPath) -> UICollectionReusableView {
+        let header = collectionView.dequeueReusableSupplementaryView(ofKind: kind, withReuseIdentifier: "header", for: indexPath) as! EmojiHeaderView
+        header.label.text = emojiSections[indexPath.section].title
+        return header
+    }
+
+    func collectionView(_ collectionView: UICollectionView, layout collectionViewLayout: UICollectionViewLayout, referenceSizeForHeaderInSection section: Int) -> CGSize {
+        CGSize(width: collectionView.bounds.width, height: 22)
+    }
+
+    func collectionView(_ collectionView: UICollectionView, didSelectItemAt indexPath: IndexPath) {
+        sendEmoji(emojiSections[indexPath.section].emojis[indexPath.item])
     }
 }
