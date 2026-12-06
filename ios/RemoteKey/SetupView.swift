@@ -17,6 +17,13 @@ struct SetupView: View {
     @AppStorage("clipboardToMacAutoSync") private var clipboardToMacAutoSync = false
     // v1.6.16: background keep-alive — same pattern.
     @AppStorage("backgroundKeepAlive") private var backgroundKeepAlive = false
+    // v1.6.22: keyboard suggestion language + snippets — these live
+    // in the APP GROUP (not @AppStorage) because the keyboard
+    // extension reads them from the shared suite.
+    @State private var suggestLanguage = "id"
+    @State private var snippets: [String: String] = [:]
+    @State private var newSnippetKey = ""
+    @State private var newSnippetValue = ""
 
     var body: some View {
         VStack(spacing: 14) {
@@ -193,6 +200,98 @@ struct SetupView: View {
                     .foregroundColor(.secondary)
             }
             .padding(.horizontal)
+
+            // MARK: v1.6.22 — keyboard: bahasa saran kata + snippet
+            VStack(alignment: .leading, spacing: 6) {
+                Text("Keyboard — Saran & Snippet")
+                    .font(.subheadline)
+                    .fontWeight(.semibold)
+                Picker("Bahasa saran kata", selection: $suggestLanguage) {
+                    Text("Indonesia").tag("id")
+                    Text("English").tag("en")
+                }
+                .pickerStyle(.segmented)
+                .onChange(of: suggestLanguage) { value in
+                    appGroup?.set(value, forKey: "remotekey.suggestLanguage")
+                }
+                Text("Bahasa bar saran kata di keyboard. Berlaku saat keyboard dibuka lagi.")
+                    .font(.caption)
+                    .foregroundColor(.secondary)
+                Text("Snippet — ketik singkatan di keyboard, tekan spasi, jadi teks panjang. Contoh bawaan: \"ttd\" → \"Hormat saya, Ruslim\".")
+                    .font(.caption)
+                    .foregroundColor(.secondary)
+                ForEach(snippets.keys.sorted(), id: \.self) { key in
+                    HStack {
+                        Text(key)
+                            .font(.caption)
+                            .fontWeight(.bold)
+                        Text("→")
+                            .font(.caption)
+                            .foregroundColor(.secondary)
+                        Text(snippets[key] ?? "")
+                            .font(.caption)
+                            .lineLimit(1)
+                        Spacer()
+                        Button { removeSnippet(key) } label: {
+                            Image(systemName: "trash")
+                                .foregroundColor(.red)
+                        }
+                        .buttonStyle(.plain)
+                    }
+                }
+                HStack {
+                    TextField("singkatan (cth. ttd)", text: $newSnippetKey)
+                        .textFieldStyle(.roundedBorder)
+                        .autocapitalization(.none)
+                        .disableAutocorrection(true)
+                    TextField("teks panjang", text: $newSnippetValue)
+                        .textFieldStyle(.roundedBorder)
+                        .disableAutocorrection(true)
+                    Button("Tambah") { addSnippet() }
+                        .buttonStyle(.bordered)
+                }
+            }
+            .padding(.horizontal)
         }
+        .onAppear { loadKeyboardSettings() }
+    }
+
+    // MARK: - v1.6.22 helpers (App Group, shared with the keyboard)
+
+    private var appGroup: UserDefaults? {
+        UserDefaults(suiteName: "group.com.bangmujer.remotekey")
+    }
+
+    private func loadKeyboardSettings() {
+        suggestLanguage = appGroup?.string(forKey: "remotekey.suggestLanguage") ?? "id"
+        if let data = appGroup?.data(forKey: "remotekey.snippets"),
+           let decoded = try? JSONDecoder().decode([String: String].self, from: data) {
+            snippets = decoded
+        } else {
+            // First run: one example snippet, saved so the keyboard
+            // sees it too (it only reads the shared suite).
+            snippets = ["ttd": "Hormat saya,\nRuslim"]
+            saveSnippets()
+        }
+    }
+
+    private func saveSnippets() {
+        if let data = try? JSONEncoder().encode(snippets) {
+            appGroup?.set(data, forKey: "remotekey.snippets")
+        }
+    }
+
+    private func addSnippet() {
+        let key = newSnippetKey.trimmingCharacters(in: .whitespaces).lowercased()
+        guard !key.isEmpty, !newSnippetValue.isEmpty else { return }
+        snippets[key] = newSnippetValue
+        saveSnippets()
+        newSnippetKey = ""
+        newSnippetValue = ""
+    }
+
+    private func removeSnippet(_ key: String) {
+        snippets.removeValue(forKey: key)
+        saveSnippets()
     }
 }
