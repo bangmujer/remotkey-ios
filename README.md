@@ -64,13 +64,17 @@ RemoteKey v1.6.13 in action — connected over local WiFi:
 | --- | --- | --- |
 | ![Layar tab — the Mac display on the iPhone, with tap-to-type](assets/screenshots/layar.png) | ![Trackpad tab](assets/screenshots/trackpad.png) | ![Keyboard tab](assets/screenshots/keyboard.png) |
 
-| Shortcut | Debug | Setup |
-| --- | --- | --- |
-| ![Shortcut tab — Kill App and confirmation keys](assets/screenshots/shortcut.png) | ![Debug tab — connection, ping and server status](assets/screenshots/debug.png) | ![Setup tab — WiFi and USB transports](assets/screenshots/setup.png) |
+| Shortcut | Setup |
+| --- | --- |
+| ![Shortcut tab — Kill App and confirmation keys](assets/screenshots/shortcut.png) | ![Setup tab — WiFi and USB transports](assets/screenshots/setup.png) |
 
 | Ketik | Slide |
 | --- | --- |
 | ![Ketik tab — type with the native iPhone keyboard](assets/screenshots/ketik.png) | ![Slide tab — Keynote and PowerPoint controls](assets/screenshots/slide.png) |
+
+| Debug — ping 9 ms | Debug — ping 74 ms |
+| --- | --- |
+| ![Debug tab — connection, ping 9 ms](assets/screenshots/debug-9ms.png) | ![Debug tab — connection, ping 74 ms](assets/screenshots/debug.png) |
 
 ## Platform compatibility
 
