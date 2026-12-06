@@ -722,6 +722,35 @@ def now_playing_loop(conn, send_lock, stop_event):
         stop_event.wait(4)
 
 
+def clipboard_sync_loop(conn, send_lock, stop_event, state):
+    """v1.6.14: push the Mac pasteboard to one client whenever it
+    changes — but ONLY while that client asked for auto-sync (the
+    toggle in the app's Setup tab). Polls pbpaste every 2s and sends
+    only non-empty changes, so an empty Mac clipboard never wipes
+    the iPhone clipboard; texts over 256 KB are skipped (a huge
+    copy would stall the socket). Mirrors now_playing_loop."""
+    last = None
+    while not stop_event.is_set():
+        if state.get("enabled"):
+            text, err = read_mac_clipboard()
+            if err is None and text and text != last:
+                if len(text.encode("utf-8")) <= 256 * 1024:
+                    try:
+                        with send_lock:
+                            conn.sendall((json.dumps(
+                                {"type": "clipboard", "text": text},
+                                ensure_ascii=False) + "\n").encode("utf-8"))
+                        last = text
+                    except OSError:
+                        break
+                else:
+                    print("[clipboard] skip sync: text over 256 KB", flush=True)
+                    last = text
+            elif err is None and not text:
+                last = ""
+        stop_event.wait(2)
+
+
 def handle_client(conn, addr, injector, saved_token, pair_code):
     print(f"[+] client {addr}")
     # v1.6.7: disable Nagle — small trackpad moves must not wait for
@@ -737,6 +766,9 @@ def handle_client(conn, addr, injector, saved_token, pair_code):
     send_lock = threading.Lock()
     stop_event = threading.Event()
     poller_started = False
+    # v1.6.14: per-client auto-sync flag — the app sets it with
+    # {"type":"clipboard_sync","enabled":...}; forgotten on disconnect.
+    clipboard_state = {"enabled": False}
     # v1.6.6: one-line JSON replies (ack / debug_status).
     def send_json(obj):
         with send_lock:
@@ -794,10 +826,17 @@ def handle_client(conn, addr, injector, saved_token, pair_code):
 
             # Touch Bar: once authed, start pushing Now Playing to
             # this client (Music app, fallback Spotify), every 4s.
+            # v1.6.14: same pattern for clipboard auto-sync — the loop
+            # itself checks the per-client flag, so it costs nothing
+            # while sync is off.
             if authed and not poller_started:
                 poller_started = True
                 threading.Thread(target=now_playing_loop,
                                  args=(conn, send_lock, stop_event),
+                                 daemon=True).start()
+                threading.Thread(target=clipboard_sync_loop,
+                                 args=(conn, send_lock, stop_event,
+                                       clipboard_state),
                                  daemon=True).start()
 
             # v1.6.6: count every message + log the interesting ones,
@@ -938,6 +977,16 @@ def handle_client(conn, addr, injector, saved_token, pair_code):
                         conn.sendall(
                             (json.dumps({"type": "ack", "for": "kill_front",
                                         "app": name}) + "\n").encode())
+            elif mtype == "clipboard_sync":
+                # v1.6.14: {"type":"clipboard_sync","enabled":true/false}
+                # — the iPhone asks the server to push Mac clipboard
+                # changes automatically (no more tapping Ambil), or to
+                # stop. Per-client; forgotten on disconnect, so the app
+                # re-sends its saved preference after every welcome.
+                clipboard_state["enabled"] = bool(msg.get("enabled", False))
+                print(f"[clipboard] auto-sync "
+                      f"{'ON' if clipboard_state['enabled'] else 'OFF'} "
+                      f"for {addr[0]}", flush=True)
             elif mtype == "clipboard_get":
                 # v1.6.0: read the Mac pasteboard, send it to the iPhone.
                 text, err = read_mac_clipboard()

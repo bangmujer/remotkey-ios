@@ -9,6 +9,10 @@ import UIKit
 struct SetupView: View {
     @EnvironmentObject var transport: TransportManager
     @State private var pairingCode = ""
+    // v1.6.14: auto clipboard sync — kept here (@AppStorage only
+    // publishes from a View), the value itself lives in
+    // TransportManager.clipboardAutoSync (same UserDefaults key).
+    @AppStorage("clipboardAutoSync") private var clipboardAutoSync = false
 
     var body: some View {
         VStack(spacing: 14) {
@@ -133,6 +137,19 @@ struct SetupView: View {
                     .font(.caption)
                     .monospacedDigit()
                     .frame(width: 36, alignment: .trailing)
+            }
+            .padding(.horizontal)
+
+            // MARK: v1.6.14 — auto clipboard sync Mac -> iPhone
+            VStack(alignment: .leading, spacing: 4) {
+                Toggle("Salin otomatis dari Mac", isOn: $clipboardAutoSync)
+                    .font(.subheadline)
+                    .onChange(of: clipboardAutoSync) { value in
+                        transport.setClipboardSync(value)
+                    }
+                Text("Kalau aktif, tiap kali kamu copy di Mac, teksnya langsung masuk clipboard iPhone — tinggal tekan lama → Tempel di app mana pun, tanpa tap Ambil. Mati = pakai tombol Ambil seperti biasa.")
+                    .font(.caption)
+                    .foregroundColor(.secondary)
             }
             .padding(.horizontal)
         }

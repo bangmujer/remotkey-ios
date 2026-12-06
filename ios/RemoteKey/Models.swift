@@ -28,6 +28,10 @@ enum RemoteMessage {
     case power(action: String)
     case launch(app: String)
     case clipboardGet
+    /// v1.6.14: auto clipboard sync — app asks the server to push Mac
+    /// clipboard changes by itself (or stop). The server then sends
+    /// {"type":"clipboard","text":"..."} whenever pbpaste changes.
+    case clipboardSync(enabled: Bool)
     /// v1.6.4: heartbeat — keeps idle sockets alive through routers
     /// that drop them; server replies {"type":"pong"}.
     case ping
@@ -72,6 +76,8 @@ enum RemoteMessage {
             dict = ["type": "launch", "app": app]
         case .clipboardGet:
             dict = ["type": "clipboard_get"]
+        case .clipboardSync(let enabled):
+            dict = ["type": "clipboard_sync", "enabled": enabled]
         case .ping:
             dict = ["type": "ping"]
         case .debug(let cmd):

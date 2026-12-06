@@ -1,6 +1,12 @@
 # RemoteKey — Changelog
 
-Version history, newest first. The current version is **v1.6.13** (build 32).
+Version history, newest first. The current version is **v1.6.14** (build 33).
+
+## v1.6.14 — Auto clipboard sync Mac -> iPhone (2026-12-06)
+
+- **Salin otomatis dari Mac** (new toggle in Setup): once turned on, every time you copy text on the Mac it lands in the iPhone clipboard by itself — just long-press → Paste in any iOS app (Messages, Notes, Safari, anywhere), no more tapping Ambil. The server watches `pbpaste` every 2 seconds and pushes only when the text actually changes; an empty Mac clipboard never wipes the iPhone clipboard, and texts over 256 KB are skipped. Off by default — with the toggle off, the manual Ambil button works exactly as before.
+- Server: new `clipboard_sync` message (`{"type":"clipboard_sync","enabled":true/false}`, per-client, forgotten on disconnect) + a `clipboard_sync_loop` thread next to the Now Playing poller (costs nothing while sync is off); the app re-sends its saved preference on every welcome, so the toggle survives reconnects and app restarts. The server needs the one-liner re-run on the Mac; the app only needs the new IPA.
+- App: `RemoteMessage.clipboardSync` + `TransportManager.setClipboardSync` + the Setup toggle; README + CHANGELOG + FEATURES + PROTOCOL updated in the same push.
 
 ## v1.6.13 — Screen tab: scroll, tap-to-type, live cursor, fullscreen (2026-12-06)
 
