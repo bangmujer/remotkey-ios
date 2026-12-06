@@ -53,7 +53,8 @@ Bonjour discovery does not cross the Tailscale tunnel, so the manual IP is the w
 - **Touch Bar** — Now Playing from Music, Spotify, YouTube, mpv, and QuickTime, with media and brightness keys
 - **Clipboard both ways** — paste from the iPhone, grab from the Mac (tap Ambil, or turn on auto-sync in Setup and the Mac clipboard flows to the iPhone by itself — and the other way too: copy on the iPhone and it lands on the Mac clipboard, just ⌘V)
 - **Runs in the background** — turn on "Tetap jalan di latar belakang" in Setup and the app stays alive with silent audio, so clipboard sync and the connection keep working while you use other apps (personal sideloaded app, not on the App Store)
-- **Text-field filter** — the app only types into the Mac when the Mac is actually in a text field (a pill in Ketik and Layar shows it live); typing is held, not lost, while the Mac is elsewhere
+- **Text-field filter** — the app only types into the Mac when the Mac is actually in a text field (a pill in Ketik and Layar shows it live); typing while the Mac is elsewhere is dropped, not held — the moment the Mac is in a text field, new typing appears directly
+- **RemoteKey keyboard** — a custom iOS keyboard: enable it in Settings and switch to it with the globe key in any app (Facebook, Threads, Notes, …) to type straight to the Mac; the system keyboard stays local-only
 - **Debug tab** — pinpoints whether a problem is the network or the Mac
 
 See [FEATURES.md](FEATURES.md) for the full list.

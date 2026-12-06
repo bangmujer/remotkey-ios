@@ -1,6 +1,15 @@
 # RemoteKey — Changelog
 
-Version history, newest first. The current version is **v1.6.17** (build 36).
+Version history, newest first. The current version is **v1.6.18** (build 37).
+
+## v1.6.18 — RemoteKey keyboard: type to the Mac from any app (2026-12-06)
+
+- **RemoteKey keyboard** (new custom iOS keyboard): enable it in Settings → General → Keyboard → Keyboards → Add New Keyboard → RemoteKey, turn on **Allow Full Access** (required — without it iOS blocks the keyboard's network access entirely, Apple's rule), then in any app (Facebook, Threads, Notes, …) tap the globe key to switch to it and type — the keystrokes go straight to the Mac, not into the local field. A status pill on the keyboard shows the Mac state live, and a preview line shows what was just sent. Letters, digits, symbols page, shift (one-shot), backspace (tap + hold-to-repeat), space, return, globe to switch back, dismiss key.
+- **The system keyboard stays local-only:** typing with Apple's keyboard in Facebook never reaches the Mac — only the RemoteKey keyboard sends to the Mac. That is the whole point: comment in Facebook on the phone with the system keyboard and it stays on the phone; switch to the RemoteKey keyboard and the same comment lands on the Mac.
+- **Same text-field filter (v1.6.17) inside the keyboard:** the keyboard polls `text_focus` every 2s over its own connection and only sends while the Mac is in an editable text field; otherwise keys are dropped and the pill says so.
+- **Hold removed (revision of v1.6.17):** v1.6.17 held blocked typing and flushed it on the next keystroke after the Mac entered a text field — but text typed minutes ago suddenly appearing is confusing, so blocked typing is now **dropped**, not held. The moment the Mac is in a text field, new typing appears directly. The pill wording changed from "ketikan ditahan" to "ketikan tidak dikirim".
+- **How the keyboard connects:** it runs in its own process and keeps its own TCP connection (it cannot use the app's socket). The app shares the pairing token + last connected host with it via the App Group `group.com.bangmujer.remotekey` (written on every connect and every token save); the keyboard reads them and connects by itself. If the Mac's IP changed since the app last connected, open the app once to refresh the saved host. New files: `ios/RemoteKeyKeyboard/` (`KeyboardViewController.swift`, `KeyboardTransport.swift`) + entitlements for the app and the extension + `RemoteKeyKeyboard` app-extension target in project.yml (`RequestsOpenAccess: true`).
+- **Honest caveats:** Full Access shows Apple's warning that the keyboard can see what you type — true by design, and it only ever goes to your own Mac's server on your own network. App Groups + the keyboard need AltStore/SideStore to preserve the entitlement when re-signing (one group only); if the keyboard ever reports "Buka RemoteKey dulu" after the app connected, the group did not survive signing and the fix is a different signer. Server unchanged (app-only release); the v1.6.17 server already has `text_focus`.
 
 ## v1.6.17 — Text-field filter (2026-12-06)
 
