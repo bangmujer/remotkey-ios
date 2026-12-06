@@ -8,9 +8,10 @@ import Network
 /// the saved host + pairing token from the App Group shared defaults
 /// (written by the main app on every connect). Same wire protocol as
 /// the main app (see PROTOCOL.md): hello/token, text, key, text_focus.
-/// No screen, no trackpad — only typing, gated by the same text-field
-/// filter as v1.6.17 (the keyboard only sends when the Mac is in an
-/// editable text field; unknown = allowed, fail-open).
+/// v1.6.22 adds mouse_move (two-finger trackpad mode — ungated, the
+/// mouse works anywhere). No screen — only typing, gated by the same
+/// text-field filter as v1.6.17 (the keyboard only sends text when
+/// the Mac is in an editable text field; unknown = allowed, fail-open).
 final class KeyboardTransport {
     static let appGroupID = "group.com.bangmujer.remotekey"
     private static let port: NWEndpoint.Port = 8899
@@ -166,6 +167,15 @@ final class KeyboardTransport {
         sendRaw(jsonLine(["type": "key", "code": code, "down": true, "mods": mods]))
         sendRaw(jsonLine(["type": "key", "code": code, "down": false, "mods": mods]))
         return true
+    }
+
+    /// v1.6.22: relative mouse move (two-finger trackpad mode on the
+    /// keyboard). NOT gated by the text-field filter — the mouse
+    /// works anywhere on the Mac, not just in text fields.
+    func sendMouseMove(dx: Int, dy: Int) {
+        guard dx != 0 || dy != 0 else { return }
+        connect()
+        sendRaw(jsonLine(["type": "mouse_move", "dx": dx, "dy": dy]))
     }
 
     /// v1.6.21: ask the Mac for its clipboard text (one-shot, for the

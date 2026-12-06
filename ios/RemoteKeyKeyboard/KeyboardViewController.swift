@@ -1,17 +1,21 @@
 import UIKit
 
-/// v1.6.19: RemoteKey keyboard rebuilt to look and work like the
-/// iOS 27 system keyboard — suggestion bar, iOS letter/number/symbol
-/// page layout, caps lock, key popups, and a full emoji picker
-/// (the same 3,963-emoji Unicode 18.0 dataset as the app's Emoji
-/// tab, shared via EmojiData.swift) with search + categories.
+/// v1.6.22: everything in v1.6.21 plus the six extras — two-finger
+/// trackpad mode (swipe with two fingers anywhere to move the Mac
+/// mouse cursor), snippets (type an abbreviation, hit space, it
+/// expands to full text — managed in the app's Setup), English
+/// suggestions (ID/EN wordlist toggle, also in Setup), emoji skin
+/// tones (long-press a person emoji in the picker), keyboard click
+/// sounds (playInputClick on every key), and word delete (hold
+/// Backspace ~1s, it switches from letters to whole words,
+/// Option+Backspace, iOS-style).
 ///
 /// Still Mac-only: keys send to the Mac and are NOT inserted into
 /// the local field. The text-field filter (v1.6.17) applies to every
 /// key and emoji. Two honest iOS limits: no microphone/dictation
 /// button (keyboard extensions cannot access the microphone), and
-/// suggestions are simple prefix completions from a built-in
-/// Indonesian word list — not the system's predictive engine.
+/// suggestions are simple prefix completions from built-in word
+/// lists — not the system's predictive engine.
 final class KeyboardViewController: UIInputViewController {
     private let transport = KeyboardTransport()
 
@@ -34,12 +38,22 @@ final class KeyboardViewController: UIInputViewController {
     private var showNumberRow = false
     private let haptic = UIImpactFeedbackGenerator(style: .light)
     private var accentPopup: UIView?
+    private var accentPopupIsEmoji = false
     private var accentLongPressFired = false
     private var spacePanUsed = false
     private var spacePanLastX: CGFloat = 0
     private var spacePanAccum: CGFloat = 0
     private var navToggleButton: UIButton?
     private var numRowToggleButton: UIButton?
+
+    // v1.6.22: suggestion language ("id"/"en", set from the app's
+    // Setup, re-read every time the keyboard appears) + snippets
+    // (abbreviation -> full text, same source) + two-finger trackpad
+    // + backspace word-delete state.
+    private var suggestLanguage = "id"
+    private var snippets: [String: String] = [:]
+    private var trackpadPanLast = CGPoint.zero
+    private var backspaceRepeatCount = 0
 
     /// Long-press variants per key (v1.6.21): accented letters like
     /// the iOS system keyboard, plus domain suffixes on ".".
@@ -184,6 +198,47 @@ final class KeyboardViewController: UIInputViewController {
         "salah", "asli", "palsu", "bekas",
     ]
 
+    /// v1.6.22: English suggestion wordlist (~200 most common words),
+    /// used when the user picks English in the app's Setup
+    /// (App Group key remotekey.suggestLanguage = "en").
+    private static let wordListEN: [String] = [
+        "the", "be", "to", "of", "and", "a", "in", "that", "it", "was", "for", "on", "are",
+        "as", "with", "his", "they", "at", "this", "have", "from", "or", "one", "had", "by",
+        "word", "but", "not", "what", "all", "were", "we", "when", "your", "can", "said",
+        "there", "use", "an", "each", "which", "she", "do", "how", "their", "if", "will",
+        "up", "other", "about", "out", "many", "then", "them", "these", "so", "some", "her",
+        "would", "make", "like", "him", "into", "time", "has", "look", "two", "more", "write",
+        "go", "see", "number", "no", "way", "could", "people", "my", "than", "first", "water",
+        "been", "call", "who", "oil", "its", "now", "find", "long", "down", "day", "did",
+        "get", "come", "made", "may", "part", "over", "new", "sound", "take", "only", "little",
+        "work", "know", "place", "year", "live", "me", "back", "give", "most", "very", "after",
+        "thing", "our", "just", "name", "good", "sentence", "man", "think", "say", "great",
+        "where", "help", "through", "much", "before", "line", "right", "too", "mean", "old",
+        "any", "same", "tell", "boy", "follow", "came", "want", "show", "also", "around",
+        "form", "three", "small", "set", "put", "end", "does", "another", "well", "large",
+        "must", "big", "even", "such", "because", "turn", "here", "why", "ask", "went", "men",
+        "read", "need", "land", "different", "home", "us", "move", "try", "kind", "hand",
+        "picture", "again", "change", "off", "play", "spell", "air", "away", "animal", "house",
+        "point", "page", "letter", "mother", "answer", "found", "study", "still", "learn",
+        "should", "world", "high", "every", "near", "add", "food", "between", "own", "below",
+        "country", "plant", "last", "school", "father", "keep", "tree", "never", "start",
+        "city", "earth", "eye", "light", "thought", "head", "under", "story", "saw", "left",
+        "few", "while", "along", "might", "close", "something", "seem", "next", "hard", "open",
+        "example", "begin", "life", "always", "those", "both", "paper", "together", "got",
+        "group", "often", "run", "dont", "thank", "thanks", "please", "hello", "morning",
+        "today", "tomorrow", "yesterday", "week", "month", "happy", "love", "friend",
+    ]
+
+    /// v1.6.22: emoji that accept skin tones (Emoji_Modifier_Base
+    /// hands/gestures). Stored WITHOUT variation selectors — the
+    /// lookup strips U+FE0F first, so "✌️" and "✌" both match.
+    /// Tone variants are built at runtime as base + tone modifier.
+    private static let toneableEmoji: Set<String> = [
+        "👍", "👎", "👌", "👋", "🤚", "🖐", "✋", "🙏", "💪", "👏", "🙌", "🤲",
+        "✊", "👊", "👇", "👈", "👉", "👆", "☝", "🤏", "🤟", "🤙", "✌", "🤞",
+        "🫶", "🫰",
+    ]
+
     // MARK: - Lifecycle
 
     override func viewDidLoad() {
@@ -193,6 +248,14 @@ final class KeyboardViewController: UIInputViewController {
         showNumberRow = UserDefaults(suiteName: KeyboardTransport.appGroupID)?.bool(forKey: "remotekey.showNumberRow") ?? false
         haptic.prepare()
         buildUI()
+        // v1.6.22: two-finger trackpad — swipe with two fingers
+        // anywhere on the keyboard to move the Mac mouse cursor.
+        // Two fingers only, so it never fires on normal key taps
+        // (and cancels the key touches underneath).
+        let trackpad = UIPanGestureRecognizer(target: self, action: #selector(trackpadPan(_:)))
+        trackpad.minimumNumberOfTouches = 2
+        trackpad.maximumNumberOfTouches = 2
+        view.addGestureRecognizer(trackpad)
         transport.onStateChange = { [weak self] in
             DispatchQueue.main.async { self?.refreshStatus() }
         }
@@ -213,6 +276,16 @@ final class KeyboardViewController: UIInputViewController {
 
     override func viewDidAppear(_ animated: Bool) {
         super.viewDidAppear(animated)
+        // v1.6.22: re-read suggestion language + snippets from the
+        // App Group every time the keyboard appears — the user edits
+        // both in the app's Setup, and the extension is a separate
+        // process that cannot see the app's own UserDefaults.
+        let suite = UserDefaults(suiteName: KeyboardTransport.appGroupID)
+        suggestLanguage = suite?.string(forKey: "remotekey.suggestLanguage") ?? "id"
+        if let data = suite?.data(forKey: "remotekey.snippets"),
+           let decoded = try? JSONDecoder().decode([String: String].self, from: data) {
+            snippets = decoded
+        }
         transport.connect()
         refreshStatus()
     }
@@ -370,6 +443,11 @@ final class KeyboardViewController: UIInputViewController {
         emojiCollectionView.register(EmojiHeaderView.self,
                                      forSupplementaryViewOfKind: UICollectionView.elementKindSectionHeader,
                                      withReuseIdentifier: "header")
+        // v1.6.22: long-press a person/hand emoji for skin tones.
+        // (One-finger scroll is untouched — this only fires on hold.)
+        let toneLong = UILongPressGestureRecognizer(target: self, action: #selector(emojiToneLongPress(_:)))
+        toneLong.minimumPressDuration = 0.5
+        emojiCollectionView.addGestureRecognizer(toneLong)
 
         // Category bar: ABC + recents + one button per group (scrollable).
         emojiCategoryStack.axis = .horizontal
@@ -738,6 +816,16 @@ final class KeyboardViewController: UIInputViewController {
         }
         hideAccentPopup()
         tapHaptic()
+        // v1.6.22: snippet expansion — if the word just typed is a
+        // snippet key, erase it and type the full text instead, then
+        // the space lands after the expansion as usual.
+        if !currentWord.isEmpty, let expansion = snippets[currentWord] {
+            for _ in currentWord { _ = transport.sendKey(code: 51) }
+            if transport.sendText(expansion) {
+                sentPreview = String(sentPreview.dropLast(currentWord.count)) + expansion
+                currentWord = ""
+            }
+        }
         if transport.sendText(" ") {
             sentPreview += " "
             currentWord = ""
@@ -760,15 +848,45 @@ final class KeyboardViewController: UIInputViewController {
     @objc private func backspaceLongPress(_ gesture: UILongPressGestureRecognizer) {
         switch gesture.state {
         case .began:
+            backspaceRepeatCount = 0
             backspaceTimer?.invalidate()
             backspaceTimer = Timer.scheduledTimer(withTimeInterval: 0.12, repeats: true) { [weak self] _ in
-                self?.backspaceTapped()
+                guard let self = self else { return }
+                self.backspaceRepeatCount += 1
+                if self.backspaceRepeatCount > 8 {
+                    // v1.6.22: held ~1s — switch to whole-word
+                    // deletion (Option+Backspace) at a slower rate,
+                    // exactly like the iOS system keyboard.
+                    self.backspaceTimer?.invalidate()
+                    self.backspaceTimer = Timer.scheduledTimer(withTimeInterval: 0.3, repeats: true) { [weak self] _ in
+                        self?.deleteWord()
+                    }
+                    self.deleteWord()
+                } else {
+                    self.backspaceTapped()
+                }
             }
         case .ended, .cancelled:
             backspaceTimer?.invalidate()
             backspaceTimer = nil
         default:
             break
+        }
+    }
+
+    /// v1.6.22: delete one whole word (Option+Backspace on macOS).
+    private func deleteWord() {
+        tapHaptic()
+        if transport.sendKey(code: 51, mods: ["alt"]) {
+            // Preview bookkeeping: drop the last word.
+            if let lastSpace = sentPreview.lastIndex(of: " ") {
+                sentPreview = String(sentPreview[..<lastSpace])
+            } else {
+                sentPreview = ""
+            }
+            currentWord = ""
+            refreshPreview()
+            refreshSuggestions()
         }
     }
 
@@ -819,6 +937,10 @@ final class KeyboardViewController: UIInputViewController {
     private func tapHaptic() {
         haptic.impactOccurred()
         haptic.prepare()
+        // v1.6.22: keyboard click sound. It only sounds when the
+        // user has keyboard clicks enabled in iOS Settings — the
+        // system decides, the call itself is always safe.
+        playInputClick()
     }
 
     private func refreshAccessoryToggles() {
@@ -925,6 +1047,28 @@ final class KeyboardViewController: UIInputViewController {
         }
     }
 
+    // MARK: v1.6.22 — two-finger trackpad mode
+
+    /// Two-finger swipe anywhere on the keyboard moves the Mac mouse
+    /// cursor (relative deltas, ×1.5 — the trackpad in the app uses
+    /// the sensitivity slider; the keyboard keeps a fixed factor).
+    /// Unlike typing, mouse movement is NOT gated by the text-field
+    /// filter — the cursor works anywhere on the Mac.
+    @objc private func trackpadPan(_ gesture: UIPanGestureRecognizer) {
+        switch gesture.state {
+        case .began:
+            trackpadPanLast = gesture.location(in: view)
+        case .changed:
+            let p = gesture.location(in: view)
+            let dx = Int((p.x - trackpadPanLast.x) * 1.5)
+            let dy = Int((p.y - trackpadPanLast.y) * 1.5)
+            trackpadPanLast = p
+            transport.sendMouseMove(dx: dx, dy: dy)
+        default:
+            break
+        }
+    }
+
     // MARK: Long-press accents
 
     @objc private func accentLongPress(_ gesture: UILongPressGestureRecognizer) {
@@ -935,11 +1079,16 @@ final class KeyboardViewController: UIInputViewController {
         accentLongPressFired = true
         popupLabel.isHidden = true
         tapHaptic()
-        showAccentPopup(for: key, variants: variants)
+        showAccentPopup(above: key, variants: variants)
     }
 
-    private func showAccentPopup(for key: UIButton, variants: [String]) {
+    /// Shared popup strip (v1.6.21 accents, v1.6.22 emoji skin tones):
+    /// a row of variant buttons floating above `view`. `isEmoji`
+    /// marks tone variants so tapping one sends an emoji (with
+    /// recents) instead of plain text.
+    private func showAccentPopup(above anchor: UIView, variants: [String], isEmoji: Bool = false) {
         hideAccentPopup()
+        accentPopupIsEmoji = isEmoji
         let stack = UIStackView()
         stack.axis = .horizontal
         stack.spacing = 2
@@ -962,9 +1111,11 @@ final class KeyboardViewController: UIInputViewController {
             b.addTarget(self, action: #selector(accentVariantTapped(_:)), for: .touchUpInside)
             stack.addArrangedSubview(b)
         }
-        let frameInView = key.convert(key.bounds, to: view)
+        let frameInView = anchor.convert(anchor.bounds, to: view)
         let width = min(CGFloat(variants.count) * 44 + 8, view.bounds.width - 12)
-        var frame = CGRect(x: frameInView.midX - width / 2, y: frameInView.minY - 58,
+        // Clamped to y >= 4: emoji-grid cells near the top would
+        // otherwise push the popup off-screen (v1.6.22 tones).
+        var frame = CGRect(x: frameInView.midX - width / 2, y: max(4, frameInView.minY - 58),
                            width: width, height: 52)
         frame.origin.x = max(6, min(frame.origin.x, view.bounds.width - width - 6))
         stack.frame = frame
@@ -974,13 +1125,19 @@ final class KeyboardViewController: UIInputViewController {
 
     @objc private func accentVariantTapped(_ sender: UIButton) {
         guard let variant = sender.currentTitle, !variant.isEmpty else { return }
-        hideAccentPopup()
-        tapHaptic()
-        if transport.sendText(variant) {
-            sentPreview += variant
-            currentWord += variant
-            refreshPreview()
-            refreshSuggestions()
+        if accentPopupIsEmoji {
+            // v1.6.22: a skin-tone variant — sendEmoji hides the
+            // popup, plays the haptic/click, and records recents.
+            sendEmoji(variant)
+        } else {
+            hideAccentPopup()
+            tapHaptic()
+            if transport.sendText(variant) {
+                sentPreview += variant
+                currentWord += variant
+                refreshPreview()
+                refreshSuggestions()
+            }
         }
     }
 
@@ -993,9 +1150,12 @@ final class KeyboardViewController: UIInputViewController {
 
     private func refreshSuggestions() {
         let word = currentWord.lowercased()
+        // v1.6.22: completions come from the active wordlist —
+        // Indonesian by default, English when picked in Setup.
+        let list = (suggestLanguage == "en") ? Self.wordListEN : Self.wordList
         var completions: [String] = []
         if !word.isEmpty {
-            for w in Self.wordList where w.hasPrefix(word) && w != word {
+            for w in list where w.hasPrefix(word) && w != word {
                 completions.append(w)
                 if completions.count == 2 { break }
             }
@@ -1084,6 +1244,27 @@ final class KeyboardViewController: UIInputViewController {
             refreshPreview()
             refreshSuggestions()
         }
+    }
+
+    // MARK: v1.6.22 — emoji skin tones
+
+    /// Long-press a toneable emoji in the picker: show the five skin
+    /// tones in the same popup strip as accents. Tapping a tone
+    /// sends it (and records it in recents) like any other emoji.
+    @objc private func emojiToneLongPress(_ gesture: UILongPressGestureRecognizer) {
+        guard gesture.state == .began else { return }
+        let point = gesture.location(in: emojiCollectionView)
+        guard let indexPath = emojiCollectionView.indexPathForItem(at: point),
+              let cell = emojiCollectionView.cellForItem(at: indexPath) else { return }
+        let emoji = emojiSections[indexPath.section].emojis[indexPath.item]
+        // Strip the variation selector (U+FE0F) first: the dataset
+        // stores some bases with it ("✌️") and some without ("👍"),
+        // but the tone sequence is always base + tone, no VS16.
+        let base = String(emoji.unicodeScalars.filter { $0.value != 0xFE0F })
+        guard Self.toneableEmoji.contains(base) else { return }
+        tapHaptic()
+        let tones = ["🏻", "🏼", "🏽", "🏾", "🏿"]
+        showAccentPopup(above: cell, variants: tones.map { base + $0 }, isEmoji: true)
     }
 
     // MARK: - Status + preview
