@@ -1,0 +1,163 @@
+import Foundation
+import Network
+
+/// v1.6.18: minimal Mac client for the keyboard extension.
+///
+/// The extension runs in its own process and cannot use the containing
+/// app's TransportManager — it keeps its own TCP connection, reading
+/// the saved host + pairing token from the App Group shared defaults
+/// (written by the main app on every connect). Same wire protocol as
+/// the main app (see PROTOCOL.md): hello/token, text, key, text_focus.
+/// No screen, no trackpad — only typing, gated by the same text-field
+/// filter as v1.6.17 (the keyboard only sends when the Mac is in an
+/// editable text field; unknown = allowed, fail-open).
+final class KeyboardTransport {
+    static let appGroupID = "group.com.bangmujer.remotekey"
+    private static let port: NWEndpoint.Port = 8899
+
+    private var connection: NWConnection?
+    private var buffer = Data()
+    private(set) var isConnected = false
+    private(set) var hasPairedHost = false
+
+    /// Last known Mac text-field state (from text_focus polls).
+    /// nil = unknown yet — treated as allowed (fail-open, v1.6.17).
+    private(set) var macTextFocus: Bool?
+    private(set) var macFrontApp = ""
+    var canTypeIntoMac: Bool { macTextFocus != false }
+
+    /// Called on every state change (connect/disconnect/focus) so the
+    /// keyboard can repaint its status pill.
+    var onStateChange: (() -> Void)?
+
+    private var savedHost: String? {
+        UserDefaults(suiteName: Self.appGroupID)?.string(forKey: "remotekey.lastHost")
+    }
+    private var savedToken: String? {
+        UserDefaults(suiteName: Self.appGroupID)?.string(forKey: "remotekey.token")
+    }
+
+    /// Connect (or reconnect) to the Mac. Lazy: called when the
+    /// keyboard appears and on every key press while disconnected.
+    /// No-op when the main app never saved a host yet.
+    func connect() {
+        guard let host = savedHost, !host.isEmpty else {
+            hasPairedHost = false
+            onStateChange?()
+            return
+        }
+        hasPairedHost = true
+        guard connection == nil else { return }
+        let tcp = NWProtocolTCP.Options()
+        tcp.noDelay = true
+        let params = NWParameters(tls: nil, tcp: tcp)
+        let conn = NWConnection(host: NWEndpoint.Host(host), port: Self.port, using: params)
+        connection = conn
+        conn.stateUpdateHandler = { [weak self] state in
+            guard let self = self else { return }
+            switch state {
+            case .ready:
+                self.isConnected = true
+                self.sendRaw(self.jsonLine(["type": "hello", "token": self.savedToken ?? ""]))
+                self.receiveLoop()
+                self.pollTextFocus()
+                self.onStateChange?()
+            case .failed, .cancelled:
+                self.isConnected = false
+                self.connection = nil
+                self.onStateChange?()
+            default:
+                break
+            }
+        }
+        conn.start(queue: .main)
+    }
+
+    func disconnect() {
+        connection?.cancel()
+        connection = nil
+        isConnected = false
+    }
+
+    // MARK: - Send
+
+    private func jsonLine(_ dict: [String: Any]) -> String {
+        guard let data = try? JSONSerialization.data(withJSONObject: dict),
+              let line = String(data: data, encoding: .utf8) else { return "" }
+        return line + "\n"
+    }
+
+    private func sendRaw(_ line: String) {
+        guard !line.isEmpty, let conn = connection, isConnected else { return }
+        conn.send(content: line.data(using: .utf8), completion: .contentProcessed { _ in })
+    }
+
+    /// Send typed text to the Mac. Gated by the text-field filter
+    /// (v1.6.17): returns false and sends nothing when the Mac is
+    /// known NOT to be in a text field.
+    @discardableResult
+    func sendText(_ text: String) -> Bool {
+        guard !text.isEmpty, canTypeIntoMac else { return false }
+        connect()
+        sendRaw(jsonLine(["type": "text", "text": text]))
+        return true
+    }
+
+    /// Send one keycode down+up (Backspace 51, Return 36). Same gate.
+    @discardableResult
+    func sendKey(code: Int) -> Bool {
+        guard canTypeIntoMac else { return false }
+        connect()
+        sendRaw(jsonLine(["type": "key", "code": code, "down": true, "mods": []]))
+        sendRaw(jsonLine(["type": "key", "code": code, "down": false, "mods": []]))
+        return true
+    }
+
+    // MARK: - Receive
+
+    /// v1.6.4 pattern (same as the main app): accumulate raw bytes,
+    /// split on newline BYTES, decode each complete line.
+    private func receiveLoop() {
+        connection?.receive(minimumIncompleteLength: 1, maximumLength: 65536) { [weak self] data, _, isComplete, error in
+            guard let self = self else { return }
+            if let data = data, !data.isEmpty {
+                self.buffer.append(data)
+                while let nl = self.buffer.firstIndex(of: 0x0A) {
+                    let line = self.buffer[..<nl]
+                    self.buffer.removeSubrange(...nl)
+                    if let obj = try? JSONSerialization.jsonObject(with: line) as? [String: Any] {
+                        self.handleMessage(obj)
+                    }
+                }
+            }
+            if isComplete || error != nil {
+                self.isConnected = false
+                self.connection = nil
+                self.onStateChange?()
+                return
+            }
+            self.receiveLoop()
+        }
+    }
+
+    private func handleMessage(_ obj: [String: Any]) {
+        guard let type = obj["type"] as? String else { return }
+        if type == "text_focus" {
+            macTextFocus = obj["focused"] as? Bool
+            macFrontApp = obj["app"] as? String ?? ""
+            onStateChange?()
+        }
+        // welcome / ack / pong: nothing to do here.
+    }
+
+    /// v1.6.17: ask the server every 2s whether the Mac is in a text
+    /// field — doubles as the connection keep-alive while the
+    /// keyboard is open. Self-terminating when disconnected.
+    private func pollTextFocus() {
+        DispatchQueue.main.asyncAfter(deadline: .now() + 2) { [weak self] in
+            guard let self = self, self.isConnected else { return }
+            self.sendRaw(self.jsonLine(["type": "text_focus"]))
+            self.pollTextFocus()
+        }
+    }
+}
