@@ -58,7 +58,7 @@ See [FEATURES.md](FEATURES.md) for the full list.
 
 ## Screenshots
 
-RemoteKey v1.6.13 in action — connected over local WiFi (ping 9 ms):
+RemoteKey v1.6.13 in action — connected over local WiFi:
 
 | Layar | Trackpad | Keyboard |
 | --- | --- | --- |
@@ -67,6 +67,10 @@ RemoteKey v1.6.13 in action — connected over local WiFi (ping 9 ms):
 | Shortcut | Debug | Setup |
 | --- | --- | --- |
 | ![Shortcut tab — Kill App and confirmation keys](assets/screenshots/shortcut.png) | ![Debug tab — connection, ping and server status](assets/screenshots/debug.png) | ![Setup tab — WiFi and USB transports](assets/screenshots/setup.png) |
+
+| Ketik | Slide |
+| --- | --- |
+| ![Ketik tab — type with the native iPhone keyboard](assets/screenshots/ketik.png) | ![Slide tab — Keynote and PowerPoint controls](assets/screenshots/slide.png) |
 
 ## Platform compatibility
 
