@@ -1,6 +1,12 @@
 # RemoteKey — Changelog
 
-Version history, newest first. The current version is **v1.8.0** (build 43).
+Version history, newest first. The current version is **v1.8.1** (build 44).
+
+## v1.8.1 — Fix keyboard not loading (2026-12-07)
+
+- **BUGFIX: the keyboard extension would not load on Ruslim's phone.** After updating to v1.8.0, picking RemoteKey in the globe picker always fell back to the stock iOS keyboard — even after an iPhone restart. The keyboard had last worked on v1.6.20 (proven by screenshot + USB typing test). Prime suspect: the v1.6.22 `loadView()` swap that replaced the root view with a custom `UIInputView` (for key click sounds) — the only change in the v1.6.21–v1.8.0 window that touches how the extension's root view is created. The swap is REMOVED in this release; the stock input view is used again. Packaging, binary, and all other code were verified good before this change, so if the keyboard reappears on v1.8.1 the swap was the culprit.
+- **Key click sounds are off** as a consequence — `playInputClick()` only sounds when the root view adopts `UIInputViewAudioFeedback`, and that custom root view is gone. Haptics still work. Click sounds can be revisited later as their own careful test; a keyboard that appears without clicks beats one that never appears.
+- Translate (v1.8.0) is unchanged and still included. Server unchanged. README + CHANGELOG + FEATURES updated in the same push.
 
 ## v1.8.0 — Keyboard translate, free Google endpoint (2026-12-07)
 
