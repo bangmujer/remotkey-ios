@@ -1,6 +1,13 @@
 # RemoteKey — Changelog
 
-Version history, newest first. The current version is **v1.6.18** (build 37).
+Version history, newest first. The current version is **v1.6.19** (build 38).
+
+## v1.6.19 — RemoteKey keyboard, iOS 27 style: suggestions + full emoji (2026-12-06)
+
+- **Keyboard rebuilt to look and work like the iOS 27 system keyboard:** a suggestion bar on top (current word + two completions from a built-in Indonesian word list — tap a completion to send the rest of the word plus a space), the iOS page layout (letters without a digit row, a 123 page with digits + punctuation, a second #+= symbols page), caps lock (double-tap ⇧, blue key), key popups (the pressed key pops up enlarged, like the system keyboard), and the globe + dismiss keys in their own bottom row.
+- **Full emoji picker:** tap the 😀 key and the keyboard becomes the emoji picker — the same 3,963-emoji Unicode 18.0 dataset as the app's Emoji tab (shared file, no duplication), with a search field ("Cari Emoji", Indonesian keywords like "senyum", "cinta", "kucing"), a grid grouped by category, a recents row, and a category bar (ABC + 🕐 + one icon per group + ⌫). Tap an emoji and it goes straight to the Mac. The text-field filter applies to emoji too.
+- **Two honest iOS limits:** there is no microphone/dictation button — keyboard extensions cannot access the microphone, Apple's rule — and the suggestions are simple prefix completions from a built-in word list, not the system's predictive engine.
+- Server unchanged (app-only release); the v1.6.17 server already has `text_focus`. App: `KeyboardViewController` (rewritten) + `EmojiData.swift` shared into the extension target; README + CHANGELOG + FEATURES updated in the same push.
 
 ## v1.6.18 — RemoteKey keyboard: type to the Mac from any app (2026-12-06)
 
