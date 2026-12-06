@@ -1,6 +1,13 @@
 # RemoteKey — Changelog
 
-Version history, newest first. The current version is **v1.6.15** (build 34).
+Version history, newest first. The current version is **v1.6.16** (build 35).
+
+## v1.6.16 — Background operation (2026-12-06)
+
+- **Tetap jalan di latar belakang** (new toggle in Setup): the app stays alive in the background with silent audio (a 1-second silent WAV looped at volume 0), so the socket stays connected and clipboard sync keeps working even when RemoteKey is not open — copy on the iPhone while using another app and it still lands on the Mac clipboard. Off by default.
+- **Safety net:** a periodic background refresh (`BGAppRefreshTask`, ~15 min earliest) wakes the app to re-arm the keep-alive if iOS killed it under memory pressure and syncs any clipboard change that happened while the app was dead. The refresh is delayed by design (iOS decides the exact time) — the audio keep-alive is the instant path.
+- **Honest costs:** the keep-alive costs battery (the app never sleeps), and iOS can still kill the app when memory is tight. Silent-audio keep-alive would be rejected in App Store review — it is acceptable here because RemoteKey is sideloaded for personal use only, not distributed on the App Store.
+- Server unchanged (app-only release). App: `TransportManager` (AVAudioSession + `AVAudioPlayer` keep-alive, `BGTaskScheduler` refresh, interruption re-arm) + the Setup toggle; README + CHANGELOG + FEATURES updated in the same push.
 
 ## v1.6.15 — Auto clipboard sync iPhone -> Mac (2026-12-06)
 

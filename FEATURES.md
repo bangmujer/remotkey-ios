@@ -68,6 +68,7 @@ Every feature below is implemented in the code in this repository (current versi
 - **Ambil (Grab):** copies the Mac clipboard to the iPhone.
 - **Salin otomatis (Auto-sync, v1.6.14):** a toggle in Setup — once on, every copy on the Mac lands in the iPhone clipboard by itself (long-press → Paste in any iOS app), no Ambil tap needed. Off by default.
 - **Salin otomatis ke Mac (Auto-sync, v1.6.15):** a second toggle in Setup — once on, every copy on the iPhone lands on the Mac clipboard by itself (just ⌘V on the Mac), no Tempel tap needed. iOS rule: RemoteKey must be open when you copy, or opened right after — a closed app cannot watch the clipboard. Off by default.
+- **Tetap jalan di latar belakang (Background keep-alive, v1.6.16):** a toggle in Setup — once on, the app stays alive in the background with silent audio (a 1-second silent WAV looped at volume 0), so the connection stays up and clipboard sync keeps working while other apps are in use. Costs battery; iOS can still kill the app under memory pressure — a periodic background refresh (~15 min earliest, system-decided) re-arms the keep-alive and syncs any missed copy. Silent-audio keep-alive would be rejected in App Store review; it is acceptable here because RemoteKey is sideloaded for personal use only, not distributed on the App Store. Off by default.
 - Emoji pasting needs the current server — `type_text` sends Unicode by UTF-16 length, so astral-plane emoji arrive intact.
 
 ## Debug
