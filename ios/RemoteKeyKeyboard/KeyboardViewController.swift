@@ -283,7 +283,7 @@ final class KeyboardViewController: UIInputViewController {
         transport.onStateChange = { [weak self] in
             DispatchQueue.main.async { self?.refreshStatus() }
         }
-        // v1.6.21: Mac clipboard text (📋 paste key) is typed into the
+        // v1.6.21: Mac clipboard text (Mac paste key) is typed into the
         // Mac like any other text — same text-field gate applies.
         transport.onClipboardText = { [weak self] text in
             guard let self = self else { return }
@@ -331,7 +331,7 @@ final class KeyboardViewController: UIInputViewController {
     // MARK: - UI construction
 
     private func buildUI() {
-        view.backgroundColor = .systemGray6
+        view.backgroundColor = .kbBackground
 
         // Status bar: Mac connection pill + sent preview.
         let statusBar = UIStackView()
@@ -372,7 +372,7 @@ final class KeyboardViewController: UIInputViewController {
             suggestionBar.addArrangedSubview(b)
             if i < 2 {
                 let div = UIView()
-                div.backgroundColor = .systemGray4
+                div.backgroundColor = .kbSpecial
                 div.translatesAutoresizingMaskIntoConstraints = false
                 div.widthAnchor.constraint(equalToConstant: 1).isActive = true
                 suggestionBar.addArrangedSubview(div)
@@ -433,12 +433,8 @@ final class KeyboardViewController: UIInputViewController {
         // Key popup bubble (shown above the pressed key).
         popupLabel.font = .systemFont(ofSize: 28)
         popupLabel.textAlignment = .center
-        popupLabel.backgroundColor = .white
+        popupLabel.backgroundColor = .kbKey
         popupLabel.layer.cornerRadius = 8
-        popupLabel.layer.shadowColor = UIColor.black.cgColor
-        popupLabel.layer.shadowOpacity = 0.25
-        popupLabel.layer.shadowRadius = 4
-        popupLabel.layer.shadowOffset = CGSize(width: 0, height: 2)
         popupLabel.isHidden = true
         popupLabel.translatesAutoresizingMaskIntoConstraints = false
         view.addSubview(popupLabel)
@@ -586,7 +582,7 @@ final class KeyboardViewController: UIInputViewController {
         case .nav:
             // v1.6.21: navigation page — Esc/Tab, Mac clipboard paste,
             // Cmd shortcuts, then inverted-T arrows.
-            keysStack.addArrangedSubview(makeRow(titles: ["Esc", "Tab", "📋", "↩", "⧉", "⎘"]))
+            keysStack.addArrangedSubview(makeRow(titles: ["Esc", "Tab", "Mac", "↩", "⧉", "⎘"]))
             keysStack.addArrangedSubview(makeCenteredKey("↑"))
             keysStack.addArrangedSubview(makeRow(titles: ["←", "↓", "→"]))
             keysStack.addArrangedSubview(makeBottomRow(toggleTitle: "ABC"))
@@ -669,7 +665,10 @@ final class KeyboardViewController: UIInputViewController {
         toggle.titleLabel?.font = .systemFont(ofSize: 15)
         toggle.widthAnchor.constraint(equalToConstant: 56).isActive = true
         let emoji = makeKey("😀")
-        emoji.titleLabel?.font = .systemFont(ofSize: 20)
+        // v2: glyph SF Symbol, bukan emoji — dispatch tetap lewat title "😀" di makeKey.
+        emoji.setTitle("", for: .normal)
+        emoji.setImage(UIImage(systemName: "face.smiling"), for: .normal)
+        emoji.tintColor = .label
         emoji.widthAnchor.constraint(equalToConstant: 56).isActive = true
         // Space gets its own button: visible label "space", sends " ".
         // v1.6.21: swiping left/right on it moves the Mac text cursor
@@ -678,12 +677,8 @@ final class KeyboardViewController: UIInputViewController {
         space.setTitle("space", for: .normal)
         space.titleLabel?.font = .systemFont(ofSize: 13)
         space.setTitleColor(.secondaryLabel, for: .normal)
-        space.backgroundColor = .white
-        space.layer.cornerRadius = 5
-        space.layer.shadowColor = UIColor.black.cgColor
-        space.layer.shadowOpacity = 0.15
-        space.layer.shadowRadius = 0.5
-        space.layer.shadowOffset = CGSize(width: 0, height: 1)
+        space.backgroundColor = .kbKey
+        space.layer.cornerRadius = 6
         space.addTarget(self, action: #selector(spaceTapped), for: .touchUpInside)
         let pan = UIPanGestureRecognizer(target: self, action: #selector(spacePan(_:)))
         space.addGestureRecognizer(pan)
@@ -701,12 +696,8 @@ final class KeyboardViewController: UIInputViewController {
         key.setTitle(title, for: .normal)
         key.titleLabel?.font = .systemFont(ofSize: 20)
         key.setTitleColor(.label, for: .normal)
-        key.backgroundColor = .white
-        key.layer.cornerRadius = 5
-        key.layer.shadowColor = UIColor.black.cgColor
-        key.layer.shadowOpacity = 0.15
-        key.layer.shadowRadius = 0.5
-        key.layer.shadowOffset = CGSize(width: 0, height: 1)
+        key.backgroundColor = .kbKey
+        key.layer.cornerRadius = 6
         key.addTarget(self, action: #selector(keyTouchDown(_:)), for: .touchDown)
         key.addTarget(self, action: #selector(keyTouchUp(_:)), for: [.touchUpInside, .touchUpOutside, .touchCancel])
         if title == "⇧" {
@@ -735,7 +726,7 @@ final class KeyboardViewController: UIInputViewController {
             styleSpecialKey(key)
             key.titleLabel?.font = .systemFont(ofSize: 15)
             key.addTarget(self, action: #selector(tabTapped), for: .touchUpInside)
-        } else if title == "📋" {
+        } else if title == "Mac" {
             styleSpecialKey(key)
             key.addTarget(self, action: #selector(pasteMacClipboard), for: .touchUpInside)
         } else if title == "↩" {
@@ -771,17 +762,17 @@ final class KeyboardViewController: UIInputViewController {
     }
 
     private func styleSpecialKey(_ key: UIButton) {
-        key.backgroundColor = .systemGray4
+        key.backgroundColor = .kbSpecial
     }
 
     private func styleShiftKey(_ key: UIButton) {
         if capsLock {
-            key.backgroundColor = .systemBlue
+            key.backgroundColor = .kbAccent
             key.setTitleColor(.white, for: .normal)
         } else if shifted {
-            key.backgroundColor = .systemGray2
+            key.backgroundColor = .kbSpecialActive
         } else {
-            key.backgroundColor = .systemGray4
+            key.backgroundColor = .kbSpecial
         }
     }
 
@@ -970,8 +961,8 @@ final class KeyboardViewController: UIInputViewController {
     }
 
     private func refreshAccessoryToggles() {
-        navToggleButton?.backgroundColor = (page == .nav) ? .systemGray3 : .clear
-        numRowToggleButton?.backgroundColor = showNumberRow ? .systemGray3 : .clear
+        navToggleButton?.backgroundColor = (page == .nav) ? .kbSpecialActive : .clear
+        numRowToggleButton?.backgroundColor = showNumberRow ? .kbSpecialActive : .clear
     }
 
     @objc private func navToggleTapped() {
@@ -1039,7 +1030,7 @@ final class KeyboardViewController: UIInputViewController {
     }
 
     @objc private func pasteMacClipboard() {
-        // 📋 key: fetch the Mac clipboard and type it. The text
+        // Mac key: fetch the Mac clipboard and type it. The text
         // arrives via transport.onClipboardText (set in viewDidLoad)
         // and is sent with the same text-field gate as typing.
         tapHaptic()
@@ -1119,12 +1110,8 @@ final class KeyboardViewController: UIInputViewController {
         stack.axis = .horizontal
         stack.spacing = 2
         stack.distribution = .fillEqually
-        stack.backgroundColor = .systemGray5
+        stack.backgroundColor = .kbBackground
         stack.layer.cornerRadius = 8
-        stack.layer.shadowColor = UIColor.black.cgColor
-        stack.layer.shadowOpacity = 0.25
-        stack.layer.shadowRadius = 4
-        stack.layer.shadowOffset = CGSize(width: 0, height: 2)
         stack.isLayoutMarginsRelativeArrangement = true
         stack.layoutMargins = UIEdgeInsets(top: 4, left: 4, bottom: 4, right: 4)
         for variant in variants {
@@ -1132,8 +1119,8 @@ final class KeyboardViewController: UIInputViewController {
             b.setTitle(variant, for: .normal)
             b.titleLabel?.font = .systemFont(ofSize: 20)
             b.setTitleColor(.label, for: .normal)
-            b.backgroundColor = .white
-            b.layer.cornerRadius = 5
+            b.backgroundColor = .kbKey
+            b.layer.cornerRadius = 6
             b.addTarget(self, action: #selector(accentVariantTapped(_:)), for: .touchUpInside)
             stack.addArrangedSubview(b)
         }
@@ -1301,25 +1288,25 @@ final class KeyboardViewController: UIInputViewController {
 
     private func refreshStatus() {
         if !hasFullAccess {
-            statusDot.backgroundColor = .systemRed
+            statusDot.backgroundColor = .kbDanger
             statusLabel.text = "Nyalakan Allow Full Access di Settings"
         } else if !transport.hasPairedHost {
-            statusDot.backgroundColor = .systemRed
+            statusDot.backgroundColor = .kbDanger
             // v1.6.20: with no saved server the keyboard scans the USB
             // tether subnet itself (172.20.10.2/.3/.4) — if the cable
             // is in, it connects anyway; this text only shows when
             // even that scan found nothing.
             statusLabel.text = "Buka RemoteKey dulu / colok kabel USB"
         } else if !transport.isConnected {
-            statusDot.backgroundColor = .systemOrange
+            statusDot.backgroundColor = .kbSearching
             statusLabel.text = "Menghubungkan ke Mac…"
         } else if transport.macTextFocus == false {
-            statusDot.backgroundColor = .systemOrange
+            statusDot.backgroundColor = .kbSearching
             statusLabel.text = transport.macFrontApp.isEmpty
                 ? "Mac bukan di kolom teks"
                 : "\(transport.macFrontApp) — bukan kolom teks"
         } else if transport.macTextFocus == true {
-            statusDot.backgroundColor = .systemGreen
+            statusDot.backgroundColor = .kbSuccess
             statusLabel.text = transport.macFrontApp.isEmpty
                 ? "Mac di kolom teks"
                 : "\(transport.macFrontApp) — kolom teks"
@@ -1330,7 +1317,20 @@ final class KeyboardViewController: UIInputViewController {
     }
 }
 
+/// Liquid Glass v2 — satu aksen + warna status, sisanya abu-abu sistem.
+private extension UIColor {
+    static let kbBackground = UIColor(red: 0x1C / 255, green: 0x1C / 255, blue: 0x1E / 255, alpha: 1)
+    static let kbKey = UIColor(red: 0x2C / 255, green: 0x2C / 255, blue: 0x2E / 255, alpha: 1)
+    static let kbSpecial = UIColor(red: 0x3A / 255, green: 0x3A / 255, blue: 0x3C / 255, alpha: 1)
+    static let kbSpecialActive = UIColor(red: 0x48 / 255, green: 0x48 / 255, blue: 0x4A / 255, alpha: 1)
+    static let kbAccent = UIColor(red: 0x0A / 255, green: 0x84 / 255, blue: 0xFF / 255, alpha: 1)
+    static let kbSuccess = UIColor(red: 0x30 / 255, green: 0xD1 / 255, blue: 0x58 / 255, alpha: 1)
+    static let kbSearching = UIColor(red: 0xFF / 255, green: 0xD6 / 255, blue: 0x0A / 255, alpha: 1)
+    static let kbDanger = UIColor(red: 0xFF / 255, green: 0x45 / 255, blue: 0x3A / 255, alpha: 1)
+}
+
 // MARK: - Emoji grid
+
 
 private final class EmojiCell: UICollectionViewCell {
     let label = UILabel()
