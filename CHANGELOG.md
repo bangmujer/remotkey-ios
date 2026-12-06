@@ -1,6 +1,12 @@
 # RemoteKey — Changelog
 
-Version history, newest first. The current version is **v1.7.0** (build 42).
+Version history, newest first. The current version is **v1.8.0** (build 43).
+
+## v1.8.0 — Keyboard translate, free Google endpoint (2026-12-07)
+
+- **Translate in the keyboard (Gboard-style):** tap the **A→B** key in the accessory row and the keyboard switches to translate mode — type the source text on the keyboard itself (the keyboard cannot read text already on the Mac), pick the target language (EN / ID, source auto-detected), tap **Terjemah**, and the result appears with a **Kirim ke Mac** button that types it into the Mac. Return also triggers translate; the keyboard grows taller in translate mode so the keys keep their size; translate and emoji modes are mutually exclusive.
+- **Engine: free Google web endpoint (`translate.googleapis.com`, `client=gtx`) — no API key, no account, no billing.** Chosen by Ruslim as the first engine ("ini aja dulu"); Microsoft Translator (2M chars/month free) and Apple on-device (iOS 26 only) were compared and kept as later options. Honest limits, stated in code and docs: the endpoint is UNOFFICIAL — Google can rate-limit it (HTTP 429) or block it at any time. The keyboard shows a plain failure message ("Google membatasi sementara (429) — coba lagi sebentar lagi", no connection, unreadable response) and never hangs; tapping Terjemah retries. The translator lives in its own file (`GoogleFreeTranslator.swift`) so a key-based engine can replace it without touching the keyboard UI. Note: the endpoint returned 429 from Muse's sandbox (shared egress IP) — on a real iPhone it should work, but that block is exactly the fragility to watch for.
+- Server unchanged (extension-only release). README + CHANGELOG + FEATURES updated in the same push.
 
 ## v1.7.0 — Liquid Glass v2 redesign (2026-12-07)
 
