@@ -95,6 +95,7 @@ Itulah yang membuat shortcut, tombol F, dan kolom password bisa jalan.
 {"type":"clipboard_get"}
 {"type":"clipboard_sync","enabled":true}
 {"type":"clipboard_set","text":"halo dari iPhone"}
+{"type":"text_focus"}
 {"type":"ping"}
 {"type":"debug","cmd":"status"}
 {"type":"media","name":"volumeup"}
@@ -189,6 +190,14 @@ Itulah yang membuat shortcut, tombol F, dan kolom password bisa jalan.
   atau error; teks di atas 256 KB ditolak. Server juga mencatat
   teksnya sebagai `state["last"]` supaya loop sync tidak
   mengembalikannya ke iPhone yang sama.
+- `text_focus` (v1.6.17): `{"type":"text_focus"}` — app menanyakan
+  apakah Mac sedang di kolom teks yang bisa diedit. Server mengecek
+  elemen fokus via Accessibility API (role `AXTextField`/`AXTextArea`
+  atau `AXEditable` true) dan membalas
+  `{"type":"text_focus","focused":true/false/null,"app":"Notes","role":"AXTextArea"}`.
+  `focused` null = tidak bisa ditentukan (app menganggap boleh).
+  App mem-poll tiap 2 detik selagi terhubung; dipakai gerbang ketik
+  (Ketik/Layar/Tempel) + pill status.
 - `ping` (v1.6.4): heartbeat — app mengirim satu tiap 15 detik saat
   tersambung, server membalas `{"type":"pong"}`. Menjaga soket tetap
   hidup melewati AP/router yang memutus koneksi idle, dan membuat

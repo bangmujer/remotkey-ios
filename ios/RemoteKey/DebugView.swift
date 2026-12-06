@@ -33,6 +33,8 @@ struct DebugView: View {
                     .font(.subheadline).fontWeight(.semibold)
                 if let s = transport.serverDebug {
                     debugRow("Aksesibilitas", s.accessibility == true ? "OK — injeksi diizinkan" : s.accessibility == false ? "BELUM DIBERIKAN — injeksi diblokir macOS" : "Tidak diketahui")
+                    // v1.6.17: fokus kolom teks Mac (dicek tiap 2 detik).
+                    debugRow("Kolom teks Mac", transport.macTextFocus == true ? "Ya — \(transport.macFrontApp)" : transport.macTextFocus == false ? "Bukan — \(transport.macFrontApp) (\(transport.macFocusRole))" : "Tidak diketahui")
                     debugRow("Uptime server", uptimeText(s.uptimeSec))
                     debugRow("Pesan diterima server", "\(s.messages) (tombol \(s.keys), teks \(s.texts), klik \(s.clicks), mouse \(s.mouse))")
                     debugRow("Klien terhubung", "\(s.clients)")
