@@ -5,10 +5,10 @@ import UIKit
 /// mouse cursor), snippets (type an abbreviation, hit space, it
 /// expands to full text — managed in the app's Setup), English
 /// suggestions (ID/EN wordlist toggle, also in Setup), emoji skin
-/// tones (long-press a person emoji in the picker), keyboard click
-/// sounds (playInputClick on every key), and word delete (hold
-/// Backspace ~1s, it switches from letters to whole words,
-/// Option+Backspace, iOS-style).
+/// tones (long-press a person emoji in the picker), and word delete
+/// (hold Backspace ~1s, it switches from letters to whole words,
+/// Option+Backspace, iOS-style). Keyboard click sounds were part of
+/// v1.6.22 but are DISABLED since v1.8.1 (see below).
 ///
 /// Still Mac-only: keys send to the Mac and are NOT inserted into
 /// the local field. The text-field filter (v1.6.17) applies to every
@@ -16,17 +16,19 @@ import UIKit
 /// button (keyboard extensions cannot access the microphone), and
 /// suggestions are simple prefix completions from built-in word
 /// lists — not the system's predictive engine.
-/// v1.6.22 (fix): the keyboard's root view must adopt
-/// UIInputViewAudioFeedback for UIDevice.playInputClick() to make any
-/// sound — a plain UIView root plays nothing, and a subview adopting
-/// the protocol doesn't count either. With this, clicks follow
-/// Settings › Sounds & Haptics › Keyboard Feedback › Sound, like the
-/// system keyboard (and, like any keyboard sound, need Allow Full
-/// Access — already required for networking).
-final class ClickableInputView: UIInputView, UIInputViewAudioFeedback {
-    var enableInputClicksWhenVisible: Bool { true }
-}
-
+/// v1.8.1: the click-sound root view is GONE. v1.6.22 swapped the
+/// root view in loadView() for a UIInputView adopting
+/// UIInputViewAudioFeedback so UIDevice.playInputClick() could sound.
+/// That swap is the prime suspect for the keyboard failing to load
+/// on Ruslim's phone: the keyboard worked on v1.6.20 (no swap) and
+/// has not appeared once since (v1.6.22–v1.8.0, all with the swap —
+/// picking RemoteKey in the globe picker always falls back to the
+/// stock keyboard, even after an iPhone restart; packaging and
+/// binary were verified good). A keyboard that appears without
+/// click sounds beats one that never appears, so the swap is out
+/// and playInputClick() below is now a silent no-op. If the
+/// keyboard comes back on v1.8.1, the swap was the culprit; click
+/// sounds can be revisited later, carefully, as their own test.
 final class KeyboardViewController: UIInputViewController {
     private let transport = KeyboardTransport()
 
@@ -268,19 +270,6 @@ final class KeyboardViewController: UIInputViewController {
     ]
 
     // MARK: - Lifecycle
-
-    override func loadView() {
-        super.loadView()
-        // v1.6.22 (fix): swap the default root view for the
-        // audio-feedback one so key clicks can sound. Keeps the
-        // system's frame/style so layout is unchanged.
-        let system = inputView
-        let input = ClickableInputView(frame: system?.frame ?? .zero, inputViewStyle: system?.inputViewStyle ?? .keyboard)
-        input.allowsSelfSizing = system?.allowsSelfSizing ?? false
-        input.autoresizingMask = system?.autoresizingMask ?? []
-        input.translatesAutoresizingMaskIntoConstraints = system?.translatesAutoresizingMaskIntoConstraints ?? true
-        if viewIfLoaded !== input { view = input }
-    }
 
     override func viewDidLoad() {
         super.viewDidLoad()
@@ -1061,11 +1050,11 @@ final class KeyboardViewController: UIInputViewController {
     private func tapHaptic() {
         haptic.impactOccurred()
         haptic.prepare()
-        // v1.6.22 (fix): playInputClick lives on UIDevice, not on the
-        // view controller — the bare call didn't compile (run #178).
-        // It only sounds because the root view is a
-        // ClickableInputView (UIInputViewAudioFeedback) and the user
-        // has Allow Full Access + keyboard clicks on in Settings.
+        // v1.8.1: the playInputClick call stays but is a silent
+        // no-op now — it only sounds when the root view adopts
+        // UIInputViewAudioFeedback, and that custom root view was
+        // removed in v1.8.1 (it is suspected of breaking keyboard
+        // loading on-device). Haptics above still fire.
         UIDevice.current.playInputClick()
     }
 
