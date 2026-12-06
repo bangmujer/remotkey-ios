@@ -33,6 +33,23 @@ final class KeyboardViewController: UIInputViewController {
     private enum Page { case letters, numbers, symbols, nav }
     private var page: Page = .letters
     private var pageBeforeNav: Page = .letters
+
+    // v1.8.0: translate mode — type the source text on this keyboard,
+    // translate it with the free Google endpoint, send the result to
+    // the Mac. The keyboard cannot read text already on the Mac, so
+    // the source lives in the keyboard itself.
+    private var translateMode = false
+    private var translateSource = ""
+    private var translateTarget = "en" // "en" or "id"
+    private var translateResult: String?
+    private var translateBusy = false
+    private let translateBar = UIStackView()
+    private let translateSourceLabel = UILabel()
+    private let translateTargetControl = UISegmentedControl(items: ["EN", "ID"])
+    private let translateButton = UIButton(type: .system)
+    private let translateResultLabel = UILabel()
+    private let translateSendButton = UIButton(type: .system)
+    private var translateToggleButton: UIButton?
     private var shifted = false
     private var capsLock = false
     private var emojiMode = false
@@ -385,6 +402,53 @@ final class KeyboardViewController: UIInputViewController {
 
         buildEmojiPicker()
 
+        // Translate bar (v1.8.0): hidden unless translate mode is on.
+        // Source text is typed on this keyboard into the label below;
+        // the result appears underneath with a Kirim ke Mac button.
+        translateBar.axis = .vertical
+        translateBar.spacing = 4
+        translateBar.isHidden = true
+        let translateSrcRow = UIStackView()
+        translateSrcRow.axis = .horizontal
+        translateSrcRow.spacing = 6
+        translateSrcRow.alignment = .center
+        translateSourceLabel.font = .systemFont(ofSize: 15)
+        translateSourceLabel.numberOfLines = 2
+        translateSourceLabel.setContentHuggingPriority(.defaultLow, for: .horizontal)
+        translateTargetControl.selectedSegmentIndex = 0
+        translateTargetControl.widthAnchor.constraint(equalToConstant: 92).isActive = true
+        translateTargetControl.addTarget(self, action: #selector(translateTargetChanged), for: .valueChanged)
+        translateButton.setTitle("Terjemah", for: .normal)
+        translateButton.titleLabel?.font = .systemFont(ofSize: 15, weight: .semibold)
+        translateButton.setTitleColor(.white, for: .normal)
+        translateButton.backgroundColor = .kbAccent
+        translateButton.layer.cornerRadius = 6
+        translateButton.contentEdgeInsets = UIEdgeInsets(top: 6, left: 10, bottom: 6, right: 10)
+        translateButton.addTarget(self, action: #selector(translateTapped), for: .touchUpInside)
+        translateSrcRow.addArrangedSubview(translateSourceLabel)
+        translateSrcRow.addArrangedSubview(translateTargetControl)
+        translateSrcRow.addArrangedSubview(translateButton)
+        let translateResRow = UIStackView()
+        translateResRow.axis = .horizontal
+        translateResRow.spacing = 6
+        translateResRow.alignment = .center
+        translateResultLabel.font = .systemFont(ofSize: 15)
+        translateResultLabel.textColor = .secondaryLabel
+        translateResultLabel.numberOfLines = 2
+        translateResultLabel.setContentHuggingPriority(.defaultLow, for: .horizontal)
+        translateSendButton.setTitle("Kirim ke Mac", for: .normal)
+        translateSendButton.titleLabel?.font = .systemFont(ofSize: 15, weight: .semibold)
+        translateSendButton.setTitleColor(.white, for: .normal)
+        translateSendButton.backgroundColor = .kbAccent
+        translateSendButton.layer.cornerRadius = 6
+        translateSendButton.contentEdgeInsets = UIEdgeInsets(top: 6, left: 10, bottom: 6, right: 10)
+        translateSendButton.isHidden = true
+        translateSendButton.addTarget(self, action: #selector(translateSendTapped), for: .touchUpInside)
+        translateResRow.addArrangedSubview(translateResultLabel)
+        translateResRow.addArrangedSubview(translateSendButton)
+        translateBar.addArrangedSubview(translateSrcRow)
+        translateBar.addArrangedSubview(translateResRow)
+
         // Bottom accessory row: globe left, nav + number-row toggles
         // (v1.6.21), dismiss right.
         accessoryRow.axis = .horizontal
@@ -405,6 +469,12 @@ final class KeyboardViewController: UIInputViewController {
         numToggle.widthAnchor.constraint(equalToConstant: 44).isActive = true
         numToggle.addTarget(self, action: #selector(numRowToggleTapped), for: .touchUpInside)
         numRowToggleButton = numToggle
+        let translateToggle = UIButton(type: .system)
+        translateToggle.setTitle("A→B", for: .normal)
+        translateToggle.titleLabel?.font = .systemFont(ofSize: 13)
+        translateToggle.widthAnchor.constraint(equalToConstant: 44).isActive = true
+        translateToggle.addTarget(self, action: #selector(translateToggleTapped), for: .touchUpInside)
+        translateToggleButton = translateToggle
         let dismiss = UIButton(type: .system)
         dismiss.setTitle("⌄", for: .normal)
         dismiss.titleLabel?.font = .systemFont(ofSize: 20)
@@ -414,11 +484,13 @@ final class KeyboardViewController: UIInputViewController {
         accessoryRow.addArrangedSubview(globe)
         accessoryRow.addArrangedSubview(navToggle)
         accessoryRow.addArrangedSubview(numToggle)
+        accessoryRow.addArrangedSubview(translateToggle)
         accessoryRow.addArrangedSubview(spacer)
         accessoryRow.addArrangedSubview(dismiss)
         refreshAccessoryToggles()
+        refreshTranslateBar()
 
-        let root = UIStackView(arrangedSubviews: [statusBar, suggestionBar, keysStack, emojiContainer, accessoryRow])
+        let root = UIStackView(arrangedSubviews: [statusBar, suggestionBar, translateBar, keysStack, emojiContainer, accessoryRow])
         root.axis = .vertical
         root.spacing = 6
         root.translatesAutoresizingMaskIntoConstraints = false
@@ -810,6 +882,14 @@ final class KeyboardViewController: UIInputViewController {
         // v1.6.21: auto-capitalize the first letter after ". ".
         let send = (currentWord.isEmpty && sentPreview.hasSuffix(". ")) ? ch.uppercased() : ch
         tapHaptic()
+        if translateMode {
+            // v1.8.0: type into the local translate source instead.
+            let t = (translateSource.isEmpty || translateSource.hasSuffix(". ")) ? send.uppercased() : send
+            translateSource += t
+            if shifted && !capsLock { shifted = false; rebuildKeys() }
+            refreshTranslateBar()
+            return
+        }
         if transport.sendText(send) {
             sentPreview += send
             currentWord += send
@@ -831,6 +911,11 @@ final class KeyboardViewController: UIInputViewController {
         }
         hideAccentPopup()
         tapHaptic()
+        if translateMode {
+            translateSource += " "
+            refreshTranslateBar()
+            return
+        }
         // v1.6.22: snippet expansion — if the word just typed is a
         // snippet key, erase it and type the full text instead, then
         // the space lands after the expansion as usual.
@@ -852,6 +937,14 @@ final class KeyboardViewController: UIInputViewController {
     @objc private func backspaceTapped() {
         hideAccentPopup()
         tapHaptic()
+        if translateMode {
+            translateSource = String(translateSource.dropLast())
+            translateResult = nil
+            translateSendButton.isHidden = true
+            translateResultLabel.text = ""
+            refreshTranslateBar()
+            return
+        }
         if transport.sendKey(code: 51) {
             sentPreview = String(sentPreview.dropLast())
             currentWord = String(currentWord.dropLast())
@@ -892,6 +985,18 @@ final class KeyboardViewController: UIInputViewController {
     /// v1.6.22: delete one whole word (Option+Backspace on macOS).
     private func deleteWord() {
         tapHaptic()
+        if translateMode {
+            if let lastSpace = translateSource.lastIndex(of: " ") {
+                translateSource = String(translateSource[..<lastSpace])
+            } else {
+                translateSource = ""
+            }
+            translateResult = nil
+            translateSendButton.isHidden = true
+            translateResultLabel.text = ""
+            refreshTranslateBar()
+            return
+        }
         if transport.sendKey(code: 51, mods: ["alt"]) {
             // Preview bookkeeping: drop the last word.
             if let lastSpace = sentPreview.lastIndex(of: " ") {
@@ -908,6 +1013,10 @@ final class KeyboardViewController: UIInputViewController {
     @objc private func returnTapped() {
         hideAccentPopup()
         tapHaptic()
+        if translateMode {
+            translateTapped()
+            return
+        }
         if transport.sendKey(code: 36) {
             sentPreview = ""
             currentWord = ""
@@ -963,6 +1072,7 @@ final class KeyboardViewController: UIInputViewController {
     private func refreshAccessoryToggles() {
         navToggleButton?.backgroundColor = (page == .nav) ? .kbSpecialActive : .clear
         numRowToggleButton?.backgroundColor = showNumberRow ? .kbSpecialActive : .clear
+        translateToggleButton?.backgroundColor = translateMode ? .kbSpecialActive : .clear
     }
 
     @objc private func navToggleTapped() {
@@ -981,6 +1091,97 @@ final class KeyboardViewController: UIInputViewController {
         showNumberRow.toggle()
         UserDefaults(suiteName: KeyboardTransport.appGroupID)?.set(showNumberRow, forKey: "remotekey.showNumberRow")
         rebuildKeys()
+    }
+
+    // MARK: - v1.8.0: translate mode (free Google endpoint)
+
+    @objc private func translateToggleTapped() {
+        tapHaptic()
+        setTranslateMode(!translateMode)
+    }
+
+    /// Translate mode on/off. While on, letter/space/backspace/return
+    /// keys type into the local source text instead of the Mac, the
+    /// suggestion bar hides, and the emoji picker stays off — the two
+    /// modes are mutually exclusive.
+    private func setTranslateMode(_ on: Bool) {
+        translateMode = on
+        if on { setEmojiMode(false) }
+        translateBar.isHidden = !on
+        suggestionBar.isHidden = on
+        // The bar adds ~70pt — grow the keyboard so the keys keep
+        // their full height, like emoji mode does (360).
+        heightConstraint?.constant = on ? 390 : 320
+        view.layoutIfNeeded()
+        if !on {
+            translateResult = nil
+            translateSendButton.isHidden = true
+            translateResultLabel.text = ""
+        }
+        refreshTranslateBar()
+        refreshAccessoryToggles()
+    }
+
+    private func refreshTranslateBar() {
+        translateSourceLabel.text = translateSource.isEmpty ? "Ketik teks yang mau diterjemah…" : translateSource
+        translateSourceLabel.textColor = translateSource.isEmpty ? .secondaryLabel : .label
+        translateTargetControl.selectedSegmentIndex = translateTarget == "en" ? 0 : 1
+        let ready = !translateSource.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && !translateBusy
+        translateButton.isEnabled = ready
+        translateButton.alpha = ready ? 1 : 0.5
+    }
+
+    @objc private func translateTargetChanged() {
+        translateTarget = translateTargetControl.selectedSegmentIndex == 0 ? "en" : "id"
+        // A previous result was for the other direction — clear it.
+        translateResult = nil
+        translateSendButton.isHidden = true
+        translateResultLabel.text = ""
+    }
+
+    @objc private func translateTapped() {
+        let text = translateSource.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !text.isEmpty, !translateBusy else { return }
+        hideAccentPopup()
+        tapHaptic()
+        translateBusy = true
+        translateResultLabel.text = "Menerjemahkan…"
+        translateResultLabel.textColor = .secondaryLabel
+        translateSendButton.isHidden = true
+        refreshTranslateBar()
+        GoogleFreeTranslator.translate(text, to: translateTarget) { [weak self] result in
+            guard let self = self else { return }
+            self.translateBusy = false
+            switch result {
+            case .success(let out):
+                self.translateResult = out.text
+                self.translateResultLabel.text = out.text
+                self.translateResultLabel.textColor = .label
+                self.translateSendButton.isHidden = false
+            case .failure(let error):
+                self.translateResult = nil
+                self.translateResultLabel.text = error.userMessage
+                self.translateResultLabel.textColor = .secondaryLabel
+                self.translateSendButton.isHidden = true
+            }
+            self.refreshTranslateBar()
+        }
+    }
+
+    @objc private func translateSendTapped() {
+        guard let result = translateResult, !result.isEmpty else { return }
+        tapHaptic()
+        if transport.sendText(result) {
+            sentPreview += result
+            currentWord = ""
+            refreshPreview()
+            // Ready for the next sentence; translate mode stays on.
+            translateSource = ""
+            translateResult = nil
+            translateSendButton.isHidden = true
+            translateResultLabel.text = ""
+            refreshTranslateBar()
+        }
     }
 
     // MARK: Nav-page keys (macOS keycodes: Esc 53, Tab 48,
@@ -1041,6 +1242,9 @@ final class KeyboardViewController: UIInputViewController {
     // MARK: Spacebar cursor (Gboard-style)
 
     @objc private func spacePan(_ gesture: UIPanGestureRecognizer) {
+        // v1.8.0: in translate mode the spacebar types locally — a
+        // swipe must not move the Mac cursor.
+        if translateMode { return }
         let x = gesture.location(in: gesture.view).x
         switch gesture.state {
         case .began:
@@ -1145,6 +1349,11 @@ final class KeyboardViewController: UIInputViewController {
         } else {
             hideAccentPopup()
             tapHaptic()
+            if translateMode {
+                translateSource += variant
+                refreshTranslateBar()
+                return
+            }
             if transport.sendText(variant) {
                 sentPreview += variant
                 currentWord += variant
@@ -1203,6 +1412,8 @@ final class KeyboardViewController: UIInputViewController {
     // MARK: - Emoji mode
 
     @objc private func emojiTapped() {
+        // v1.8.0: emoji picker and translate mode are exclusive.
+        if translateMode { setTranslateMode(false) }
         setEmojiMode(true)
     }
 

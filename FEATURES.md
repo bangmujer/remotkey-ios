@@ -1,6 +1,6 @@
 # RemoteKey — Features
 
-Every feature below is implemented in the code in this repository (current version: **v1.7.0**). The app has two screens — **Remote** (the controls) and **Setup** (all connection settings) — and eight control tabs: Trackpad, Keyboard, Shortcut, Simbol, Layar, Slide, Ketik, Debug.
+Every feature below is implemented in the code in this repository (current version: **v1.8.0**). The app has two screens — **Remote** (the controls) and **Setup** (all connection settings) — and eight control tabs: Trackpad, Keyboard, Shortcut, Simbol, Layar, Slide, Ketik, Debug.
 
 ## Connectivity
 
@@ -101,6 +101,7 @@ Every feature below is implemented in the code in this repository (current versi
 
 ## Design & Layout
 
+- **Translate in the keyboard (v1.8.0):** tap the A→B key in the accessory row — type the source text on the keyboard itself, pick target EN / ID (source auto-detected), tap Terjemah, then Kirim ke Mac types the result into the Mac. Engine: free Google web endpoint (`translate.googleapis.com`, no key/account/billing) — unofficial, so Google may rate-limit it (429) and the keyboard shows a plain retry message instead of hanging. Return also triggers translate; translate and emoji modes are mutually exclusive.
 - Liquid Glass v2 design (v1.7.0): one solid blue accent #0A84FF for primary actions; green #30D158 / yellow #FFD60A / red #FF453A only for connection status; flat dark cards #1C1C1E (radius 12) and keys #2C2C2E (radius 6) on black; system fonts; no gradients, no blur on cards, no glow, no emoji as UI icons — dark-only, built with plain SwiftUI/UIKit components.
 - Adaptive layout for iPhone and iPad: taller keys on iPad (56 pt vs 46 pt portrait / 34 pt landscape on iPhone), content capped at 860 pt on regular-width screens.
 - Tab navigation is a horizontally scrollable chip row that auto-scrolls to the active tab.
