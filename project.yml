@@ -61,8 +61,8 @@ targets:
       base:
         PRODUCT_NAME: "RemoteKey"
         PRODUCT_BUNDLE_IDENTIFIER: com.bangmujer.remotekey
-        MARKETING_VERSION: "1.6.18"
-        CURRENT_PROJECT_VERSION: "37"
+        MARKETING_VERSION: "1.6.19"
+        CURRENT_PROJECT_VERSION: "38"
         SWIFT_VERSION: "5.10"
         TARGETED_DEVICE_FAMILY: "1,2"
         IPHONEOS_DEPLOYMENT_TARGET: "16.0"
@@ -90,6 +90,10 @@ targets:
     deploymentTarget: "16.0"
     sources:
       - path: ios/RemoteKeyKeyboard
+      # v1.6.19: emoji picker memakai dataset yang sama dengan tab
+      # Emoji di app (3.963 emoji) — file yang sama di-compile ke
+      # kedua target, tanpa duplikasi.
+      - path: ios/RemoteKey/EmojiData.swift
     # LESSON (sama seperti app): file di info.path di-generate ulang
     # tiap `xcodegen generate` — custom keys di info.properties.
     # Path dibedakan dari app (Info.plist di root) agar tidak tabrakan.
@@ -115,8 +119,8 @@ targets:
       base:
         PRODUCT_NAME: "RemoteKeyKeyboard"
         PRODUCT_BUNDLE_IDENTIFIER: com.bangmujer.remotekey.keyboard
-        MARKETING_VERSION: "1.6.18"
-        CURRENT_PROJECT_VERSION: "37"
+        MARKETING_VERSION: "1.6.19"
+        CURRENT_PROJECT_VERSION: "38"
         SWIFT_VERSION: "5.10"
         TARGETED_DEVICE_FAMILY: "1,2"
         IPHONEOS_DEPLOYMENT_TARGET: "16.0"

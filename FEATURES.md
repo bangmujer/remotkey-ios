@@ -1,6 +1,6 @@
 # RemoteKey — Features
 
-Every feature below is implemented in the code in this repository (current version: **v1.6.18**). The app has two screens — **Remote** (the controls) and **Setup** (all connection settings) — and eight control tabs: Trackpad, Keyboard, Shortcut, Simbol, Layar, Slide, Ketik, Debug.
+Every feature below is implemented in the code in this repository (current version: **v1.6.19**). The app has two screens — **Remote** (the controls) and **Setup** (all connection settings) — and eight control tabs: Trackpad, Keyboard, Shortcut, Simbol, Layar, Slide, Ketik, Debug.
 
 ## Connectivity
 
@@ -31,7 +31,8 @@ Every feature below is implemented in the code in this repository (current versi
 
 - **Custom iOS keyboard** (`RemoteKeyKeyboard` extension): enable in Settings → General → Keyboard → Keyboards → Add New Keyboard → RemoteKey, then turn on **Allow Full Access** (required — without it iOS blocks the keyboard's network access entirely). In any app (Facebook, Threads, Notes, …) tap the globe key to switch to it and type — keystrokes go straight to the Mac, not into the local field.
 - **The system keyboard stays local-only:** typing with Apple's keyboard in Facebook never reaches the Mac. Only the RemoteKey keyboard sends to the Mac.
-- **Status pill + preview:** the keyboard shows the Mac state live (green = Mac in a text field, orange = not in a text field, gray = checking, red = no saved server / Full Access off) and a preview line of what was just sent. Letters, digits, symbols page, one-shot shift, backspace (tap + hold-to-repeat), space, return, globe, dismiss.
+- **Status pill + preview:** the keyboard shows the Mac state live (green = Mac in a text field, orange = not in a text field, gray = checking, red = no saved server / Full Access off) and a preview line of what was just sent. iOS 27-style layout: suggestion bar (current word + two Indonesian completions), letters page, 123 numbers page, #+= symbols page, one-shot shift + double-tap caps lock, key popups, backspace (tap + hold-to-repeat), space, return, globe + dismiss in the bottom row.
+- **Full emoji picker (v1.6.19):** tap the 😀 key for the emoji picker — the same 3,963-emoji Unicode 18.0 dataset as the app's Emoji tab, with search ("Cari Emoji", Indonesian keywords), a grid grouped by category, recents, and a category bar. Tap an emoji and it goes straight to the Mac; the text-field filter applies to emoji too. No microphone/dictation button — keyboard extensions cannot access the microphone, Apple's rule.
 - **Same text-field filter:** the keyboard polls `text_focus` every 2s over its own connection and only sends while the Mac is in an editable text field; otherwise keys are dropped. Blocked typing is dropped, not held (v1.6.18 revision of v1.6.17): the moment the Mac is in a text field, new typing appears directly.
 - **How it connects:** the extension runs in its own process with its own TCP connection; the app shares the pairing token + last connected host with it via the App Group `group.com.bangmujer.remotekey`. If the Mac's IP changed since the app last connected, open the app once to refresh the saved host.
 
