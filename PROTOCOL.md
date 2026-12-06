@@ -197,7 +197,10 @@ Itulah yang membuat shortcut, tombol F, dan kolom password bisa jalan.
   `{"type":"text_focus","focused":true/false/null,"app":"Notes","role":"AXTextArea"}`.
   `focused` null = tidak bisa ditentukan (app menganggap boleh).
   App mem-poll tiap 2 detik selagi terhubung; dipakai gerbang ketik
-  (Ketik/Layar/Tempel) + pill status.
+  (Ketik/Layar/Tempel) + pill status. v1.6.18: ketikan yang ke-block
+  DIBUANG (bukan ditahan seperti v1.6.17) — begitu Mac di kolom teks,
+  ketikan BARU langsung muncul. Keyboard extension (v1.6.18) memakai
+  pesan yang sama lewat koneksinya sendiri (bukan soket app).
 - `ping` (v1.6.4): heartbeat — app mengirim satu tiap 15 detik saat
   tersambung, server membalas `{"type":"pong"}`. Menjaga soket tetap
   hidup melewati AP/router yang memutus koneksi idle, dan membuat

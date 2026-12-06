@@ -112,7 +112,11 @@ final class TransportManager: NSObject, ObservableObject {
     private var raceWon = false
     private var token: String? {
         get { UserDefaults.standard.string(forKey: "remotekey.token") }
-        set { UserDefaults.standard.set(newValue, forKey: "remotekey.token") }
+        set {
+            UserDefaults.standard.set(newValue, forKey: "remotekey.token")
+            // v1.6.18: keep the keyboard extension's copy in sync.
+            saveToAppGroup()
+        }
     }
     private var lastIP: String? {
         get { UserDefaults.standard.string(forKey: "remotekey.lastIP") }
@@ -304,6 +308,17 @@ final class TransportManager: NSObject, ObservableObject {
     /// listed in Info.plist (BGTaskSchedulerPermittedIdentifiers)
     /// or the system never launches the task.
     static let refreshTaskID = "com.bangmujer.remotekey.refresh"
+
+    /// v1.6.18: share the pairing token + current host with the
+    /// keyboard extension via the App Group (group.com.bangmujer.
+    /// remotekey). The extension runs in its own process and reads
+    /// these to connect to the Mac by itself. Called on every
+    /// connect (host) and every token save.
+    private func saveToAppGroup(host: String? = nil) {
+        guard let group = UserDefaults(suiteName: "group.com.bangmujer.remotekey") else { return }
+        if let token = token { group.set(token, forKey: "remotekey.token") }
+        if let host = host { group.set(host, forKey: "remotekey.lastHost") }
+    }
 
     /// v1.6.16: keep the app alive in the background with silent
     /// audio. iOS suspends ordinary apps minutes after they leave
@@ -546,6 +561,8 @@ final class TransportManager: NSObject, ObservableObject {
         receiveLoop()
         schedulePing()
         scheduleTextFocusPoll()
+        // v1.6.18: share host + token with the keyboard extension.
+        saveToAppGroup(host: host)
     }
 
     /// v1.6.4: heartbeat — keeps the TCP socket alive through APs and

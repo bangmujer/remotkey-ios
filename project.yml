@@ -61,8 +61,8 @@ targets:
       base:
         PRODUCT_NAME: "RemoteKey"
         PRODUCT_BUNDLE_IDENTIFIER: com.bangmujer.remotekey
-        MARKETING_VERSION: "1.6.17"
-        CURRENT_PROJECT_VERSION: "36"
+        MARKETING_VERSION: "1.6.18"
+        CURRENT_PROJECT_VERSION: "37"
         SWIFT_VERSION: "5.10"
         TARGETED_DEVICE_FAMILY: "1,2"
         IPHONEOS_DEPLOYMENT_TARGET: "16.0"
@@ -76,3 +76,50 @@ targets:
         # (tidak ada Assets.car di .app). MDM punya setting ini dan
         # logonya tampil. CFBundleIconName saja tidak cukup.
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+    # v1.6.18: App Group dibagikan dengan keyboard extension
+    # (group.com.bangmujer.remotekey) — app menulis token + host
+    # terakhir ke sana, keyboard membacanya untuk konek sendiri.
+    entitlements:
+      path: ios/RemoteKey/RemoteKey.entitlements
+    # v1.6.18: keyboard extension ikut ter-embed ke dalam app.
+    dependencies:
+      - target: RemoteKeyKeyboard
+  RemoteKeyKeyboard:
+    type: app-extension
+    platform: iOS
+    deploymentTarget: "16.0"
+    sources:
+      - path: ios/RemoteKeyKeyboard
+    # LESSON (sama seperti app): file di info.path di-generate ulang
+    # tiap `xcodegen generate` — custom keys di info.properties.
+    # Path dibedakan dari app (Info.plist di root) agar tidak tabrakan.
+    info:
+      path: ios/RemoteKeyKeyboard/Info.plist
+      properties:
+        CFBundleDisplayName: "RemoteKey"
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.keyboard-service
+          NSExtensionPrincipalClass: "$(PRODUCT_MODULE_NAME).KeyboardViewController"
+          NSExtensionAttributes:
+            IsASCIICapable: true
+            PrefersRightToLeft: false
+            PrimaryLanguage: en-US
+            # v1.6.18: keyboard BUTUH network (kirim ketikan ke Mac)
+            # + baca App Group — keduanya hanya jalan kalau user
+            # menyalakan "Allow Full Access" di Settings. Flag ini
+            # membuat iOS menampilkan prompt-nya.
+            RequestsOpenAccess: true
+    entitlements:
+      path: ios/RemoteKeyKeyboard/RemoteKeyKeyboard.entitlements
+    settings:
+      base:
+        PRODUCT_NAME: "RemoteKeyKeyboard"
+        PRODUCT_BUNDLE_IDENTIFIER: com.bangmujer.remotekey.keyboard
+        MARKETING_VERSION: "1.6.18"
+        CURRENT_PROJECT_VERSION: "37"
+        SWIFT_VERSION: "5.10"
+        TARGETED_DEVICE_FAMILY: "1,2"
+        IPHONEOS_DEPLOYMENT_TARGET: "16.0"
+        CODE_SIGN_IDENTITY: ""
+        CODE_SIGNING_REQUIRED: NO
+        CODE_SIGNING_ALLOWED: NO

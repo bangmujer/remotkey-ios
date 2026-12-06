@@ -42,8 +42,8 @@ struct NativeTypeView: View {
             return macFrontApp.isEmpty ? "Mac di kolom teks" : "\(macFrontApp) — kolom teks"
         case .some(false):
             return macFrontApp.isEmpty
-                ? "Mac bukan di kolom teks — ketikan ditahan"
-                : "\(macFrontApp) — bukan kolom teks, ketikan ditahan"
+                ? "Mac bukan di kolom teks — ketikan tidak dikirim"
+                : "\(macFrontApp) — bukan kolom teks, ketikan tidak dikirim"
         case .none:
             return "Memeriksa kolom teks Mac…"
         }
@@ -160,10 +160,12 @@ struct NativeTypeView: View {
             return
         }
         guard canType else {
-            // v1.6.17: Mac bukan di kolom teks — tahan ketikan.
-            // baseline TIDAK diperbarui, jadi begitu Mac masuk kolom
-            // teks, ketikan yang tertahan ikut terkirim di diff
-            // berikutnya (flush).
+            // v1.6.18 (revisi v1.6.17): Mac bukan di kolom teks —
+            // ketikan DIBUANG, bukan ditahan. v1.6.17 menahan lalu
+            // flush belakangan, tapi itu membingungkan: teks yang
+            // diketik menit lalu tiba-tiba muncul. Sekarang: begitu
+            // Mac masuk kolom teks, ketikan BARU langsung muncul.
+            baseline = newText
             return
         }
         let oldChars = Array(baseline)

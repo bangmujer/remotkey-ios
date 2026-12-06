@@ -1,6 +1,6 @@
 # RemoteKey — Features
 
-Every feature below is implemented in the code in this repository (current version: **v1.6.17**). The app has two screens — **Remote** (the controls) and **Setup** (all connection settings) — and eight control tabs: Trackpad, Keyboard, Shortcut, Simbol, Layar, Slide, Ketik, Debug.
+Every feature below is implemented in the code in this repository (current version: **v1.6.18**). The app has two screens — **Remote** (the controls) and **Setup** (all connection settings) — and eight control tabs: Trackpad, Keyboard, Shortcut, Simbol, Layar, Slide, Ketik, Debug.
 
 ## Connectivity
 
@@ -26,6 +26,14 @@ Every feature below is implemented in the code in this repository (current versi
 - **Modifiers:** Shift / Ctrl / Option / Cmd / Fn are sticky (tap once = applies to the next key, tap twice = lock) or hold-to-apply (hold a modifier with one finger and tap keys with another for a real shortcut, e.g. Cmd+V).
 - **iOS-style feedback:** pressed keys pop up enlarged with haptic feedback; modifier lock state is clearly indicated; Shift / Caps Lock switches letter keys between lowercase and uppercase (and symbols to their shifted form).
 - **Shortcut bar under the keyboard:** Copy, Paste, Cut, Undo, Cmd Tab, Spotlight, Force Quit (Cmd+Opt+Esc opens the Force Quit window).
+
+## RemoteKey keyboard (type to the Mac from any app)
+
+- **Custom iOS keyboard** (`RemoteKeyKeyboard` extension): enable in Settings → General → Keyboard → Keyboards → Add New Keyboard → RemoteKey, then turn on **Allow Full Access** (required — without it iOS blocks the keyboard's network access entirely). In any app (Facebook, Threads, Notes, …) tap the globe key to switch to it and type — keystrokes go straight to the Mac, not into the local field.
+- **The system keyboard stays local-only:** typing with Apple's keyboard in Facebook never reaches the Mac. Only the RemoteKey keyboard sends to the Mac.
+- **Status pill + preview:** the keyboard shows the Mac state live (green = Mac in a text field, orange = not in a text field, gray = checking, red = no saved server / Full Access off) and a preview line of what was just sent. Letters, digits, symbols page, one-shot shift, backspace (tap + hold-to-repeat), space, return, globe, dismiss.
+- **Same text-field filter:** the keyboard polls `text_focus` every 2s over its own connection and only sends while the Mac is in an editable text field; otherwise keys are dropped. Blocked typing is dropped, not held (v1.6.18 revision of v1.6.17): the moment the Mac is in a text field, new typing appears directly.
+- **How it connects:** the extension runs in its own process with its own TCP connection; the app shares the pairing token + last connected host with it via the App Group `group.com.bangmujer.remotekey`. If the Mac's IP changed since the app last connected, open the app once to refresh the saved host.
 
 ## Quick Shortcuts
 

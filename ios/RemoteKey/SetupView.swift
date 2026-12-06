@@ -182,6 +182,17 @@ struct SetupView: View {
                     .foregroundColor(.secondary)
             }
             .padding(.horizontal)
+
+            // MARK: v1.6.18 — RemoteKey keyboard (ketik dari app mana pun)
+            VStack(alignment: .leading, spacing: 4) {
+                Text("Keyboard RemoteKey")
+                    .font(.subheadline)
+                    .fontWeight(.semibold)
+                Text("Nyalakan di Settings → General → Keyboard → Keyboards → Add New Keyboard → RemoteKey, lalu aktifkan \"Allow Full Access\" (wajib — tanpa itu iOS memblokir jaringan keyboard). Setelah itu, di app mana pun (Facebook, Threads, Notes, …) tekan tombol globe ⌨️ untuk pindah ke keyboard RemoteKey dan ketik — ketikanmu langsung masuk ke Mac, bukan ke kolom di iPhone. Keyboard biasa tetap lokal: mengetik dengannya di Facebook tidak akan sampai ke Mac.")
+                    .font(.caption)
+                    .foregroundColor(.secondary)
+            }
+            .padding(.horizontal)
         }
     }
 }
