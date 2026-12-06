@@ -66,6 +66,114 @@ def check_accessibility():
         return None
 
 
+# --- v1.6.17: text-field focus check --------------------------------------
+# Uses the Accessibility API via ctypes (same pattern as
+# check_accessibility, no new pip dependency). Returns
+# (focused: bool|None, app: str, role: str):
+#   True  — the focused element is an editable text field/area
+#   False — the Mac is focused elsewhere (desktop, Finder, a button…)
+#   None  — could not be determined (AX error / no permission / not macOS)
+# The app treats None as "allow" (fail-open): a detection hiccup must
+# never brick typing; the pill shows "?" then.
+_AX = None
+_AX_STRS = {}
+
+
+def _ax():
+    """Cached ApplicationServices + CoreFoundation handles."""
+    global _AX, _AX_STRS
+    if _AX is not None:
+        return _AX
+    import ctypes
+    appservices = ctypes.CDLL(
+        "/System/Library/Frameworks/ApplicationServices.framework/ApplicationServices")
+    corefoundation = ctypes.CDLL(
+        "/System/Library/Frameworks/CoreFoundation.framework/CoreFoundation")
+    # CFStringRef CFStringCreateWithCString(CFAllocatorRef, const char*, CFStringEncoding)
+    corefoundation.CFStringCreateWithCString.restype = ctypes.c_void_p
+    corefoundation.CFStringCreateWithCString.argtypes = [
+        ctypes.c_void_p, ctypes.c_char_p, ctypes.c_uint32]
+    # Boolean CFStringGetCString(CFStringRef, char*, CFIndex, CFStringEncoding)
+    corefoundation.CFStringGetCString.restype = ctypes.c_bool
+    corefoundation.CFStringGetCString.argtypes = [
+        ctypes.c_void_p, ctypes.c_char_p, ctypes.c_long, ctypes.c_uint32]
+    # Boolean CFBooleanGetValue(CFBooleanRef)
+    corefoundation.CFBooleanGetValue.restype = ctypes.c_bool
+    corefoundation.CFBooleanGetValue.argtypes = [ctypes.c_void_p]
+    # void CFRelease(CFTypeRef)
+    corefoundation.CFRelease.restype = None
+    corefoundation.CFRelease.argtypes = [ctypes.c_void_p]
+    # AXUIElementRef AXUIElementCreateSystemWide(void)
+    appservices.AXUIElementCreateSystemWide.restype = ctypes.c_void_p
+    # AXError AXUIElementCopyAttributeValue(AXUIElementRef, CFStringRef, CFTypeRef*)
+    appservices.AXUIElementCopyAttributeValue.restype = ctypes.c_int32
+    appservices.AXUIElementCopyAttributeValue.argtypes = [
+        ctypes.c_void_p, ctypes.c_void_p, ctypes.POINTER(ctypes.c_void_p)]
+    _AX = (appservices, corefoundation)
+    # kCFStringEncodingUTF8 = 0x08000100.
+    _AX_STRS = {name: corefoundation.CFStringCreateWithCString(
+        None, name.encode(), 0x08000100)
+        for name in ("AXFocusedUIElement", "AXRole", "AXEditable")}
+    return _AX
+
+
+def _ax_cfstring_to_str(cf, ref):
+    if not ref:
+        return ""
+    import ctypes
+    buf = ctypes.create_string_buffer(256)
+    if cf.CFStringGetCString(ref, buf, 256, 0x08000100):
+        return buf.value.decode("utf-8", "replace")
+    return ""
+
+
+def mac_text_focus():
+    """Is the Mac's focused element an editable text field?"""
+    try:
+        appservices, cf = _ax()
+    except Exception:
+        return None, "", ""
+    try:
+        import ctypes
+        system = appservices.AXUIElementCreateSystemWide()
+        if not system:
+            return None, "", ""
+        focused = ctypes.c_void_p()
+        err = appservices.AXUIElementCopyAttributeValue(
+            system, _AX_STRS["AXFocusedUIElement"], ctypes.byref(focused))
+        cf.CFRelease(system)
+        if err != 0 or not focused.value:
+            return None, "", ""
+        try:
+            role_ref = ctypes.c_void_p()
+            err = appservices.AXUIElementCopyAttributeValue(
+                focused, _AX_STRS["AXRole"], ctypes.byref(role_ref))
+            role = _ax_cfstring_to_str(cf, role_ref.value) if err == 0 else ""
+            if role_ref.value:
+                cf.CFRelease(role_ref.value)
+            editable = False
+            ed_ref = ctypes.c_void_p()
+            err = appservices.AXUIElementCopyAttributeValue(
+                focused, _AX_STRS["AXEditable"], ctypes.byref(ed_ref))
+            if err == 0 and ed_ref.value:
+                editable = bool(cf.CFBooleanGetValue(ed_ref.value))
+                cf.CFRelease(ed_ref.value)
+            focused_text = role in ("AXTextField", "AXTextArea") or editable
+            app = ""
+            try:
+                if HAS_APPKIT:
+                    front = NSWorkspace.sharedWorkspace().frontmostApplication()
+                    if front is not None:
+                        app = front.localizedName() or ""
+            except Exception:
+                pass
+            return focused_text, app, role
+        finally:
+            cf.CFRelease(focused.value)
+    except Exception:
+        return None, "", ""
+
+
 def local_ips():
     """LAN IPs of this Mac (WiFi + tether), for the startup banner."""
     ips = []
@@ -118,7 +226,7 @@ except Exception as exc:  # noqa: BLE001 - run in dry-run mode without macOS
     print(f"[warn] Quartz unavailable ({exc}); running in dry-run mode.", file=sys.stderr)
 
 try:
-    from AppKit import NSEvent, NSSystemDefined
+    from AppKit import NSEvent, NSWorkspace, NSSystemDefined
     HAS_APPKIT = True
 except Exception as exc:  # noqa: BLE001 - media keys fall back to plain keycodes
     HAS_APPKIT = False
@@ -948,6 +1056,14 @@ def handle_client(conn, addr, injector, saved_token, pair_code):
                         "clients": snap["clients"],
                         "last_message": snap["last_message"],
                     })
+            elif mtype == "text_focus":
+                # v1.6.17: {"type":"text_focus"} — the app polls this
+                # every 2s while connected so the Ketik/Layar tabs can
+                # show (and gate on) whether the Mac is actually in a
+                # text field. No input is posted for it.
+                focused, app, role = mac_text_focus()
+                send_json({"type": "text_focus", "focused": focused,
+                           "app": app, "role": role})
             elif mtype == "ping":
                 # v1.6.4: heartbeat — keeps idle sockets alive through
                 # routers/APs that drop them; app sends one every 15s.
