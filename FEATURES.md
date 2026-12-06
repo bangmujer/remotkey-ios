@@ -1,6 +1,6 @@
 # RemoteKey — Features
 
-Every feature below is implemented in the code in this repository (current version: **v1.6.13**). The app has two screens — **Remote** (the controls) and **Setup** (all connection settings) — and eight control tabs: Trackpad, Keyboard, Shortcut, Simbol, Layar, Slide, Ketik, Debug.
+Every feature below is implemented in the code in this repository (current version: **v1.6.17**). The app has two screens — **Remote** (the controls) and **Setup** (all connection settings) — and eight control tabs: Trackpad, Keyboard, Shortcut, Simbol, Layar, Slide, Ketik, Debug.
 
 ## Connectivity
 
@@ -54,6 +54,7 @@ Every feature below is implemented in the code in this repository (current versi
 ## Ketik (Type)
 
 - Type with the native iPhone keyboard — every keystroke is sent live to the Mac as you type (backspace deletes there too). Autocorrect and auto-capitalization are off, so what you see is what the Mac gets. Enter and Clear buttons included.
+- **Filter kolom teks (v1.6.17):** the app only types into the Mac when the Mac is actually focused in an editable text field (checked by the server via the Accessibility API, polled every 2s). A pill in Ketik and Layar shows the live state ("Notes — kolom teks" vs "Finder — bukan kolom teks, ketikan ditahan"). While the Mac is elsewhere, typing is held — it stays in the iPhone field and flushes on the next keystroke after the Mac enters a text field. Backspace, Enter, and Tempel are held too; shortcuts, the virtual keyboard, and clicks are not gated. If the check cannot be determined, typing is allowed as before (fail-open).
 
 ## Touch Bar
 

@@ -1,6 +1,14 @@
 # RemoteKey — Changelog
 
-Version history, newest first. The current version is **v1.6.16** (build 35).
+Version history, newest first. The current version is **v1.6.17** (build 36).
+
+## v1.6.17 — Text-field filter (2026-12-06)
+
+- **Filter kolom teks** (the fix for stray typing): the server now checks, via the macOS Accessibility API, whether the Mac is actually focused in an editable text field — and the app only sends keystrokes when it is. Typing from the iPhone while the Mac sits on the desktop, in Finder, or on a button no longer sprays characters or triggers shortcuts there.
+- **Pill in Ketik + Layar:** a green/orange dot shows the live state — "Notes — kolom teks" vs "Finder — bukan kolom teks, ketikan ditahan". Typed text is *held*, not lost: it stays in the iPhone field and flushes to the Mac on the next keystroke after the Mac enters a text field. Backspace and Enter are held too (a stray Enter in Finder could open a file).
+- **Tempel too:** the Paste button is gated the same way (the notice says "Mac tidak sedang di kolom teks" instead of pretending to paste). Shortcuts, the virtual keyboard, and mouse clicks are NOT gated — they are meant to work outside text fields.
+- **Fail-open:** if the check cannot be determined (AX error, no permission), the app allows typing as before and the pill shows "Memeriksa…". Detection: focused element role `AXTextField`/`AXTextArea`, or `AXEditable` true (covers contenteditable comment boxes in browsers). New message `text_focus`, polled every 2s while connected; Debug tab shows the state as well.
+- Server: new `mac_text_focus()` (ctypes AX, no new dependency) + `text_focus` handler + `NSWorkspace` frontmost-app name; app: `TransportManager` (poll + gate in `sendText`) + `NativeTypeView` (pill + gate) + Debug row; README + CHANGELOG + FEATURES + PROTOCOL updated in the same push.
 
 ## v1.6.16 — Background operation (2026-12-06)
 
