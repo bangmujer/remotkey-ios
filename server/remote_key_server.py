@@ -728,27 +728,43 @@ def clipboard_sync_loop(conn, send_lock, stop_event, state):
     toggle in the app's Setup tab). Polls pbpaste every 2s and sends
     only non-empty changes, so an empty Mac clipboard never wipes
     the iPhone clipboard; texts over 256 KB are skipped (a huge
-    copy would stall the socket). Mirrors now_playing_loop."""
-    last = None
+    copy would stall the socket). Mirrors now_playing_loop.
+    v1.6.15: the last-sent text lives in state["last"] (not a
+    closure local) so the clipboard_set handler can update it —
+    otherwise a text the iPhone just pushed to the Mac would be
+    echoed straight back to that same iPhone."""
     while not stop_event.is_set():
         if state.get("enabled"):
             text, err = read_mac_clipboard()
-            if err is None and text and text != last:
+            if err is None and text and text != state.get("last"):
                 if len(text.encode("utf-8")) <= 256 * 1024:
                     try:
                         with send_lock:
                             conn.sendall((json.dumps(
                                 {"type": "clipboard", "text": text},
                                 ensure_ascii=False) + "\n").encode("utf-8"))
-                        last = text
+                        state["last"] = text
                     except OSError:
                         break
                 else:
                     print("[clipboard] skip sync: text over 256 KB", flush=True)
-                    last = text
+                    state["last"] = text
             elif err is None and not text:
-                last = ""
+                state["last"] = ""
         stop_event.wait(2)
+
+
+def set_mac_clipboard(text):
+    """v1.6.15: write text to the Mac pasteboard (pbcopy). Returns
+    an error string, or None on success."""
+    try:
+        proc = subprocess.run(["pbcopy"], input=text.encode("utf-8"),
+                              capture_output=True, timeout=10)
+        if proc.returncode != 0:
+            return f"pbcopy exit {proc.returncode}"
+        return None
+    except Exception as exc:  # noqa: BLE001 - report the reason to the app
+        return str(exc)
 
 
 def handle_client(conn, addr, injector, saved_token, pair_code):
@@ -768,7 +784,9 @@ def handle_client(conn, addr, injector, saved_token, pair_code):
     poller_started = False
     # v1.6.14: per-client auto-sync flag — the app sets it with
     # {"type":"clipboard_sync","enabled":...}; forgotten on disconnect.
-    clipboard_state = {"enabled": False}
+    # v1.6.15: "last" is the last Mac clipboard text pushed to this
+    # client (or set by it via clipboard_set) — the echo guard.
+    clipboard_state = {"enabled": False, "last": None}
     # v1.6.6: one-line JSON replies (ack / debug_status).
     def send_json(obj):
         with send_lock:
@@ -977,6 +995,26 @@ def handle_client(conn, addr, injector, saved_token, pair_code):
                         conn.sendall(
                             (json.dumps({"type": "ack", "for": "kill_front",
                                         "app": name}) + "\n").encode())
+            elif mtype == "clipboard_set":
+                # v1.6.15: {"type":"clipboard_set","text":"..."} — the
+                # iPhone pushes its clipboard to the Mac (auto-sync
+                # iPhone -> Mac). The Mac pasteboard is set via pbcopy,
+                # so Cmd+V on the Mac pastes it — no typing involved.
+                # Updates state["last"] so the sync loop does not echo
+                # the same text back to the iPhone that sent it.
+                text = msg.get("text", "")
+                if not isinstance(text, str):
+                    text = ""
+                if len(text.encode("utf-8")) > 256 * 1024:
+                    send_json({"type": "error",
+                               "message": "clipboard text over 256 KB"})
+                else:
+                    err = set_mac_clipboard(text)
+                    if err is None:
+                        clipboard_state["last"] = text
+                        send_json({"type": "ack", "for": "clipboard_set"})
+                    else:
+                        send_json({"type": "error", "message": err})
             elif mtype == "clipboard_sync":
                 # v1.6.14: {"type":"clipboard_sync","enabled":true/false}
                 # — the iPhone asks the server to push Mac clipboard
