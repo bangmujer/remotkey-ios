@@ -39,14 +39,57 @@ final class KeyboardTransport {
 
     /// Connect (or reconnect) to the Mac. Lazy: called when the
     /// keyboard appears and on every key press while disconnected.
-    /// No-op when the main app never saved a host yet.
+    /// If the main app never saved a host (App Group empty — e.g.
+    /// sideload signing stripped it), fall back to scanning the USB
+    /// tether subnet directly (v1.6.20): the server trusts any hello
+    /// from 172.20.10.x, cable = trust, no token needed.
     func connect() {
-        guard let host = savedHost, !host.isEmpty else {
-            hasPairedHost = false
+        if let host = savedHost, !host.isEmpty {
+            hasPairedHost = true
+            startConnection(host: host, usbScan: false)
+            return
+        }
+        startUSBScan()
+    }
+
+    /// USB fallback: try 172.20.10.2/.3/.4 in order, 1.5s each.
+    private var usbScanIndex = 0
+    private var usbScanWorkItem: DispatchWorkItem?
+
+    private func startUSBScan() {
+        guard connection == nil else { return }
+        hasPairedHost = false
+        usbScanIndex = 0
+        tryNextUSBHost()
+    }
+
+    private func tryNextUSBHost() {
+        let candidates = ["172.20.10.2", "172.20.10.3", "172.20.10.4"]
+        guard usbScanIndex < candidates.count else {
+            connection = nil
             onStateChange?()
             return
         }
-        hasPairedHost = true
+        let host = candidates[usbScanIndex]
+        usbScanIndex += 1
+        startConnection(host: host, usbScan: true)
+        // Per-attempt timeout: if this candidate never becomes ready,
+        // cancel it and move to the next one. The identity check keeps
+        // a stale timer from killing a newer attempt.
+        let attempt = self.connection
+        let work = DispatchWorkItem { [weak self] in
+            guard let self = self, let attempt = attempt,
+                  !self.isConnected, self.connection === attempt else { return }
+            attempt.cancel()
+            self.connection = nil
+            self.tryNextUSBHost()
+        }
+        usbScanWorkItem?.cancel()
+        usbScanWorkItem = work
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1.5, execute: work)
+    }
+
+    private func startConnection(host: String, usbScan: Bool) {
         guard connection == nil else { return }
         let tcp = NWProtocolTCP.Options()
         tcp.noDelay = true
@@ -57,7 +100,9 @@ final class KeyboardTransport {
             guard let self = self else { return }
             switch state {
             case .ready:
+                self.usbScanWorkItem?.cancel()
                 self.isConnected = true
+                self.hasPairedHost = true
                 self.sendRaw(self.jsonLine(["type": "hello", "token": self.savedToken ?? ""]))
                 self.receiveLoop()
                 self.pollTextFocus()
@@ -66,6 +111,7 @@ final class KeyboardTransport {
                 self.isConnected = false
                 self.connection = nil
                 self.onStateChange?()
+                if usbScan { self.tryNextUSBHost() }
             default:
                 break
             }
@@ -74,6 +120,7 @@ final class KeyboardTransport {
     }
 
     func disconnect() {
+        usbScanWorkItem?.cancel()
         connection?.cancel()
         connection = nil
         isConnected = false
