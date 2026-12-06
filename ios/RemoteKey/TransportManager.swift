@@ -189,6 +189,24 @@ final class TransportManager: NSObject, ObservableObject {
         sendRaw(RemoteMessage.clipboardGet.jsonLine)
     }
 
+    /// v1.6.14: auto clipboard sync preference (persisted in
+    /// UserDefaults; the server forgets it on disconnect, so it is
+    /// re-sent on every welcome). Stored as a plain UserDefaults
+    /// value — not @AppStorage, which does not publish from a class.
+    var clipboardAutoSync: Bool {
+        get { UserDefaults.standard.bool(forKey: "clipboardAutoSync") }
+        set { UserDefaults.standard.set(newValue, forKey: "clipboardAutoSync") }
+    }
+
+    /// v1.6.14: turn Mac -> iPhone auto-sync on/off. Saves the
+    /// preference (so it survives app restarts) and tells the
+    /// server right away when connected; otherwise it applies on
+    /// the next connect (see the welcome handler).
+    func setClipboardSync(_ enabled: Bool) {
+        clipboardAutoSync = enabled
+        if isConnected { send(.clipboardSync(enabled: enabled)) }
+    }
+
     // MARK: - Connect
 
     func connect() {
@@ -506,6 +524,10 @@ final class TransportManager: NSObject, ObservableObject {
             if let newToken = obj["token"] as? String { token = newToken }
             needsPairing = false
             status = "Tersambung via \(activeTransport)"
+            // v1.6.14: re-apply the saved auto-sync preference — the
+            // server forgets it on disconnect. Only sent when ON;
+            // the server defaults to off per connection.
+            if clipboardAutoSync { send(.clipboardSync(enabled: true)) }
         case "need_code":
             needsPairing = true
             status = "Masukkan kode pairing 6 digit dari server"
