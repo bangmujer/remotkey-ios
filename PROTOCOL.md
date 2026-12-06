@@ -93,6 +93,7 @@ Itulah yang membuat shortcut, tombol F, dan kolom password bisa jalan.
 {"type":"power","action":"lock"}
 {"type":"launch","app":"Safari"}
 {"type":"clipboard_get"}
+{"type":"clipboard_sync","enabled":true}
 {"type":"ping"}
 {"type":"debug","cmd":"status"}
 {"type":"media","name":"volumeup"}
@@ -173,6 +174,13 @@ Itulah yang membuat shortcut, tombol F, dan kolom password bisa jalan.
   WindowServer, Dock, SystemUIServer) tidak pernah bisa di-kill.
 - `clipboard_get` (v1.6.0): minta isi clipboard Mac. Server membaca
   `pbpaste` dan membalas `{"type":"clipboard","text":"..."}`.
+- `clipboard_sync` (v1.6.14): `{"type":"clipboard_sync","enabled":true/false}`
+  — app minta server mendorong perubahan clipboard Mac otomatis (atau
+  berhenti). Server memantau `pbpaste` tiap 2 detik dan mengirim
+  `{"type":"clipboard","text":"..."}` hanya saat teks berubah dan tidak
+  kosong; teks di atas 256 KB dilewati. Per-client, dilupakan saat
+  disconnect — app mengirim ulang preferensinya yang tersimpan tiap
+  welcome.
 - `ping` (v1.6.4): heartbeat — app mengirim satu tiap 15 detik saat
   tersambung, server membalas `{"type":"pong"}`. Menjaga soket tetap
   hidup melewati AP/router yang memutus koneksi idle, dan membuat
