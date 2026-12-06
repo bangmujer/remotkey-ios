@@ -2,6 +2,10 @@
 
 Version history, newest first. The current version is **v1.8.1** (build 44).
 
+## [Unreleased]
+
+- README: new "Check pairing code & Mac IP" section — one copy-paste Terminal script for the pairing code (`~/.remote-key-pair-code`), the WiFi/Tailscale IP, and the port 8899 listen check.
+
 ## v1.8.1 — Fix keyboard not loading (2026-12-07)
 
 - **BUGFIX: the keyboard extension would not load on Ruslim's phone.** After updating to v1.8.0, picking RemoteKey in the globe picker always fell back to the stock iOS keyboard — even after an iPhone restart. The keyboard had last worked on v1.6.20 (proven by screenshot + USB typing test). Prime suspect: the v1.6.22 `loadView()` swap that replaced the root view with a custom `UIInputView` (for key click sounds) — the only change in the v1.6.21–v1.8.0 window that touches how the extension's root view is created. The swap is REMOVED in this release; the stock input view is used again. Packaging, binary, and all other code were verified good before this change, so if the keyboard reappears on v1.8.1 the swap was the culprit.

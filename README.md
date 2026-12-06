@@ -42,6 +42,26 @@ RemoteKey works over any network the iPhone can reach the Mac on — not just yo
 
 Bonjour discovery does not cross the Tailscale tunnel, so the manual IP is the way to connect remotely. Do not expose port 8899 directly to the internet with port forwarding — the server injects real input, and Tailscale keeps that traffic encrypted and private.
 
+## Check pairing code & Mac IP
+
+If the app asks for the pairing code again, or Bonjour finds nothing and you need to type the Mac's IP by hand, run this in Terminal on the Mac:
+
+```bash
+# Pairing code (6 digits, saved by the installer):
+cat ~/.remote-key-pair-code
+
+# Mac IP on WiFi (tries en0 first, then en1 — WiFi is often en1 on a Hackintosh):
+ipconfig getifaddr en0 || ipconfig getifaddr en1
+
+# Tailscale IP (for remote access):
+tailscale ip -4
+
+# Is the server actually listening on port 8899?
+lsof -nP -iTCP:8899 -sTCP:LISTEN
+```
+
+The pairing code never changes unless you delete `~/.remote-key-pair-code` — the installer reuses it on every restart. Type the WiFi IP into the "IP WiFi laptop" field in Setup (or the Tailscale IP when away from home). Over USB you need neither: plug in the cable with Personal Hotspot on and the keyboard finds the Mac by itself.
+
 ## What you get
 
 - **Full MacBook keyboard** — F1–F12, Esc, inverted-T arrows, Fn key, Cmd/Option on both sides of Space, sticky or hold-to-apply modifiers, haptic key popups
