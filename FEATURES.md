@@ -67,6 +67,7 @@ Every feature below is implemented in the code in this repository (current versi
 - **Tempel (Paste):** sends the iPhone clipboard to the Mac as typed text.
 - **Ambil (Grab):** copies the Mac clipboard to the iPhone.
 - **Salin otomatis (Auto-sync, v1.6.14):** a toggle in Setup — once on, every copy on the Mac lands in the iPhone clipboard by itself (long-press → Paste in any iOS app), no Ambil tap needed. Off by default.
+- **Salin otomatis ke Mac (Auto-sync, v1.6.15):** a second toggle in Setup — once on, every copy on the iPhone lands on the Mac clipboard by itself (just ⌘V on the Mac), no Tempel tap needed. iOS rule: RemoteKey must be open when you copy, or opened right after — a closed app cannot watch the clipboard. Off by default.
 - Emoji pasting needs the current server — `type_text` sends Unicode by UTF-16 length, so astral-plane emoji arrive intact.
 
 ## Debug

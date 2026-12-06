@@ -1,6 +1,13 @@
 # RemoteKey — Changelog
 
-Version history, newest first. The current version is **v1.6.14** (build 33).
+Version history, newest first. The current version is **v1.6.15** (build 34).
+
+## v1.6.15 — Auto clipboard sync iPhone -> Mac (2026-12-06)
+
+- **Salin otomatis ke Mac** (new toggle in Setup, the reverse of v1.6.14): once turned on, every time you copy text on the iPhone it lands on the Mac clipboard by itself — just ⌘V on the Mac, no Tempel tap, no typing. The server sets the Mac pasteboard via `pbcopy` on a new `clipboard_set` message.
+- **One honest iOS limit, stated in the app:** iOS gives no app a background clipboard watcher, so RemoteKey must be open when you copy — or opened right after. The app watches for pasteboard changes while running and checks once more every time it becomes active, so copy in WhatsApp → open RemoteKey → the Mac has it within a moment. No polling: iOS shows a "pasted from ..." banner on every pasteboard read, so the app reads only on real changes.
+- **No echo loops:** both directions remember the last synced text — a text the Mac just pushed to the iPhone is never pushed back to the Mac, and vice versa (server-side `state["last"]`, app-side `lastClipboardText`). Texts over 256 KB are skipped on both sides.
+- Server: new `clipboard_set` message + `set_mac_clipboard` (pbcopy); app: `RemoteMessage.clipboardSet` + `TransportManager.checkIPhoneClipboard` (pasteboard-change + become-active observers) + the Setup toggle; README + CHANGELOG + FEATURES + PROTOCOL updated in the same push.
 
 ## v1.6.14 — Auto clipboard sync Mac -> iPhone (2026-12-06)
 
