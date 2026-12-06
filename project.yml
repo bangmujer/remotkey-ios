@@ -38,6 +38,16 @@ targets:
           - _remotekey._tcp
         NSAppTransportSecurity:
           NSAllowsLocalNetworking: true
+        # v1.6.16: background operation — silent audio keeps the app
+        # alive in the background (personal sideloaded app, not App
+        # Store distributed), fetch lets iOS wake it periodically
+        # as a safety net. The refresh identifier must be listed
+        # here or BGTaskScheduler never launches the task.
+        UIBackgroundModes:
+          - audio
+          - fetch
+        BGTaskSchedulerPermittedIdentifiers:
+          - com.bangmujer.remotekey.refresh
         UISupportedInterfaceOrientations:
           - UIInterfaceOrientationPortrait
           - UIInterfaceOrientationLandscapeLeft
@@ -51,8 +61,8 @@ targets:
       base:
         PRODUCT_NAME: "RemoteKey"
         PRODUCT_BUNDLE_IDENTIFIER: com.bangmujer.remotekey
-        MARKETING_VERSION: "1.6.15"
-        CURRENT_PROJECT_VERSION: "34"
+        MARKETING_VERSION: "1.6.16"
+        CURRENT_PROJECT_VERSION: "35"
         SWIFT_VERSION: "5.10"
         TARGETED_DEVICE_FAMILY: "1,2"
         IPHONEOS_DEPLOYMENT_TARGET: "16.0"
