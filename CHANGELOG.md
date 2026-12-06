@@ -8,7 +8,7 @@ Version history, newest first. The current version is **v1.6.22** (build 41).
 - **Snippets (text expansions):** type an abbreviation in the keyboard, hit space, and it expands to full text (e.g. `ttd` → "Hormat saya, Ruslim"). Manage snippets in the app's Setup (Keyboard — Saran & Snippet); they are stored in the App Group so the keyboard sees them.
 - **English suggestions:** the suggestion bar can now complete English words — pick Indonesia/English in the app's Setup; the keyboard re-reads the choice every time it appears.
 - **Emoji skin tones:** long-press a person/hand emoji in the picker to choose one of the five skin tones; the toned emoji is sent (and saved in recents) like any other.
-- **Keyboard click sounds:** every key now plays the iOS keyboard click (via `playInputClick`) alongside the haptic — audible only when keyboard clicks are enabled in iOS Settings.
+- **Keyboard click sounds:** every key now plays the iOS keyboard click (`UIDevice.playInputClick`) alongside the haptic — the keyboard's root view adopts `UIInputViewAudioFeedback`, so clicks follow Settings › Sounds & Haptics › Keyboard Feedback › Sound, and need Allow Full Access (already required for networking).
 - **Word delete:** hold Backspace and it deletes letter by letter for ~1s, then switches to whole-word deletion (Option+Backspace) at a slower rate — the iOS system keyboard's behavior.
 
 ## v1.6.21 — Keyboard: nav page, spacebar cursor, accents, clipboard, haptics, number row (2026-12-06)

@@ -16,6 +16,17 @@ import UIKit
 /// button (keyboard extensions cannot access the microphone), and
 /// suggestions are simple prefix completions from built-in word
 /// lists — not the system's predictive engine.
+/// v1.6.22 (fix): the keyboard's root view must adopt
+/// UIInputViewAudioFeedback for UIDevice.playInputClick() to make any
+/// sound — a plain UIView root plays nothing, and a subview adopting
+/// the protocol doesn't count either. With this, clicks follow
+/// Settings › Sounds & Haptics › Keyboard Feedback › Sound, like the
+/// system keyboard (and, like any keyboard sound, need Allow Full
+/// Access — already required for networking).
+final class ClickableInputView: UIInputView, UIInputViewAudioFeedback {
+    var enableInputClicksWhenVisible: Bool { true }
+}
+
 final class KeyboardViewController: UIInputViewController {
     private let transport = KeyboardTransport()
 
@@ -240,6 +251,19 @@ final class KeyboardViewController: UIInputViewController {
     ]
 
     // MARK: - Lifecycle
+
+    override func loadView() {
+        super.loadView()
+        // v1.6.22 (fix): swap the default root view for the
+        // audio-feedback one so key clicks can sound. Keeps the
+        // system's frame/style so layout is unchanged.
+        let system = inputView
+        let input = ClickableInputView(frame: system?.frame ?? .zero, inputViewStyle: system?.inputViewStyle ?? .keyboard)
+        input.allowsSelfSizing = system?.allowsSelfSizing ?? false
+        input.autoresizingMask = system?.autoresizingMask ?? []
+        input.translatesAutoresizingMaskIntoConstraints = system?.translatesAutoresizingMaskIntoConstraints ?? true
+        if viewIfLoaded !== input { view = input }
+    }
 
     override func viewDidLoad() {
         super.viewDidLoad()
@@ -937,10 +961,12 @@ final class KeyboardViewController: UIInputViewController {
     private func tapHaptic() {
         haptic.impactOccurred()
         haptic.prepare()
-        // v1.6.22: keyboard click sound. It only sounds when the
-        // user has keyboard clicks enabled in iOS Settings — the
-        // system decides, the call itself is always safe.
-        playInputClick()
+        // v1.6.22 (fix): playInputClick lives on UIDevice, not on the
+        // view controller — the bare call didn't compile (run #178).
+        // It only sounds because the root view is a
+        // ClickableInputView (UIInputViewAudioFeedback) and the user
+        // has Allow Full Access + keyboard clicks on in Settings.
+        UIDevice.current.playInputClick()
     }
 
     private func refreshAccessoryToggles() {
