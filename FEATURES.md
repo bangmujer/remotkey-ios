@@ -43,7 +43,7 @@ Every feature below is implemented in the code in this repository (current versi
 - **Snippets (v1.6.22):** type an abbreviation and hit space to expand it to full text (default example: `ttd` → "Hormat saya, Ruslim"). Add, edit, and delete snippets in Setup → Keyboard — Saran & Snippet (stored in the App Group, so the keyboard sees them).
 - **English suggestions (v1.6.22):** the suggestion bar can complete English words from a built-in ~200-word list — pick Indonesia/English in Setup (applies when the keyboard is next opened).
 - **Emoji skin tones (v1.6.22):** long-press a person/hand emoji in the picker to choose one of the five skin tones; the toned emoji is sent and saved in recents.
-- **Click sounds + word delete (v1.6.22):** every key plays the iOS keyboard click (audible only if keyboard clicks are on in iOS Settings); holding Backspace ~1s switches from letter-by-letter to whole-word deletion (Option+Backspace), like the iOS keyboard.
+- **Click sounds + word delete (v1.6.22):** every key plays the iOS keyboard click (root view adopts `UIInputViewAudioFeedback`, so it follows the system Keyboard Feedback › Sound setting and needs Allow Full Access); holding Backspace ~1s switches from letter-by-letter to whole-word deletion (Option+Backspace), like the iOS keyboard.
 - **How it connects:** the extension runs in its own process with its own TCP connection; the app shares the pairing token + last connected host with it via the App Group `group.com.bangmujer.remotekey`. If the Mac's IP changed since the app last connected, open the app once to refresh the saved host.
 
 ## Quick Shortcuts
