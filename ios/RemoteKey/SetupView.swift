@@ -13,6 +13,8 @@ struct SetupView: View {
     // publishes from a View), the value itself lives in
     // TransportManager.clipboardAutoSync (same UserDefaults key).
     @AppStorage("clipboardAutoSync") private var clipboardAutoSync = false
+    // v1.6.15: same pattern for the reverse direction.
+    @AppStorage("clipboardToMacAutoSync") private var clipboardToMacAutoSync = false
 
     var body: some View {
         VStack(spacing: 14) {
@@ -148,6 +150,19 @@ struct SetupView: View {
                         transport.setClipboardSync(value)
                     }
                 Text("Kalau aktif, tiap kali kamu copy di Mac, teksnya langsung masuk clipboard iPhone — tinggal tekan lama → Tempel di app mana pun, tanpa tap Ambil. Mati = pakai tombol Ambil seperti biasa.")
+                    .font(.caption)
+                    .foregroundColor(.secondary)
+            }
+            .padding(.horizontal)
+
+            // MARK: v1.6.15 — auto clipboard sync iPhone -> Mac
+            VStack(alignment: .leading, spacing: 4) {
+                Toggle("Salin otomatis ke Mac", isOn: $clipboardToMacAutoSync)
+                    .font(.subheadline)
+                    .onChange(of: clipboardToMacAutoSync) { value in
+                        transport.setClipboardToMacSync(value)
+                    }
+                Text("Kalau aktif, tiap kali kamu copy di iPhone, teksnya langsung masuk clipboard Mac — tinggal ⌘V di Mac, tanpa tap Tempel. Syarat iOS: RemoteKey harus terbuka saat kamu copy, atau dibuka sesudahnya — app yang tertutup tidak bisa memantau clipboard.")
                     .font(.caption)
                     .foregroundColor(.secondary)
             }

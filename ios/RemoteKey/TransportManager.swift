@@ -1,6 +1,7 @@
 import Foundation
 import Network
 import Combine
+import UIKit
 
 /// Transport layer: ONE app, TWO paths, auto or manual.
 ///
@@ -110,10 +111,27 @@ final class TransportManager: NSObject, ObservableObject {
     private var bonjourServices: [NetService] = []
     @Published var bonjourHosts: [String] = []
 
+    /// v1.6.15: block-based NotificationCenter observers die with
+    /// their token — keep them alive for the app's lifetime.
+    private var clipboardObservers: [NSObjectProtocol] = []
+
     override init() {
         manualHost = UserDefaults.standard.string(forKey: "remotekey.manualHost") ?? ""
         super.init()
         startBonjour()
+        // v1.6.15: watch the iPhone pasteboard for auto-sync to the
+        // Mac — a change notice (copy anywhere while the app runs)
+        // and becoming active (returning after copying elsewhere).
+        // iOS gives no background clipboard observation, so the app
+        // must be open (or opened after copying); see SetupView.
+        // Block-based observers die with their token, so keep them.
+        let changed = NotificationCenter.default.addObserver(
+            forName: UIPasteboard.changedNotification, object: nil,
+            queue: .main) { [weak self] _ in self?.checkIPhoneClipboard() }
+        let active = NotificationCenter.default.addObserver(
+            forName: UIApplication.didBecomeActiveNotification, object: nil,
+            queue: .main) { [weak self] _ in self?.checkIPhoneClipboard() }
+        clipboardObservers = [changed, active]
     }
 
     func saveManualHost() {
@@ -205,6 +223,43 @@ final class TransportManager: NSObject, ObservableObject {
     func setClipboardSync(_ enabled: Bool) {
         clipboardAutoSync = enabled
         if isConnected { send(.clipboardSync(enabled: enabled)) }
+    }
+
+    /// v1.6.15: auto clipboard sync iPhone -> Mac (the reverse of
+    /// v1.6.14). Preference, same UserDefaults pattern as the
+    /// Mac -> iPhone toggle.
+    var clipboardToMacAutoSync: Bool {
+        get { UserDefaults.standard.bool(forKey: "clipboardToMacAutoSync") }
+        set { UserDefaults.standard.set(newValue, forKey: "clipboardToMacAutoSync") }
+    }
+
+    /// v1.6.15: turn iPhone -> Mac auto-sync on/off. Saves the
+    /// preference; when turning on while connected, checks the
+    /// current iPhone clipboard right away.
+    func setClipboardToMacSync(_ enabled: Bool) {
+        clipboardToMacAutoSync = enabled
+        if enabled { checkIPhoneClipboard() }
+    }
+
+    /// Last clipboard text the app knows about — either pushed to
+    /// the Mac or received from it. The echo guard: without it, a
+    /// text the Mac just pushed to the iPhone would be pushed
+    /// straight back to the Mac, and vice versa.
+    private var lastClipboardText: String?
+
+    /// v1.6.15: read the iPhone pasteboard once and, if it changed
+    /// and auto-sync to the Mac is on, push it to the server (which
+    /// sets the Mac pasteboard — Cmd+V on the Mac pastes it).
+    /// Called on pasteboard changes, on becoming active, and when
+    /// the toggle is turned on. No polling: iOS shows a "pasted
+    /// from ..." banner on every pasteboard read, so reads happen
+    /// only on real changes.
+    func checkIPhoneClipboard() {
+        guard clipboardToMacAutoSync, isConnected else { return }
+        guard let text = UIPasteboard.general.string, !text.isEmpty else { return }
+        guard text != lastClipboardText else { return }
+        lastClipboardText = text
+        send(.clipboardSet(text: text))
     }
 
     // MARK: - Connect
@@ -601,8 +656,12 @@ final class TransportManager: NSObject, ObservableObject {
             }
         case "clipboard":
             // v1.6.0: jawaban atas {"type":"clipboard_get"}.
+            // v1.6.15: also the Mac -> iPhone auto-sync push — record
+            // it as the known text so the iPhone -> Mac check does
+            // not echo it straight back to the Mac.
             if let text = obj["text"] as? String {
                 DispatchQueue.main.async { [weak self] in
+                    self?.lastClipboardText = text
                     self?.macClipboard = text
                 }
             }
