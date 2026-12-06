@@ -60,7 +60,7 @@ struct NativeTypeView: View {
             VStack(alignment: .leading, spacing: 8) {
                 HStack {
                     Image(systemName: "keyboard")
-                        .foregroundColor(.blue)
+                        .foregroundColor(LiquidGlass.accent)
                     Text("Ketik di sini")
                         .font(.subheadline)
                         .fontWeight(.semibold)
@@ -72,7 +72,7 @@ struct NativeTypeView: View {
                 // v1.6.17: pill status kolom teks Mac.
                 HStack(spacing: 6) {
                     Circle()
-                        .fill(macTextFocus == true ? Color.green : macTextFocus == false ? Color.orange : Color.gray)
+                        .fill(macTextFocus == true ? LiquidGlass.success : macTextFocus == false ? LiquidGlass.searching : Color.gray)
                         .frame(width: 8, height: 8)
                     Text(focusLabel)
                         .font(.caption)

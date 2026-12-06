@@ -38,11 +38,7 @@ struct SymbolsView: View {
                                 Text(symbol)
                                     .font(.system(size: 20))
                                     .frame(maxWidth: .infinity, minHeight: 48)
-                                    .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 12))
-                                    .overlay(
-                                        RoundedRectangle(cornerRadius: 12)
-                                            .stroke(Color.white.opacity(0.4), lineWidth: 1)
-                                    )
+                                    .glassKey(radius: 6)
                             }
                             .disabled(!isConnected)
                         }
@@ -169,7 +165,7 @@ private struct EmojiBrowserView: View {
             Text(emoji)
                 .font(.system(size: 28))
                 .frame(maxWidth: .infinity, minHeight: 44)
-                .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 10))
+                .glassKey(radius: 6)
         }
         .disabled(!isConnected)
     }

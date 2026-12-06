@@ -1,49 +1,50 @@
 import SwiftUI
 import UIKit
 
-/// Liquid Glass — sistem desain ala iOS 26 / macOS 26.
+/// Liquid Glass v2 — revisi "programmer yang paham desain" (v1.7.0).
 ///
-/// Catatan toolchain: API `.glassEffect` asli butuh iOS 26 SDK
-/// (Xcode 26). Workflow build jalan di macos-15 / Xcode 16, jadi
-/// tampilan kaca direproduksi dengan Material + garis putih tipis +
-/// highlight atas + bayangan lembut — tampil sama di iOS 16 s.d. 26
-/// tanpa API yang belum tersedia di SDK build.
+/// Bukan kaca di mana-mana: satu aksen biru solid #0A84FF untuk aksi
+/// utama, hijau/kuning/merah HANYA untuk status koneksi, sisanya
+/// abu-abu sistem di latar hitam. Kartu datar #1C1C1E (bukan material
+/// tembus), tombol datar, radius kartu 12 / tombol 10 / key 6.
+/// Semua komponen native SwiftUI — tanpa gradien dekoratif, tanpa
+/// glow, tanpa emoji sebagai ikon.
 enum LiquidGlass {
-    /// Aksen gradien biru → indigo → ungu (nuansa Apple Intelligence).
-    static let accent = LinearGradient(
-        colors: [.blue, .indigo, .purple],
-        startPoint: .topLeading,
-        endPoint: .bottomTrailing
-    )
+    /// Aksen tunggal: biru iOS #0A84FF, hanya untuk aksi utama.
+    static let accent = Color(red: 0x0A / 255, green: 0x84 / 255, blue: 0xFF / 255)
 
-    /// Kartu kaca: material tipis + sudut besar + garis putih tipis
-    /// + bayangan lembut. Dipakai untuk kartu status, panel lirik,
-    /// tombol media, dan tile shortcut.
+    /// Status: terhubung.
+    static let success = Color(red: 0x30 / 255, green: 0xD1 / 255, blue: 0x58 / 255)
+    /// Status: sedang mencari perangkat.
+    static let searching = Color(red: 0xFF / 255, green: 0xD6 / 255, blue: 0x0A / 255)
+    /// Status: putus / gagal.
+    static let danger = Color(red: 0xFF / 255, green: 0x45 / 255, blue: 0x3A / 255)
+
+    /// Latar app (hitam sistem).
+    static let background = Color.black
+    /// Kartu datar.
+    static let card = Color(red: 0x1C / 255, green: 0x1C / 255, blue: 0x1E / 255)
+    /// Tombol / key datar.
+    static let keyFill = Color(red: 0x2C / 255, green: 0x2C / 255, blue: 0x2E / 255)
+    /// Teks sekunder.
+    static let secondaryText = Color(red: 0xAE / 255, green: 0xAE / 255, blue: 0xB2 / 255)
+
+    /// Kartu datar: isi #1C1C1E + sudut 12. Tanpa material, tanpa
+    /// garis, tanpa bayangan. Dipakai untuk kartu status, panel,
+    /// dan tile shortcut.
     struct Card: ViewModifier {
-        var radius: CGFloat = 24
+        var radius: CGFloat = 12
 
         func body(content: Content) -> some View {
             content
-                .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: radius, style: .continuous))
-                .overlay(
-                    RoundedRectangle(cornerRadius: radius, style: .continuous)
-                        .stroke(
-                            LinearGradient(
-                                colors: [.white.opacity(0.55), .white.opacity(0.12)],
-                                startPoint: .top,
-                                endPoint: .bottom
-                            ),
-                            lineWidth: 1
-                        )
-                )
-                .shadow(color: .black.opacity(0.10), radius: 12, x: 0, y: 4)
+                .background(LiquidGlass.card, in: RoundedRectangle(cornerRadius: radius, style: .continuous))
         }
     }
 
-    /// Tombol keyboard kaca: material + garis putih + bayangan kecil.
-    /// Saat aktif (modifier nyala) isinya gradien aksen.
+    /// Tombol keyboard datar: isi #2C2C2E + sudut 6.
+    /// Saat aktif (modifier nyala) isinya aksen biru solid.
     struct Key: ViewModifier {
-        var radius: CGFloat = 12
+        var radius: CGFloat = 6
         var isActive: Bool = false
         var isPressed: Bool = false
 
@@ -51,31 +52,22 @@ enum LiquidGlass {
             content
                 .background(
                     RoundedRectangle(cornerRadius: radius, style: .continuous)
-                        .fill(
-                            isActive
-                                ? AnyShapeStyle(LiquidGlass.accent)
-                                : AnyShapeStyle(.ultraThinMaterial)
-                        )
+                        .fill(isActive ? LiquidGlass.accent : LiquidGlass.keyFill)
                 )
                 .overlay(
                     RoundedRectangle(cornerRadius: radius, style: .continuous)
-                        .fill(isPressed ? Color.black.opacity(0.10) : Color.clear)
+                        .fill(isPressed ? Color.black.opacity(0.20) : Color.clear)
                 )
-                .overlay(
-                    RoundedRectangle(cornerRadius: radius, style: .continuous)
-                        .stroke(.white.opacity(0.35), lineWidth: 1)
-                )
-                .shadow(color: .black.opacity(0.10), radius: 2, x: 0, y: 1)
         }
     }
 }
 
 extension View {
-    func glassCard(radius: CGFloat = 24) -> some View {
+    func glassCard(radius: CGFloat = 12) -> some View {
         modifier(LiquidGlass.Card(radius: radius))
     }
 
-    func glassKey(radius: CGFloat = 12, isActive: Bool = false, isPressed: Bool = false) -> some View {
+    func glassKey(radius: CGFloat = 6, isActive: Bool = false, isPressed: Bool = false) -> some View {
         modifier(LiquidGlass.Key(radius: radius, isActive: isActive, isPressed: isPressed))
     }
 }

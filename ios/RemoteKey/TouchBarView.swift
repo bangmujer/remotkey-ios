@@ -52,16 +52,8 @@ struct TouchBarView: View {
             }
             .padding(.horizontal, 12)
             .padding(.vertical, 10)
-            // Kaca gelap ala Touch Bar macOS 26: material di atas
-            // hitam pekat, garis putih tipis.
-            .background(.ultraThinMaterial)
-            .background(Color.black.opacity(0.55))
-            .cornerRadius(18)
-            .overlay(
-                RoundedRectangle(cornerRadius: 18, style: .continuous)
-                    .stroke(.white.opacity(0.25), lineWidth: 1)
-            )
-            .shadow(color: .black.opacity(0.15), radius: 10, x: 0, y: 4)
+            // v2: strip datar #1C1C1E, sudut 12 — tanpa material, tanpa garis.
+            .background(LiquidGlass.card, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
             .disabled(!isConnected)
 
             // MARK: Lyrics / subtitle panel
@@ -69,7 +61,7 @@ struct TouchBarView: View {
                 VStack(alignment: .leading, spacing: 6) {
                     HStack {
                         Image(systemName: hasSubtitle ? "captions.bubble" : "text.quote")
-                            .foregroundColor(.blue)
+                            .foregroundColor(LiquidGlass.accent)
                         Text("\(hasSubtitle ? "Subtitle" : "Lirik") — \(trackTitle)")
                             .font(.subheadline)
                             .fontWeight(.semibold)
@@ -145,9 +137,9 @@ private struct TouchBarButton: View {
         Button(action: action) {
             Image(systemName: systemName)
                 .font(.system(size: 14, weight: .semibold))
-                .foregroundColor(isActive ? .blue : .white)
+                .foregroundColor(isActive ? LiquidGlass.accent : .white)
                 .frame(width: 30, height: 30)
-                .background(isActive ? Color.blue.opacity(0.25) : Color.white.opacity(0.12))
+                .background(isActive ? LiquidGlass.accent.opacity(0.25) : Color.white.opacity(0.12))
                 .cornerRadius(8)
         }
         .buttonStyle(.plain)

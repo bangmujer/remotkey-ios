@@ -24,7 +24,6 @@ struct AboutView: View {
                             .frame(width: 72, height: 72)
                             .background(LiquidGlass.accent)
                             .cornerRadius(18)
-                            .shadow(color: .blue.opacity(0.35), radius: 12, x: 0, y: 5)
                         Text("RemoteKey")
                             .font(.system(size: 26, weight: .bold))
                         Text(versionText)
@@ -56,7 +55,7 @@ struct AboutView: View {
                         ], id: \.self) { item in
                             HStack(spacing: 8) {
                                 Image(systemName: "checkmark.circle.fill")
-                                    .foregroundColor(.blue)
+                                    .foregroundColor(LiquidGlass.accent)
                                 Text(item)
                                     .font(.subheadline)
                             }
