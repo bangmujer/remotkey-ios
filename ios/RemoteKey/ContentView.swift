@@ -268,7 +268,9 @@ struct ContentView: View {
                             NativeTypeView(
                                 isConnected: transport.isConnected,
                                 onText: { text in transport.sendText(text) },
-                                onMessage: { msg in transport.send(msg) }
+                                onMessage: { msg in transport.send(msg) },
+                                macTextFocus: transport.macTextFocus,
+                                macFrontApp: transport.macFrontApp
                             )
                             .padding(.horizontal)
                         } else if tab == .debug {
@@ -308,8 +310,12 @@ struct ContentView: View {
 
     private func pasteClipboard() {
         guard let text = UIPasteboard.general.string, !text.isEmpty else { return }
-        transport.sendText(text)
-        pasteNotice = "Menempel \(text.count) karakter..."
+        // v1.6.17: sendText menahan kalau Mac bukan di kolom teks.
+        if transport.sendText(text) {
+            pasteNotice = "Menempel \(text.count) karakter..."
+        } else {
+            pasteNotice = "Mac tidak sedang di kolom teks — ketuk kolom teks di Mac dulu."
+        }
         DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
             pasteNotice = ""
         }

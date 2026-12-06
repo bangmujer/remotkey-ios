@@ -26,6 +26,28 @@ struct NativeTypeView: View {
     /// pernah dipicu dari luar).
     var autoFocus: Bool = true
     var focusToken: Binding<Int> = .constant(0)
+    /// v1.6.17: filter kolom teks — status fokus Mac dari server
+    /// (nil = belum/tidak bisa ditentukan, dianggap boleh).
+    var macTextFocus: Bool? = nil
+    var macFrontApp: String = ""
+
+    /// v1.6.17: bolehkah ketikan dikirim ke Mac? Hanya false yang
+    /// memblokir — unknown tetap boleh (fail-open).
+    private var canType: Bool { macTextFocus != false }
+
+    /// Label pill status fokus Mac.
+    private var focusLabel: String {
+        switch macTextFocus {
+        case .some(true):
+            return macFrontApp.isEmpty ? "Mac di kolom teks" : "\(macFrontApp) — kolom teks"
+        case .some(false):
+            return macFrontApp.isEmpty
+                ? "Mac bukan di kolom teks — ketikan ditahan"
+                : "\(macFrontApp) — bukan kolom teks, ketikan ditahan"
+        case .none:
+            return "Memeriksa kolom teks Mac…"
+        }
+    }
 
     @State private var text = ""
     @State private var baseline = ""
@@ -44,6 +66,15 @@ struct NativeTypeView: View {
                         .fontWeight(.semibold)
                     Spacer()
                     Text(focused ? "Keyboard aktif" : "Ketuk untuk mengetik")
+                        .font(.caption)
+                        .foregroundColor(.secondary)
+                }
+                // v1.6.17: pill status kolom teks Mac.
+                HStack(spacing: 6) {
+                    Circle()
+                        .fill(macTextFocus == true ? Color.green : macTextFocus == false ? Color.orange : Color.gray)
+                        .frame(width: 8, height: 8)
+                    Text(focusLabel)
                         .font(.caption)
                         .foregroundColor(.secondary)
                 }
@@ -128,6 +159,13 @@ struct NativeTypeView: View {
             baseline = newText
             return
         }
+        guard canType else {
+            // v1.6.17: Mac bukan di kolom teks — tahan ketikan.
+            // baseline TIDAK diperbarui, jadi begitu Mac masuk kolom
+            // teks, ketikan yang tertahan ikut terkirim di diff
+            // berikutnya (flush).
+            return
+        }
         let oldChars = Array(baseline)
         let newChars = Array(newText)
         var prefix = 0
@@ -154,6 +192,9 @@ struct NativeTypeView: View {
     }
 
     private func sendReturn() {
+        // v1.6.17: Enter yang nyasar ke Finder bisa membuka file —
+        // tahan juga kalau Mac bukan di kolom teks.
+        guard canType else { return }
         onMessage(.key(code: 36, down: true, mods: []))
         onMessage(.key(code: 36, down: false, mods: []))
     }

@@ -102,7 +102,9 @@ struct ScreenView: View {
                     onText: { text in transport.sendText(text) },
                     onMessage: { msg in transport.send(msg) },
                     autoFocus: false,
-                    focusToken: $typeFocusToken
+                    focusToken: $typeFocusToken,
+                    macTextFocus: transport.macTextFocus,
+                    macFrontApp: transport.macFrontApp
                 )
             } else if let err = transport.screenshotError {
                 VStack(spacing: 6) {
@@ -498,7 +500,9 @@ private struct FullscreenScreenView: View {
                         onText: { text in transport.sendText(text) },
                         onMessage: { msg in transport.send(msg) },
                         autoFocus: false,
-                        focusToken: $typeFocusToken
+                        focusToken: $typeFocusToken,
+                        macTextFocus: transport.macTextFocus,
+                        macFrontApp: transport.macFrontApp
                     )
                     .padding()
                     // Bar dilepas dari hierarchy -> keyboard ikut

@@ -63,6 +63,20 @@ final class TransportManager: NSObject, ObservableObject {
     /// v1.6.0: isi clipboard Mac (tombol Ambil di layar Remote).
     @Published var macClipboard: String?
 
+    /// v1.6.17: apakah Mac sedang di kolom teks yang bisa diedit
+    /// (dicek server tiap 2 detik via Accessibility API).
+    /// nil = belum/tidak bisa ditentukan — app menganggap boleh
+    /// (fail-open) supaya deteksi yang gagal tidak mematikan ketik.
+    @Published var macTextFocus: Bool?
+    /// App Mac yang sedang di depan + role elemen fokusnya
+    /// (misal "Notes" / "AXTextArea"), untuk label di pill.
+    @Published var macFrontApp = ""
+    @Published var macFocusRole = ""
+
+    /// v1.6.17: bolehkah teks diketik ke Mac sekarang? Hanya false
+    /// yang memblokir — unknown (nil) tetap boleh.
+    var canTypeIntoMac: Bool { macTextFocus != false }
+
     /// v1.6.6: Debug tab — counters + log + server status, so a
     /// "connected but typing does nothing" report can be pinned to
     /// either the network (no acks) or the Mac's Accessibility
@@ -171,9 +185,16 @@ final class TransportManager: NSObject, ObservableObject {
     }
 
     /// v1.1: paste clipboard text to the Mac (see RemoteMessage.text).
-    func sendText(_ text: String) {
-        guard isConnected, !text.isEmpty else { return }
+    /// v1.6.17: returns false (sends nothing) when the Mac is known
+    /// NOT to be in a text field — typing into Finder/a button would
+    /// spray keystrokes or trigger shortcuts instead. Callers that
+    /// show feedback (Tempel) use the return value.
+    @discardableResult
+    func sendText(_ text: String) -> Bool {
+        guard isConnected, !text.isEmpty else { return false }
+        guard canTypeIntoMac else { return false }
         sendRaw(RemoteMessage.text(text: text).jsonLine)
+        return true
     }
 
     /// v1.6.0: minta screenshot layar Mac (tab Layar).
@@ -524,6 +545,7 @@ final class TransportManager: NSObject, ObservableObject {
         sendRaw("{\"type\":\"hello\",\"token\":\"\(token ?? "")\"}\n")
         receiveLoop()
         schedulePing()
+        scheduleTextFocusPoll()
     }
 
     /// v1.6.4: heartbeat — keeps the TCP socket alive through APs and
@@ -537,6 +559,18 @@ final class TransportManager: NSObject, ObservableObject {
             self.pingSentAt = Date()
             self.send(.ping)
             self.schedulePing()
+        }
+    }
+
+    /// v1.6.17: poll whether the Mac is in an editable text field —
+    /// same self-terminating chain pattern as schedulePing, every
+    /// 2s while connected. The server answers
+    /// {"type":"text_focus","focused":...,"app":...,"role":...}.
+    private func scheduleTextFocusPoll() {
+        DispatchQueue.main.asyncAfter(deadline: .now() + 2) { [weak self] in
+            guard let self = self, self.isConnected else { return }
+            self.send(.textFocus)
+            self.scheduleTextFocusPoll()
         }
     }
 
@@ -779,6 +813,18 @@ final class TransportManager: NSObject, ObservableObject {
                     self?.lastClipboardText = text
                     self?.macClipboard = text
                 }
+            }
+        case "text_focus":
+            // v1.6.17: jawaban atas {"type":"text_focus"} — server
+            // mengecek elemen fokus Mac via Accessibility API.
+            // "focused" bisa null (tidak bisa ditentukan) -> nil.
+            let focused = obj["focused"] as? Bool
+            let app = obj["app"] as? String ?? ""
+            let role = obj["role"] as? String ?? ""
+            DispatchQueue.main.async { [weak self] in
+                self?.macTextFocus = focused
+                self?.macFrontApp = app
+                self?.macFocusRole = role
             }
         default:
             break

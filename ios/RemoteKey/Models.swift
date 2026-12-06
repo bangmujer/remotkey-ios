@@ -32,6 +32,10 @@ enum RemoteMessage {
     /// clipboard changes by itself (or stop). The server then sends
     /// {"type":"clipboard","text":"..."} whenever pbpaste changes.
     case clipboardSync(enabled: Bool)
+    /// v1.6.17: ask the server whether the Mac is currently in an
+    /// editable text field (Accessibility check). The server answers
+    /// {"type":"text_focus","focused":true/false/null,"app":"..."}.
+    case textFocus
     /// v1.6.15: auto clipboard sync iPhone -> Mac — app pushes its
     /// clipboard to the server, which sets the Mac pasteboard
     /// (pbcopy) so Cmd+V on the Mac pastes it, no typing involved.
@@ -82,6 +86,8 @@ enum RemoteMessage {
             dict = ["type": "clipboard_get"]
         case .clipboardSync(let enabled):
             dict = ["type": "clipboard_sync", "enabled": enabled]
+        case .textFocus:
+            dict = ["type": "text_focus"]
         case .clipboardSet(let text):
             dict = ["type": "clipboard_set", "text": text]
         case .ping:
