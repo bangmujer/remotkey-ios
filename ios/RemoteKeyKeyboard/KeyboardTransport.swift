@@ -153,11 +153,32 @@ final class KeyboardTransport {
     /// Send one keycode down+up (Backspace 51, Return 36). Same gate.
     @discardableResult
     func sendKey(code: Int) -> Bool {
+        sendKey(code: code, mods: [])
+    }
+
+    /// Send one keycode with modifiers (v1.6.21: Cmd+Z/C/V/A for the
+    /// nav page, arrows). mods use the server's names: "cmd", "shift",
+    /// "alt", "ctrl", "fn". Same text-field gate as sendKey(code:).
+    @discardableResult
+    func sendKey(code: Int, mods: [String]) -> Bool {
         guard canTypeIntoMac else { return false }
         connect()
-        sendRaw(jsonLine(["type": "key", "code": code, "down": true, "mods": []]))
-        sendRaw(jsonLine(["type": "key", "code": code, "down": false, "mods": []]))
+        sendRaw(jsonLine(["type": "key", "code": code, "down": true, "mods": mods]))
+        sendRaw(jsonLine(["type": "key", "code": code, "down": false, "mods": mods]))
         return true
+    }
+
+    /// v1.6.21: ask the Mac for its clipboard text (one-shot, for the
+    /// keyboard's 📋 paste key). The reply arrives as a "clipboard"
+    /// message and is delivered via onClipboardText.
+    var onClipboardText: ((String) -> Void)?
+
+    func requestClipboard() {
+        connect()
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { [weak self] in
+            guard let self = self, self.isConnected else { return }
+            self.sendRaw(self.jsonLine(["type": "clipboard_get"]))
+        }
     }
 
     // MARK: - Receive
@@ -193,6 +214,12 @@ final class KeyboardTransport {
             macTextFocus = obj["focused"] as? Bool
             macFrontApp = obj["app"] as? String ?? ""
             onStateChange?()
+        } else if type == "clipboard" {
+            // v1.6.21: one-shot reply to clipboard_get (📋 paste key).
+            // Empty = Mac clipboard empty or unreadable; ignore it.
+            if let text = obj["text"] as? String, !text.isEmpty {
+                onClipboardText?(text)
+            }
         }
         // welcome / ack / pong: nothing to do here.
     }

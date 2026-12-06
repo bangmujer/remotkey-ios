@@ -177,7 +177,10 @@ Itulah yang membuat shortcut, tombol F, dan kolom password bisa jalan.
   "app":"<nama>"}` atau error. Proses sistem (loginwindow,
   WindowServer, Dock, SystemUIServer) tidak pernah bisa di-kill.
 - `clipboard_get` (v1.6.0): minta isi clipboard Mac. Server membaca
-  `pbpaste` dan membalas `{"type":"clipboard","text":"..."}`.
+  `pbpaste` dan membalas `{"type":"clipboard","text":"..."}`. Dipakai
+  app (tombol Ambil) dan — sejak v1.6.21 — keyboard extension juga
+  (tombol 📋 di halaman navigasi), satu kali per ketukan; balasan
+  kosong (clipboard Mac kosong) diabaikan keyboard.
 - `clipboard_sync` (v1.6.14): `{"type":"clipboard_sync","enabled":true/false}`
   — app minta server mendorong perubahan clipboard Mac otomatis (atau
   berhenti). Server memantau `pbpaste` tiap 2 detik dan mengirim
