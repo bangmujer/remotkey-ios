@@ -15,6 +15,8 @@ struct SetupView: View {
     @AppStorage("clipboardAutoSync") private var clipboardAutoSync = false
     // v1.6.15: same pattern for the reverse direction.
     @AppStorage("clipboardToMacAutoSync") private var clipboardToMacAutoSync = false
+    // v1.6.16: background keep-alive — same pattern.
+    @AppStorage("backgroundKeepAlive") private var backgroundKeepAlive = false
 
     var body: some View {
         VStack(spacing: 14) {
@@ -163,6 +165,19 @@ struct SetupView: View {
                         transport.setClipboardToMacSync(value)
                     }
                 Text("Kalau aktif, tiap kali kamu copy di iPhone, teksnya langsung masuk clipboard Mac — tinggal ⌘V di Mac, tanpa tap Tempel. Syarat iOS: RemoteKey harus terbuka saat kamu copy, atau dibuka sesudahnya — app yang tertutup tidak bisa memantau clipboard.")
+                    .font(.caption)
+                    .foregroundColor(.secondary)
+            }
+            .padding(.horizontal)
+
+            // MARK: v1.6.16 — background keep-alive
+            VStack(alignment: .leading, spacing: 4) {
+                Toggle("Tetap jalan di latar belakang", isOn: $backgroundKeepAlive)
+                    .font(.subheadline)
+                    .onChange(of: backgroundKeepAlive) { value in
+                        transport.setBackgroundKeepAlive(value)
+                    }
+                Text("Kalau aktif, app tetap hidup di latar (audio senyap) — copy di iPhone tetap ke-sync ke Mac walau RemoteKey tidak dibuka, dan koneksi ke server tetap nyambung. Boros baterai; iOS tetap bisa mematikan app kalau memori penuh (app bangun lagi sendiri berkala buat ngecek clipboard).")
                     .font(.caption)
                     .foregroundColor(.secondary)
             }

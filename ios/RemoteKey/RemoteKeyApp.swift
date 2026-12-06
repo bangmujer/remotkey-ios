@@ -8,8 +8,11 @@ struct RemoteKeyApp: App {
         WindowGroup {
             ContentView()
                 .environmentObject(transport)
-                // Keep the socket alive: iOS suspends background sockets,
-                // so the app must stay foreground while in use.
+                // v1.6.16: with the background keep-alive toggle on,
+                // the app stays alive in the background (silent
+                // audio), so the socket and clipboard sync keep
+                // working without the app in the foreground. The idle
+                // timer is still disabled while the app is open.
                 .onAppear { UIApplication.shared.isIdleTimerDisabled = true }
                 .onDisappear { UIApplication.shared.isIdleTimerDisabled = false }
         }

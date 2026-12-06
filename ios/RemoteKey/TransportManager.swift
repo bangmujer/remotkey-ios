@@ -2,6 +2,8 @@ import Foundation
 import Network
 import Combine
 import UIKit
+import AVFoundation
+import BackgroundTasks
 
 /// Transport layer: ONE app, TWO paths, auto or manual.
 ///
@@ -132,6 +134,19 @@ final class TransportManager: NSObject, ObservableObject {
             forName: UIApplication.didBecomeActiveNotification, object: nil,
             queue: .main) { [weak self] _ in self?.checkIPhoneClipboard() }
         clipboardObservers = [changed, active]
+        // v1.6.16: background operation — register the periodic
+        // refresh task (must happen at launch) and re-arm the audio
+        // keep-alive if the user left it on.
+        BGTaskScheduler.shared.register(
+            forTaskWithIdentifier: Self.refreshTaskID, using: nil) { [weak self] task in
+            guard let refresh = task as? BGAppRefreshTask else {
+                task.setTaskCompleted(success: false)
+                return
+            }
+            self?.handleAppRefresh(refresh)
+        }
+        scheduleAppRefresh()
+        if backgroundKeepAlive { startBackgroundKeepAlive() }
     }
 
     func saveManualHost() {
@@ -260,6 +275,106 @@ final class TransportManager: NSObject, ObservableObject {
         guard text != lastClipboardText else { return }
         lastClipboardText = text
         send(.clipboardSet(text: text))
+    }
+
+    // MARK: - v1.6.16 Background operation
+
+    /// Identifier for the periodic background refresh. Must also be
+    /// listed in Info.plist (BGTaskSchedulerPermittedIdentifiers)
+    /// or the system never launches the task.
+    static let refreshTaskID = "com.bangmujer.remotekey.refresh"
+
+    /// v1.6.16: keep the app alive in the background with silent
+    /// audio. iOS suspends ordinary apps minutes after they leave
+    /// the foreground — with an audio session playing, the app
+    /// stays alive, so the socket stays connected and the
+    /// pasteboard observers keep firing. Apple rejects silent-audio
+    /// keep-alive in App Store review; this app is sideloaded for
+    /// personal use only, so that rule does not apply here. Costs
+    /// battery (the app never sleeps); the toggle is the off
+    /// switch, and iOS can still kill the app under memory pressure
+    /// (the refresh task below re-arms it).
+    var backgroundKeepAlive: Bool {
+        get { UserDefaults.standard.bool(forKey: "backgroundKeepAlive") }
+        set { UserDefaults.standard.set(newValue, forKey: "backgroundKeepAlive") }
+    }
+
+    private var keepAlivePlayer: AVAudioPlayer?
+    private var audioInterruptionObserver: NSObjectProtocol?
+
+    func setBackgroundKeepAlive(_ enabled: Bool) {
+        backgroundKeepAlive = enabled
+        if enabled { startBackgroundKeepAlive() } else { stopBackgroundKeepAlive() }
+    }
+
+    /// Start the silent-audio keep-alive: a 1-second silent WAV
+    /// (silence.wav, zero-filled) looped forever at volume 0.
+    /// Also re-arms after an interruption (e.g. a phone call) ends.
+    func startBackgroundKeepAlive() {
+        let session = AVAudioSession.sharedInstance()
+        try? session.setCategory(.playback, mode: .default, options: [])
+        try? session.setActive(true)
+        if keepAlivePlayer == nil {
+            guard let url = Bundle.main.url(forResource: "silence", withExtension: "wav") else {
+                log("Keep-alive: silence.wav tidak ada di bundle")
+                return
+            }
+            keepAlivePlayer = try? AVAudioPlayer(contentsOf: url)
+            keepAlivePlayer?.numberOfLoops = -1
+            keepAlivePlayer?.volume = 0
+            keepAlivePlayer?.prepareToPlay()
+            if audioInterruptionObserver == nil {
+                audioInterruptionObserver = NotificationCenter.default.addObserver(
+                    forName: AVAudioSession.interruptionNotification, object: session,
+                    queue: .main) { [weak self] note in
+                    guard let self = self, self.backgroundKeepAlive else { return }
+                    let type = note.userInfo?[AVAudioSessionInterruptionTypeKey] as? UInt
+                    if type == AVAudioSession.InterruptionType.ended.rawValue {
+                        try? session.setActive(true)
+                        self.keepAlivePlayer?.play()
+                    }
+                }
+            }
+        }
+        keepAlivePlayer?.play()
+    }
+
+    func stopBackgroundKeepAlive() {
+        keepAlivePlayer?.stop()
+        keepAlivePlayer = nil
+        try? AVAudioSession.sharedInstance().setActive(false)
+    }
+
+    /// Ask iOS to wake the app again in ~15 minutes (the system
+    /// decides the exact time; it can be much later when the phone
+    /// is idle). The refresh is a safety net, not the instant path:
+    /// it re-arms the keep-alive if iOS killed the app and syncs
+    /// any clipboard change that happened while the app was dead.
+    private func scheduleAppRefresh() {
+        let request = BGAppRefreshTaskRequest(identifier: Self.refreshTaskID)
+        request.earliestBeginDate = Date(timeIntervalSinceNow: 15 * 60)
+        try? BGTaskScheduler.shared.submit(request)
+    }
+
+    private func handleAppRefresh(_ task: BGAppRefreshTask) {
+        // Re-schedule first so the safety net never lapses.
+        scheduleAppRefresh()
+        var finished = false
+        let finish: (Bool) -> Void = { ok in
+            guard !finished else { return }
+            finished = true
+            task.setTaskCompleted(success: ok)
+        }
+        task.expirationHandler = { finish(false) }
+        // Self-heal: if the keep-alive died (iOS killed the app),
+        // restart it.
+        if backgroundKeepAlive { startBackgroundKeepAlive() }
+        // Reconnect if the socket died, then sync any missed copy.
+        if !isConnected { connect() }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 5) { [weak self] in
+            self?.checkIPhoneClipboard()
+            finish(true)
+        }
     }
 
     // MARK: - Connect
