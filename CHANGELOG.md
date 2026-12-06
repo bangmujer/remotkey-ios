@@ -1,6 +1,13 @@
 # RemoteKey — Changelog
 
-Version history, newest first. The current version is **v1.6.22** (build 41).
+Version history, newest first. The current version is **v1.7.0** (build 42).
+
+## v1.7.0 — Liquid Glass v2 redesign (2026-12-07)
+
+- **Liquid Glass v2 (the "programmer who understands design" revision):** the decorative glass is gone — no gradient wallpaper/blobs, no gradient text or buttons, no blur on every card, no emoji as UI icons, no floating tab bar or hero status pill. One accent only: solid iOS blue #0A84FF for primary actions; green #30D158 / yellow #FFD60A / red #FF453A appear only for connection status; everything else is system gray on a black background. Cards are flat #1C1C1E (radius 12), keys flat #2C2C2E (radius 6), system fonts, 4/8pt grid — all buildable with plain SwiftUI/UIKit components.
+- **Honest status, in one glance:** the Remote status card now shows the real connection state — Terhubung — WiFi/USB with the transport string and live ping (e.g. `WiFi (10.30.206.72) · 9 ms`), Mencari perangkat… (yellow) while connecting, or Belum terhubung / Koneksi putus (red) with a working **Coba lagi** button that retries the connection. The app is dark-only now (matches the approved mockup).
+- **Keyboard extension, same discipline:** dark flat keys (#2C2C2E, radius 6) on a #1C1C1E background, function keys #3A3A3C, no shadows; the 📋 clipboard key is now labeled **Mac** (a text glyph, not an emoji) and the 😀 emoji-picker key is now an SF Symbol smiley glyph; the status dot uses the same three status colors (green = in a text field, yellow = connecting / not a text field, red = no access / no server).
+- Server unchanged (design-only release — no protocol change, the server on the Mac needs no update). README + CHANGELOG + FEATURES updated in the same push.
 
 ## v1.6.22 — Keyboard: two-finger trackpad, snippets, English suggestions, skin tones, click sounds, word delete (2026-12-06)
 

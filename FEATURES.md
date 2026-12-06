@@ -1,6 +1,6 @@
 # RemoteKey — Features
 
-Every feature below is implemented in the code in this repository (current version: **v1.6.22**). The app has two screens — **Remote** (the controls) and **Setup** (all connection settings) — and eight control tabs: Trackpad, Keyboard, Shortcut, Simbol, Layar, Slide, Ketik, Debug.
+Every feature below is implemented in the code in this repository (current version: **v1.7.0**). The app has two screens — **Remote** (the controls) and **Setup** (all connection settings) — and eight control tabs: Trackpad, Keyboard, Shortcut, Simbol, Layar, Slide, Ketik, Debug.
 
 ## Connectivity
 
@@ -32,10 +32,10 @@ Every feature below is implemented in the code in this repository (current versi
 - **Custom iOS keyboard** (`RemoteKeyKeyboard` extension): enable in Settings → General → Keyboard → Keyboards → Add New Keyboard → RemoteKey, then turn on **Allow Full Access** (required — without it iOS blocks the keyboard's network access entirely). In any app (Facebook, Threads, Notes, …) tap the globe key to switch to it and type — keystrokes go straight to the Mac, not into the local field.
 - **The system keyboard stays local-only:** typing with Apple's keyboard in Facebook never reaches the Mac. Only the RemoteKey keyboard sends to the Mac.
 - **Status pill + preview:** the keyboard shows the Mac state live (green = Mac in a text field, orange = not in a text field, gray = checking, red = no saved server / Full Access off) and a preview line of what was just sent. iOS 27-style layout: suggestion bar (current word + two Indonesian completions), letters page, 123 numbers page, #+= symbols page, one-shot shift + double-tap caps lock, key popups, backspace (tap + hold-to-repeat), space, return, globe + dismiss in the bottom row.
-- **Full emoji picker (v1.6.19):** tap the 😀 key for the emoji picker — the same 3,963-emoji Unicode 18.0 dataset as the app's Emoji tab, with search ("Cari Emoji", Indonesian keywords), a grid grouped by category, recents, and a category bar. Tap an emoji and it goes straight to the Mac; the text-field filter applies to emoji too. No microphone/dictation button — keyboard extensions cannot access the microphone, Apple's rule.
+- **Full emoji picker (v1.6.19):** tap the smiley key for the emoji picker — the same 3,963-emoji Unicode 18.0 dataset as the app's Emoji tab, with search ("Cari Emoji", Indonesian keywords), a grid grouped by category, recents, and a category bar. Tap an emoji and it goes straight to the Mac; the text-field filter applies to emoji too. No microphone/dictation button — keyboard extensions cannot access the microphone, Apple's rule.
 - **Same text-field filter:** the keyboard polls `text_focus` every 2s over its own connection and only sends while the Mac is in an editable text field; otherwise keys are dropped. Blocked typing is dropped, not held (v1.6.18 revision of v1.6.17): the moment the Mac is in a text field, new typing appears directly.
 - **USB fallback (v1.6.20):** if the App Group did not survive sideload signing (the keyboard says no server is saved even though the app is connected), the keyboard scans the USB tether subnet (`172.20.10.2/.3/.4`) by itself and the server trusts any hello from that subnet — cable = trust, no token needed. With the cable plugged in, the keyboard connects on its own. Over WiFi it still needs the App Group.
-- **Navigation page (v1.6.21):** tap the ←→ key in the accessory row for a fourth page — Esc, Tab, a 📋 key that pastes the Mac clipboard, Cmd shortcuts (↩ Undo, ⧉ Copy, ⎘ Paste; long-press ⧉ = Select All, releasing copies the selection), and inverted-T arrow keys. Tap ←→ again (or ABC) to return to the previous page.
+- **Navigation page (v1.6.21):** tap the ←→ key in the accessory row for a fourth page — Esc, Tab, a **Mac** key that pastes the Mac clipboard, Cmd shortcuts (↩ Undo, ⧉ Copy, ⎘ Paste; long-press ⧉ = Select All, releasing copies the selection), and inverted-T arrow keys. Tap ←→ again (or ABC) to return to the previous page.
 - **Spacebar cursor (v1.6.21):** swipe left/right on the space bar to move the Mac text cursor (Gboard-style, ~28pt per arrow key); a swipe never inserts a space.
 - **Long-press accents (v1.6.21):** hold a letter for accented variants (a → à á â ã ä å, …) or hold "." for domain suffixes (.com, .net, .id, .co.id).
 - **Haptics + number row + auto-cap (v1.6.21):** a light vibration on every key press; a "123" toggle in the accessory row adds a digit row above the letters (remembered across launches); the first letter after ". " auto-capitalizes.
@@ -101,7 +101,7 @@ Every feature below is implemented in the code in this repository (current versi
 
 ## Design & Layout
 
-- Liquid Glass design in the style of iOS 26 / macOS 26 (`.ultraThinMaterial` + white stroke + soft shadow; blue → indigo → purple accent gradient), rendering on iOS 16–26.
+- Liquid Glass v2 design (v1.7.0): one solid blue accent #0A84FF for primary actions; green #30D158 / yellow #FFD60A / red #FF453A only for connection status; flat dark cards #1C1C1E (radius 12) and keys #2C2C2E (radius 6) on black; system fonts; no gradients, no blur on cards, no glow, no emoji as UI icons — dark-only, built with plain SwiftUI/UIKit components.
 - Adaptive layout for iPhone and iPad: taller keys on iPad (56 pt vs 46 pt portrait / 34 pt landscape on iPhone), content capped at 860 pt on regular-width screens.
 - Tab navigation is a horizontally scrollable chip row that auto-scrolls to the active tab.
 - **About sheet:** app version from the bundle, GitHub link, "© 2026 MJR".
