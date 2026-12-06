@@ -15,8 +15,9 @@ import UIKit
 final class KeyboardViewController: UIInputViewController {
     private let transport = KeyboardTransport()
 
-    private enum Page { case letters, numbers, symbols }
+    private enum Page { case letters, numbers, symbols, nav }
     private var page: Page = .letters
+    private var pageBeforeNav: Page = .letters
     private var shifted = false
     private var capsLock = false
     private var emojiMode = false
@@ -26,6 +27,31 @@ final class KeyboardViewController: UIInputViewController {
     private var backspaceTimer: Timer?
 
     private var heightConstraint: NSLayoutConstraint?
+
+    // v1.6.21: number row (persisted in the App Group so the
+    // extension remembers it across launches), haptics, accent popup
+    // state, and spacebar-pan cursor state.
+    private var showNumberRow = false
+    private let haptic = UIImpactFeedbackGenerator(style: .light)
+    private var accentPopup: UIView?
+    private var accentLongPressFired = false
+    private var spacePanUsed = false
+    private var spacePanLastX: CGFloat = 0
+    private var spacePanAccum: CGFloat = 0
+    private var navToggleButton: UIButton?
+    private var numRowToggleButton: UIButton?
+
+    /// Long-press variants per key (v1.6.21): accented letters like
+    /// the iOS system keyboard, plus domain suffixes on ".".
+    private static let accentMap: [String: [String]] = [
+        "a": ["à", "á", "â", "ã", "ä", "å"],
+        "e": ["è", "é", "ê", "ë"],
+        "i": ["ì", "í", "î", "ï"],
+        "o": ["ò", "ó", "ô", "õ", "ö"],
+        "u": ["ù", "ú", "û", "ü"],
+        "n": ["ñ"], "c": ["ç"],
+        ".": [".com", ".net", ".id", ".co.id"],
+    ]
 
     // MARK: - Top rows
 
@@ -164,9 +190,24 @@ final class KeyboardViewController: UIInputViewController {
         super.viewDidLoad()
         heightConstraint = view.heightAnchor.constraint(equalToConstant: 320)
         heightConstraint?.isActive = true
+        showNumberRow = UserDefaults(suiteName: KeyboardTransport.appGroupID)?.bool(forKey: "remotekey.showNumberRow") ?? false
+        haptic.prepare()
         buildUI()
         transport.onStateChange = { [weak self] in
             DispatchQueue.main.async { self?.refreshStatus() }
+        }
+        // v1.6.21: Mac clipboard text (📋 paste key) is typed into the
+        // Mac like any other text — same text-field gate applies.
+        transport.onClipboardText = { [weak self] text in
+            guard let self = self else { return }
+            DispatchQueue.main.async {
+                if self.transport.sendText(text) {
+                    self.sentPreview += text
+                    self.currentWord = ""
+                    self.refreshPreview()
+                    self.refreshSuggestions()
+                }
+            }
         }
     }
 
@@ -247,13 +288,26 @@ final class KeyboardViewController: UIInputViewController {
 
         buildEmojiPicker()
 
-        // Bottom accessory row: globe left, dismiss right.
+        // Bottom accessory row: globe left, nav + number-row toggles
+        // (v1.6.21), dismiss right.
         accessoryRow.axis = .horizontal
         accessoryRow.distribution = .fill
         let globe = UIButton(type: .system)
         globe.setImage(UIImage(systemName: "globe"), for: .normal)
         globe.widthAnchor.constraint(equalToConstant: 44).isActive = true
         globe.addTarget(self, action: #selector(globeTapped), for: .touchUpInside)
+        let navToggle = UIButton(type: .system)
+        navToggle.setTitle("←→", for: .normal)
+        navToggle.titleLabel?.font = .systemFont(ofSize: 15)
+        navToggle.widthAnchor.constraint(equalToConstant: 44).isActive = true
+        navToggle.addTarget(self, action: #selector(navToggleTapped), for: .touchUpInside)
+        navToggleButton = navToggle
+        let numToggle = UIButton(type: .system)
+        numToggle.setTitle("123", for: .normal)
+        numToggle.titleLabel?.font = .systemFont(ofSize: 13)
+        numToggle.widthAnchor.constraint(equalToConstant: 44).isActive = true
+        numToggle.addTarget(self, action: #selector(numRowToggleTapped), for: .touchUpInside)
+        numRowToggleButton = numToggle
         let dismiss = UIButton(type: .system)
         dismiss.setTitle("⌄", for: .normal)
         dismiss.titleLabel?.font = .systemFont(ofSize: 20)
@@ -261,8 +315,11 @@ final class KeyboardViewController: UIInputViewController {
         dismiss.addTarget(self, action: #selector(dismissKeyboard), for: .touchUpInside)
         let spacer = UIView()
         accessoryRow.addArrangedSubview(globe)
+        accessoryRow.addArrangedSubview(navToggle)
+        accessoryRow.addArrangedSubview(numToggle)
         accessoryRow.addArrangedSubview(spacer)
         accessoryRow.addArrangedSubview(dismiss)
+        refreshAccessoryToggles()
 
         let root = UIStackView(arrangedSubviews: [statusBar, suggestionBar, keysStack, emojiContainer, accessoryRow])
         root.axis = .vertical
@@ -405,6 +462,11 @@ final class KeyboardViewController: UIInputViewController {
         keysStack.arrangedSubviews.forEach { $0.removeFromSuperview() }
         switch page {
         case .letters:
+            // v1.6.21: optional digit row on top (toggle in the
+            // accessory row, persisted in the App Group).
+            if showNumberRow {
+                keysStack.addArrangedSubview(makeRow(titles: ["1", "2", "3", "4", "5", "6", "7", "8", "9", "0"]))
+            }
             keysStack.addArrangedSubview(makeRow(titles: letterRows[0]))
             keysStack.addArrangedSubview(makeRow(titles: letterRows[1], indent: 14))
             keysStack.addArrangedSubview(makeShiftRow(titles: letterRows[2]))
@@ -419,7 +481,27 @@ final class KeyboardViewController: UIInputViewController {
             keysStack.addArrangedSubview(makeRow(titles: symbolRows[1], indent: 14))
             keysStack.addArrangedSubview(makePageRow(titles: symbolRows[2], pageKey: "123"))
             keysStack.addArrangedSubview(makeBottomRow(toggleTitle: "ABC"))
+        case .nav:
+            // v1.6.21: navigation page — Esc/Tab, Mac clipboard paste,
+            // Cmd shortcuts, then inverted-T arrows.
+            keysStack.addArrangedSubview(makeRow(titles: ["Esc", "Tab", "📋", "↩", "⧉", "⎘"]))
+            keysStack.addArrangedSubview(makeCenteredKey("↑"))
+            keysStack.addArrangedSubview(makeRow(titles: ["←", "↓", "→"]))
+            keysStack.addArrangedSubview(makeBottomRow(toggleTitle: "ABC"))
         }
+        refreshAccessoryToggles()
+    }
+
+    /// One key centered in its row (used for the ↑ arrow).
+    private func makeCenteredKey(_ title: String) -> UIStackView {
+        let row = UIStackView()
+        row.axis = .horizontal
+        row.spacing = 4
+        row.distribution = .fillEqually
+        row.addArrangedSubview(UIView())
+        row.addArrangedSubview(makeKey(title))
+        row.addArrangedSubview(UIView())
+        return row
     }
 
     private func makeRow(titles: [String], indent: CGFloat = 0) -> UIStackView {
@@ -488,6 +570,8 @@ final class KeyboardViewController: UIInputViewController {
         emoji.titleLabel?.font = .systemFont(ofSize: 20)
         emoji.widthAnchor.constraint(equalToConstant: 56).isActive = true
         // Space gets its own button: visible label "space", sends " ".
+        // v1.6.21: swiping left/right on it moves the Mac text cursor
+        // (Gboard-style) — ~28pt of travel per arrow key.
         let space = UIButton(type: .system)
         space.setTitle("space", for: .normal)
         space.titleLabel?.font = .systemFont(ofSize: 13)
@@ -499,6 +583,8 @@ final class KeyboardViewController: UIInputViewController {
         space.layer.shadowRadius = 0.5
         space.layer.shadowOffset = CGSize(width: 0, height: 1)
         space.addTarget(self, action: #selector(spaceTapped), for: .touchUpInside)
+        let pan = UIPanGestureRecognizer(target: self, action: #selector(spacePan(_:)))
+        space.addGestureRecognizer(pan)
         let ret = makeKey("⏎")
         ret.widthAnchor.constraint(equalToConstant: 56).isActive = true
         row.addArrangedSubview(toggle)
@@ -539,8 +625,45 @@ final class KeyboardViewController: UIInputViewController {
         } else if title == "😀" {
             styleSpecialKey(key)
             key.addTarget(self, action: #selector(emojiTapped), for: .touchUpInside)
+        } else if title == "Esc" {
+            styleSpecialKey(key)
+            key.titleLabel?.font = .systemFont(ofSize: 15)
+            key.addTarget(self, action: #selector(escTapped), for: .touchUpInside)
+        } else if title == "Tab" {
+            styleSpecialKey(key)
+            key.titleLabel?.font = .systemFont(ofSize: 15)
+            key.addTarget(self, action: #selector(tabTapped), for: .touchUpInside)
+        } else if title == "📋" {
+            styleSpecialKey(key)
+            key.addTarget(self, action: #selector(pasteMacClipboard), for: .touchUpInside)
+        } else if title == "↩" {
+            styleSpecialKey(key)
+            key.addTarget(self, action: #selector(undoTapped), for: .touchUpInside)
+        } else if title == "⧉" {
+            // Copy; long-press = Select All (Cmd+A). Releasing after
+            // the long-press also fires copy — so long-press copies
+            // the whole selection in one gesture.
+            styleSpecialKey(key)
+            key.addTarget(self, action: #selector(copyTapped), for: .touchUpInside)
+            let long = UILongPressGestureRecognizer(target: self, action: #selector(selectAllLongPress(_:)))
+            long.minimumPressDuration = 0.5
+            key.addGestureRecognizer(long)
+        } else if title == "⎘" {
+            styleSpecialKey(key)
+            key.addTarget(self, action: #selector(pasteShortcutTapped), for: .touchUpInside)
+        } else if title == "←" || title == "→" || title == "↑" || title == "↓" {
+            styleSpecialKey(key)
+            key.addTarget(self, action: #selector(arrowTapped(_:)), for: .touchUpInside)
         } else {
             key.addTarget(self, action: #selector(charTapped(_:)), for: .touchUpInside)
+            // v1.6.21: long-press a letter for accented variants
+            // (à á â …) or "." for domain suffixes (.com/.net/.id).
+            // lowercased lookup so shifted ("A") works too.
+            if Self.accentMap[title.lowercased()] != nil {
+                let long = UILongPressGestureRecognizer(target: self, action: #selector(accentLongPress(_:)))
+                long.minimumPressDuration = 0.5
+                key.addGestureRecognizer(long)
+            }
         }
         return key
     }
@@ -583,10 +706,20 @@ final class KeyboardViewController: UIInputViewController {
     // MARK: - Actions
 
     @objc private func charTapped(_ sender: UIButton) {
+        // v1.6.21: a long-press just showed the accent popup — the
+        // release tap must not also insert the base letter.
+        if accentLongPressFired {
+            accentLongPressFired = false
+            return
+        }
+        hideAccentPopup()
         guard let ch = sender.currentTitle, !ch.isEmpty else { return }
-        if transport.sendText(ch) {
-            sentPreview += ch
-            currentWord += ch
+        // v1.6.21: auto-capitalize the first letter after ". ".
+        let send = (currentWord.isEmpty && sentPreview.hasSuffix(". ")) ? ch.uppercased() : ch
+        tapHaptic()
+        if transport.sendText(send) {
+            sentPreview += send
+            currentWord += send
             if shifted && !capsLock {
                 shifted = false
                 rebuildKeys()
@@ -597,6 +730,14 @@ final class KeyboardViewController: UIInputViewController {
     }
 
     @objc private func spaceTapped() {
+        // v1.6.21: a spacebar swipe just moved the cursor — the
+        // release tap must not also insert a space.
+        if spacePanUsed {
+            spacePanUsed = false
+            return
+        }
+        hideAccentPopup()
+        tapHaptic()
         if transport.sendText(" ") {
             sentPreview += " "
             currentWord = ""
@@ -606,6 +747,8 @@ final class KeyboardViewController: UIInputViewController {
     }
 
     @objc private func backspaceTapped() {
+        hideAccentPopup()
+        tapHaptic()
         if transport.sendKey(code: 51) {
             sentPreview = String(sentPreview.dropLast())
             currentWord = String(currentWord.dropLast())
@@ -630,6 +773,8 @@ final class KeyboardViewController: UIInputViewController {
     }
 
     @objc private func returnTapped() {
+        hideAccentPopup()
+        tapHaptic()
         if transport.sendKey(code: 36) {
             sentPreview = ""
             currentWord = ""
@@ -639,6 +784,8 @@ final class KeyboardViewController: UIInputViewController {
     }
 
     @objc private func shiftTapped() {
+        hideAccentPopup()
+        tapHaptic()
         let now = Date()
         if now.timeIntervalSince(lastShiftTap) < 0.35 {
             // Double-tap = caps lock (iOS behavior).
@@ -653,6 +800,8 @@ final class KeyboardViewController: UIInputViewController {
     }
 
     @objc private func pageTapped(_ sender: UIButton) {
+        hideAccentPopup()
+        tapHaptic()
         switch sender.currentTitle {
         case "123": page = .numbers
         case "#+=": page = .symbols
@@ -663,6 +812,181 @@ final class KeyboardViewController: UIInputViewController {
 
     @objc private func globeTapped() {
         advanceToNextInputMode()
+    }
+
+    // MARK: - v1.6.21: nav page, spacebar cursor, accents, haptics
+
+    private func tapHaptic() {
+        haptic.impactOccurred()
+        haptic.prepare()
+    }
+
+    private func refreshAccessoryToggles() {
+        navToggleButton?.backgroundColor = (page == .nav) ? .systemGray3 : .clear
+        numRowToggleButton?.backgroundColor = showNumberRow ? .systemGray3 : .clear
+    }
+
+    @objc private func navToggleTapped() {
+        tapHaptic()
+        if page == .nav {
+            page = pageBeforeNav
+        } else {
+            pageBeforeNav = page
+            page = .nav
+        }
+        rebuildKeys()
+    }
+
+    @objc private func numRowToggleTapped() {
+        tapHaptic()
+        showNumberRow.toggle()
+        UserDefaults(suiteName: KeyboardTransport.appGroupID)?.set(showNumberRow, forKey: "remotekey.showNumberRow")
+        rebuildKeys()
+    }
+
+    // MARK: Nav-page keys (macOS keycodes: Esc 53, Tab 48,
+    // Left 123, Right 124, Down 125, Up 126, A 0, Z 6, C 8, V 9)
+
+    @objc private func escTapped() {
+        tapHaptic()
+        _ = transport.sendKey(code: 53)
+    }
+
+    @objc private func tabTapped() {
+        tapHaptic()
+        _ = transport.sendKey(code: 48)
+    }
+
+    @objc private func arrowTapped(_ sender: UIButton) {
+        tapHaptic()
+        let code: Int
+        switch sender.currentTitle {
+        case "←": code = 123
+        case "→": code = 124
+        case "↑": code = 126
+        default: code = 125
+        }
+        _ = transport.sendKey(code: code)
+    }
+
+    @objc private func undoTapped() {
+        tapHaptic()
+        _ = transport.sendKey(code: 6, mods: ["cmd"])
+    }
+
+    @objc private func copyTapped() {
+        tapHaptic()
+        _ = transport.sendKey(code: 8, mods: ["cmd"])
+    }
+
+    @objc private func selectAllLongPress(_ gesture: UILongPressGestureRecognizer) {
+        guard gesture.state == .began else { return }
+        tapHaptic()
+        _ = transport.sendKey(code: 0, mods: ["cmd"])
+    }
+
+    @objc private func pasteShortcutTapped() {
+        tapHaptic()
+        _ = transport.sendKey(code: 9, mods: ["cmd"])
+    }
+
+    @objc private func pasteMacClipboard() {
+        // 📋 key: fetch the Mac clipboard and type it. The text
+        // arrives via transport.onClipboardText (set in viewDidLoad)
+        // and is sent with the same text-field gate as typing.
+        tapHaptic()
+        guard transport.canTypeIntoMac else { return }
+        transport.requestClipboard()
+    }
+
+    // MARK: Spacebar cursor (Gboard-style)
+
+    @objc private func spacePan(_ gesture: UIPanGestureRecognizer) {
+        let x = gesture.location(in: gesture.view).x
+        switch gesture.state {
+        case .began:
+            spacePanLastX = x
+            spacePanAccum = 0
+        case .changed:
+            spacePanAccum += x - spacePanLastX
+            spacePanLastX = x
+            while spacePanAccum >= 28 {
+                spacePanAccum -= 28
+                spacePanUsed = true
+                _ = transport.sendKey(code: 124)
+            }
+            while spacePanAccum <= -28 {
+                spacePanAccum += 28
+                spacePanUsed = true
+                _ = transport.sendKey(code: 123)
+            }
+        default:
+            spacePanAccum = 0
+        }
+    }
+
+    // MARK: Long-press accents
+
+    @objc private func accentLongPress(_ gesture: UILongPressGestureRecognizer) {
+        guard gesture.state == .began,
+              let key = gesture.view as? UIButton,
+              let title = key.currentTitle,
+              let variants = Self.accentMap[title.lowercased()] else { return }
+        accentLongPressFired = true
+        popupLabel.isHidden = true
+        tapHaptic()
+        showAccentPopup(for: key, variants: variants)
+    }
+
+    private func showAccentPopup(for key: UIButton, variants: [String]) {
+        hideAccentPopup()
+        let stack = UIStackView()
+        stack.axis = .horizontal
+        stack.spacing = 2
+        stack.distribution = .fillEqually
+        stack.backgroundColor = .systemGray5
+        stack.layer.cornerRadius = 8
+        stack.layer.shadowColor = UIColor.black.cgColor
+        stack.layer.shadowOpacity = 0.25
+        stack.layer.shadowRadius = 4
+        stack.layer.shadowOffset = CGSize(width: 0, height: 2)
+        stack.isLayoutMarginsRelativeArrangement = true
+        stack.layoutMargins = UIEdgeInsets(top: 4, left: 4, bottom: 4, right: 4)
+        for variant in variants {
+            let b = UIButton(type: .system)
+            b.setTitle(variant, for: .normal)
+            b.titleLabel?.font = .systemFont(ofSize: 20)
+            b.setTitleColor(.label, for: .normal)
+            b.backgroundColor = .white
+            b.layer.cornerRadius = 5
+            b.addTarget(self, action: #selector(accentVariantTapped(_:)), for: .touchUpInside)
+            stack.addArrangedSubview(b)
+        }
+        let frameInView = key.convert(key.bounds, to: view)
+        let width = min(CGFloat(variants.count) * 44 + 8, view.bounds.width - 12)
+        var frame = CGRect(x: frameInView.midX - width / 2, y: frameInView.minY - 58,
+                           width: width, height: 52)
+        frame.origin.x = max(6, min(frame.origin.x, view.bounds.width - width - 6))
+        stack.frame = frame
+        view.addSubview(stack)
+        accentPopup = stack
+    }
+
+    @objc private func accentVariantTapped(_ sender: UIButton) {
+        guard let variant = sender.currentTitle, !variant.isEmpty else { return }
+        hideAccentPopup()
+        tapHaptic()
+        if transport.sendText(variant) {
+            sentPreview += variant
+            currentWord += variant
+            refreshPreview()
+            refreshSuggestions()
+        }
+    }
+
+    private func hideAccentPopup() {
+        accentPopup?.removeFromSuperview()
+        accentPopup = nil
     }
 
     // MARK: - Suggestions
@@ -684,6 +1008,8 @@ final class KeyboardViewController: UIInputViewController {
 
     @objc private func suggestionTapped(_ sender: UIButton) {
         guard let title = sender.currentTitle, !title.isEmpty else { return }
+        hideAccentPopup()
+        tapHaptic()
         if sender.tag == 0 {
             // Accept the word as-is + space.
             if transport.sendText(" ") {
@@ -746,6 +1072,8 @@ final class KeyboardViewController: UIInputViewController {
     }
 
     private func sendEmoji(_ emoji: String) {
+        hideAccentPopup()
+        tapHaptic()
         if transport.sendText(emoji) {
             sentPreview += emoji
             currentWord = ""
