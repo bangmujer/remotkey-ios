@@ -60,7 +60,7 @@ struct SetupView: View {
             // MARK: Status card
             HStack(spacing: 12) {
                 Circle()
-                    .fill(transport.isConnected ? Color.green : Color(.systemGray3))
+                    .fill(transport.isConnected ? LiquidGlass.success : Color(.systemGray3))
                     .frame(width: 12, height: 12)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(transport.status)
@@ -120,7 +120,7 @@ struct SetupView: View {
                         } label: {
                             HStack {
                                 Image(systemName: "laptopcomputer")
-                                    .foregroundColor(.blue)
+                                    .foregroundColor(LiquidGlass.accent)
                                 Text(host)
                                     .lineLimit(1)
                                 Spacer()
@@ -154,6 +154,7 @@ struct SetupView: View {
             // MARK: v1.6.14 — auto clipboard sync Mac -> iPhone
             VStack(alignment: .leading, spacing: 4) {
                 Toggle("Salin otomatis dari Mac", isOn: $clipboardAutoSync)
+                .tint(LiquidGlass.accent)
                     .font(.subheadline)
                     .onChange(of: clipboardAutoSync) { value in
                         transport.setClipboardSync(value)
@@ -167,6 +168,7 @@ struct SetupView: View {
             // MARK: v1.6.15 — auto clipboard sync iPhone -> Mac
             VStack(alignment: .leading, spacing: 4) {
                 Toggle("Salin otomatis ke Mac", isOn: $clipboardToMacAutoSync)
+                .tint(LiquidGlass.accent)
                     .font(.subheadline)
                     .onChange(of: clipboardToMacAutoSync) { value in
                         transport.setClipboardToMacSync(value)
@@ -180,6 +182,7 @@ struct SetupView: View {
             // MARK: v1.6.16 — background keep-alive
             VStack(alignment: .leading, spacing: 4) {
                 Toggle("Tetap jalan di latar belakang", isOn: $backgroundKeepAlive)
+                .tint(LiquidGlass.accent)
                     .font(.subheadline)
                     .onChange(of: backgroundKeepAlive) { value in
                         transport.setBackgroundKeepAlive(value)
@@ -234,7 +237,7 @@ struct SetupView: View {
                         Spacer()
                         Button { removeSnippet(key) } label: {
                             Image(systemName: "trash")
-                                .foregroundColor(.red)
+                                .foregroundColor(LiquidGlass.danger)
                         }
                         .buttonStyle(.plain)
                     }

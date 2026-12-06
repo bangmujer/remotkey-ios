@@ -45,8 +45,7 @@ struct ContentView: View {
                             .foregroundColor(.white)
                             .frame(width: 44, height: 44)
                             .background(LiquidGlass.accent)
-                            .cornerRadius(12)
-                            .shadow(color: .blue.opacity(0.35), radius: 8, x: 0, y: 3)
+                            .cornerRadius(10)
                         VStack(alignment: .leading, spacing: 2) {
                             Text("RemoteKey")
                                 .font(.system(size: 22, weight: .bold))
@@ -87,14 +86,14 @@ struct ContentView: View {
                         } label: {
                             HStack(spacing: 10) {
                                 Circle()
-                                    .fill(transport.isConnected ? Color.green : Color.orange)
+                                    .fill(statusDotColor)
                                     .frame(width: 10, height: 10)
                                 VStack(alignment: .leading, spacing: 1) {
-                                    Text(transport.isConnected ? "Terhubung" : "Belum terhubung")
+                                    Text(statusTitle)
                                         .font(.subheadline)
                                         .fontWeight(.semibold)
                                         .lineLimit(1)
-                                    Text(transport.isConnected ? transport.activeTransport : "Buka Setup untuk sambung ke Mac")
+                                    Text(statusSubtitle)
                                         .font(.caption)
                                         .foregroundColor(.secondary)
                                         .lineLimit(1)
@@ -103,16 +102,30 @@ struct ContentView: View {
                                 Text("Setup")
                                     .font(.caption)
                                     .fontWeight(.semibold)
-                                    .foregroundColor(.blue)
+                                    .foregroundColor(LiquidGlass.accent)
                                 Image(systemName: "chevron.right")
                                     .font(.caption)
                                     .foregroundColor(.secondary)
                             }
                             .padding(12)
-                            .glassCard(radius: 16)
+                            .glassCard(radius: 12)
                         }
                         .buttonStyle(.plain)
                         .padding(.horizontal)
+
+                        if !transport.isConnected && !transport.isConnecting {
+                            Button("Coba lagi") {
+                                UIImpactFeedbackGenerator(style: .light).impactOccurred()
+                                transport.connect()
+                            }
+                            .font(.subheadline)
+                            .fontWeight(.semibold)
+                            .foregroundColor(.white)
+                            .frame(maxWidth: .infinity, minHeight: 44)
+                            .background(LiquidGlass.accent, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                            .buttonStyle(.plain)
+                            .padding(.horizontal)
+                        }
 
                         // MARK: Media keys + paste (only when connected)
                         HStack(spacing: 10) {
@@ -208,19 +221,32 @@ struct ContentView: View {
                                 // tinggi yang diminta.
                                 .frame(maxWidth: .infinity, minHeight: Adaptive.trackpadHeight(vertical: verticalSizeClass))
                                 .padding(.horizontal)
-                            // Explicit click buttons (the trackpad gestures
-                            // still work too: tap = left, 2-finger tap = right).
+                            // Tombol klik besar v2: kiri = aksi utama (biru),
+                            // kanan = sekunder (abu-abu). 52pt, sudut 10.
                             HStack(spacing: 12) {
-                                Button("Klik Kiri") {
+                                Button {
                                     UIImpactFeedbackGenerator(style: .light).impactOccurred()
                                     transport.send(.click(button: "left", action: "tap"))
+                                } label: {
+                                    Text("Klik Kiri")
+                                        .font(.subheadline)
+                                        .fontWeight(.semibold)
+                                        .foregroundColor(.white)
+                                        .frame(maxWidth: .infinity, minHeight: 52)
+                                        .background(LiquidGlass.accent, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
                                 }
-                                .buttonStyle(.bordered)
-                                Button("Klik Kanan") {
+                                .buttonStyle(.plain)
+                                Button {
                                     UIImpactFeedbackGenerator(style: .light).impactOccurred()
                                     transport.send(.click(button: "right", action: "tap"))
+                                } label: {
+                                    Text("Klik Kanan")
+                                        .font(.subheadline)
+                                        .fontWeight(.semibold)
+                                        .frame(maxWidth: .infinity, minHeight: 52)
+                                        .background(LiquidGlass.keyFill, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
                                 }
-                                .buttonStyle(.bordered)
+                                .buttonStyle(.plain)
                             }
                             .disabled(!transport.isConnected)
                             Text("1 jari geser = gerak • tap = klik kiri • tap 2 jari = klik kanan • double tap = double klik • geser 2 jari = scroll • geser 3 jari = Mission Control / ganti desktop • cubit = zoom")
@@ -293,6 +319,7 @@ struct ContentView: View {
                 .frame(maxWidth: Adaptive.contentMaxWidth(horizontal: horizontalSizeClass))
             }
             .navigationBarHidden(true)
+            .preferredColorScheme(.dark)
             .sheet(isPresented: $showAbout) { AboutView() }
             // Plug-and-play: buka app = langsung cari & sambung sendiri,
             // tidak perlu tap Sambung. Kalau server belum jalan / kabel
@@ -302,6 +329,31 @@ struct ContentView: View {
     }
 
     // MARK: - Helpers
+
+    /// Status koneksi jujur (v2): dot + judul + subjudul dari state nyata.
+    private var statusDotColor: Color {
+        if transport.isConnected { return LiquidGlass.success }
+        if transport.isConnecting { return LiquidGlass.searching }
+        return LiquidGlass.danger
+    }
+
+    private var statusTitle: String {
+        if transport.isConnected {
+            return transport.activeTransport.hasPrefix("USB") ? "Terhubung — USB" : "Terhubung — WiFi"
+        }
+        if transport.isConnecting { return "Mencari perangkat…" }
+        return transport.status == "Terputus" ? "Koneksi putus" : "Belum terhubung"
+    }
+
+    private var statusSubtitle: String {
+        if transport.isConnected {
+            var s = transport.activeTransport
+            if let ping = transport.lastPingMs { s += " · \(Int(ping)) ms" }
+            return s
+        }
+        if transport.isConnecting { return "Mencari Mac di WiFi / USB…" }
+        return "Buka Setup untuk sambung ke Mac"
+    }
 
     private func mediaKey(name: String) {
         UIImpactFeedbackGenerator(style: .light).impactOccurred()

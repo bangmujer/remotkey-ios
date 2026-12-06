@@ -110,7 +110,7 @@ struct ScreenView: View {
                 VStack(spacing: 6) {
                     Image(systemName: "exclamationmark.triangle")
                         .font(.system(size: 28, weight: .light))
-                        .foregroundColor(.orange)
+                        .foregroundColor(LiquidGlass.searching)
                     Text("Screenshot gagal")
                         .font(.subheadline)
                         .fontWeight(.semibold)

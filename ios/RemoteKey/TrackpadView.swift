@@ -49,15 +49,9 @@ struct TrackpadView: View {
                     .position(cursor)
             }
         }
-        // Kaca Liquid Glass: material tembus di belakang area sentuh
-        // (UIView-nya transparan), garis putih tipis, sudut besar.
-        .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 24, style: .continuous))
-        .overlay(
-            RoundedRectangle(cornerRadius: 24, style: .continuous)
-                .stroke(.white.opacity(0.35), lineWidth: 1)
-        )
-        .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
-        .shadow(color: .black.opacity(0.08), radius: 12, x: 0, y: 4)
+        // v2: kartu datar #1C1C1E, sudut 12 — tanpa material, tanpa garis.
+        .background(LiquidGlass.card, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+        .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
     }
 }
 
