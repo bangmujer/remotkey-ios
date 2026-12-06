@@ -94,6 +94,7 @@ Itulah yang membuat shortcut, tombol F, dan kolom password bisa jalan.
 {"type":"launch","app":"Safari"}
 {"type":"clipboard_get"}
 {"type":"clipboard_sync","enabled":true}
+{"type":"clipboard_set","text":"halo dari iPhone"}
 {"type":"ping"}
 {"type":"debug","cmd":"status"}
 {"type":"media","name":"volumeup"}
@@ -181,6 +182,13 @@ Itulah yang membuat shortcut, tombol F, dan kolom password bisa jalan.
   kosong; teks di atas 256 KB dilewati. Per-client, dilupakan saat
   disconnect — app mengirim ulang preferensinya yang tersimpan tiap
   welcome.
+- `clipboard_set` (v1.6.15): `{"type":"clipboard_set","text":"..."}` —
+  app mendorong clipboard iPhone ke Mac (auto-sync iPhone -> Mac).
+  Server menulis pasteboard Mac via `pbcopy` (jadi ⌘V di Mac
+  menempelkannya) dan membalas `{"type":"ack","for":"clipboard_set"}`
+  atau error; teks di atas 256 KB ditolak. Server juga mencatat
+  teksnya sebagai `state["last"]` supaya loop sync tidak
+  mengembalikannya ke iPhone yang sama.
 - `ping` (v1.6.4): heartbeat — app mengirim satu tiap 15 detik saat
   tersambung, server membalas `{"type":"pong"}`. Menjaga soket tetap
   hidup melewati AP/router yang memutus koneksi idle, dan membuat

@@ -51,7 +51,7 @@ Bonjour discovery does not cross the Tailscale tunnel, so the manual IP is the w
 - **Symbols & emoji** — punctuation, currency, and a complete emoji browser (3,963 emoji, Unicode 18.0)
 - **Screen, Slides & Type** — see and control the Mac display (tap the screenshot to click and bring up the keyboard to type right there, drag to move the cursor with a live cursor marker, two-finger tap to right-click, two-finger drag to scroll, pinch or use the −/+ buttons to zoom, ⛶ for fullscreen), drive Keynote/PowerPoint, or type with the native iPhone keyboard
 - **Touch Bar** — Now Playing from Music, Spotify, YouTube, mpv, and QuickTime, with media and brightness keys
-- **Clipboard both ways** — paste from the iPhone, grab from the Mac (tap Ambil, or turn on auto-sync in Setup and the Mac clipboard flows to the iPhone by itself)
+- **Clipboard both ways** — paste from the iPhone, grab from the Mac (tap Ambil, or turn on auto-sync in Setup and the Mac clipboard flows to the iPhone by itself — and the other way too: copy on the iPhone and it lands on the Mac clipboard, just ⌘V)
 - **Debug tab** — pinpoints whether a problem is the network or the Mac
 
 See [FEATURES.md](FEATURES.md) for the full list.
@@ -86,7 +86,7 @@ RemoteKey v1.6.13 in action — connected over local WiFi:
 
 ## Installation
 
-- **Latest version:** [RemoteKey v1.6.14](https://github.com/bangmujer/remotkey-ios/releases/tag/v1.6.14) — `remotekey-unsigned.ipa`
+- **Latest version:** [RemoteKey v1.6.15](https://github.com/bangmujer/remotkey-ios/releases/tag/v1.6.15) — `remotekey-unsigned.ipa`
 - **Rolling build:** [Latest build](https://github.com/bangmujer/remotkey-ios/releases/download/latest/remotekey-unsigned.ipa) — rebuilt from `main` on every push
 
 The IPA is **unsigned**: sideload it with a tool of your choice (e.g. AltStore, Sideloadly) or build it yourself in Xcode — see [BUILDING.md](BUILDING.md).
