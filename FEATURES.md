@@ -1,6 +1,6 @@
 # RemoteKey — Features
 
-Every feature below is implemented in the code in this repository (current version: **v1.6.21**). The app has two screens — **Remote** (the controls) and **Setup** (all connection settings) — and eight control tabs: Trackpad, Keyboard, Shortcut, Simbol, Layar, Slide, Ketik, Debug.
+Every feature below is implemented in the code in this repository (current version: **v1.6.22**). The app has two screens — **Remote** (the controls) and **Setup** (all connection settings) — and eight control tabs: Trackpad, Keyboard, Shortcut, Simbol, Layar, Slide, Ketik, Debug.
 
 ## Connectivity
 
@@ -39,6 +39,11 @@ Every feature below is implemented in the code in this repository (current versi
 - **Spacebar cursor (v1.6.21):** swipe left/right on the space bar to move the Mac text cursor (Gboard-style, ~28pt per arrow key); a swipe never inserts a space.
 - **Long-press accents (v1.6.21):** hold a letter for accented variants (a → à á â ã ä å, …) or hold "." for domain suffixes (.com, .net, .id, .co.id).
 - **Haptics + number row + auto-cap (v1.6.21):** a light vibration on every key press; a "123" toggle in the accessory row adds a digit row above the letters (remembered across launches); the first letter after ". " auto-capitalizes.
+- **Two-finger trackpad (v1.6.22):** swipe with two fingers anywhere on the keyboard to move the Mac mouse cursor (×1.5) — the mouse works anywhere, not just in text fields.
+- **Snippets (v1.6.22):** type an abbreviation and hit space to expand it to full text (default example: `ttd` → "Hormat saya, Ruslim"). Add, edit, and delete snippets in Setup → Keyboard — Saran & Snippet (stored in the App Group, so the keyboard sees them).
+- **English suggestions (v1.6.22):** the suggestion bar can complete English words from a built-in ~200-word list — pick Indonesia/English in Setup (applies when the keyboard is next opened).
+- **Emoji skin tones (v1.6.22):** long-press a person/hand emoji in the picker to choose one of the five skin tones; the toned emoji is sent and saved in recents.
+- **Click sounds + word delete (v1.6.22):** every key plays the iOS keyboard click (audible only if keyboard clicks are on in iOS Settings); holding Backspace ~1s switches from letter-by-letter to whole-word deletion (Option+Backspace), like the iOS keyboard.
 - **How it connects:** the extension runs in its own process with its own TCP connection; the app shares the pairing token + last connected host with it via the App Group `group.com.bangmujer.remotekey`. If the Mac's IP changed since the app last connected, open the app once to refresh the saved host.
 
 ## Quick Shortcuts

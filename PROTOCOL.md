@@ -181,6 +181,13 @@ Itulah yang membuat shortcut, tombol F, dan kolom password bisa jalan.
   app (tombol Ambil) dan — sejak v1.6.21 — keyboard extension juga
   (tombol 📋 di halaman navigasi), satu kali per ketukan; balasan
   kosong (clipboard Mac kosong) diabaikan keyboard.
+- `mouse_move` dari keyboard (v1.6.22): keyboard extension juga
+  mengirim `{"type":"mouse_move","dx":N,"dy":N}` — swipe dua jari
+  di mana pun di keyboard (×1.5). Tidak seperti `text`/`key` dari
+  keyboard, pesan ini TIDAK digate filter text-field: kursor mouse
+  jalan di mana pun di Mac. Snippet, bahasa saran, dan skin tone
+  adalah logika lokal keyboard (App Group) — tidak ada pesan
+  protokol baru untuk ketiganya.
 - `clipboard_sync` (v1.6.14): `{"type":"clipboard_sync","enabled":true/false}`
   — app minta server mendorong perubahan clipboard Mac otomatis (atau
   berhenti). Server memantau `pbpaste` tiap 2 detik dan mengirim
