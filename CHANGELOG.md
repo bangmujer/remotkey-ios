@@ -1,6 +1,13 @@
 # RemoteKey — Changelog
 
-Version history, newest first. The current version is **v1.6.19** (build 38).
+Version history, newest first. The current version is **v1.6.20** (build 39).
+
+## v1.6.20 — Keyboard works over USB even without the App Group (2026-12-06)
+
+- **The bug:** the app was connected (USB) but the keyboard said "Buka RemoteKey dulu (belum ada server tersimpan)". Root cause: the App Group (`group.com.bangmujer.remotekey`) did not survive the sideload signing — the app writes the token + host there on every connect, the keyboard reads it there, and when the entitlement is stripped both sides silently see nothing. The code on both sides was correct; the signing step dropped the group.
+- **The fix (no re-signing needed):** the keyboard now falls back to scanning the USB tether subnet itself (`172.20.10.2/.3/.4`, 1.5s each) when no server is saved, and the server now trusts ANY hello from `172.20.10.x` — cable = trust — even when a token already exists (previously USB auto-pair only ran when no token was saved at all). A USB client without a token is welcomed without one; a first USB connection with no token saved still gets a token issued as before. WiFi is unchanged: no token still means the 6-digit code.
+- **What this means in practice:** with the cable plugged in, the keyboard connects by itself even if the App Group is gone — the exact case that failed (app connected via USB, keyboard blind). Over WiFi the keyboard still needs the App Group; if it ever says "Buka RemoteKey dulu / colok kabel USB" on WiFi, re-signing with a tool that preserves the group is the fix.
+- Server: USB trust branch in `handle_client` (no longer gated on `not saved_token`); app: `KeyboardTransport` USB scan fallback + `KeyboardViewController` status text; README + CHANGELOG + FEATURES + PROTOCOL updated in the same push. The server needs the one-liner re-run on the Mac.
 
 ## v1.6.19 — RemoteKey keyboard, iOS 27 style: suggestions + full emoji (2026-12-06)
 

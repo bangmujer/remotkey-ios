@@ -358,7 +358,10 @@ final class KeyboardViewController: UIInputViewController {
         emojiContainer.addSubview(emojiCollectionView)
         emojiContainer.addSubview(emojiCategoryBar)
         for v in [emojiSearchField, emojiCollectionView, emojiCategoryBar] {
-            v.translatesAutoresizingMaskIntoConstraints = false
+            // emojiCollectionView is an IUO, so inside an array literal
+            // it degrades to UIView? — unwrap it (v1.6.19 run #175
+            // failed to compile on the non-optional access).
+            v?.translatesAutoresizingMaskIntoConstraints = false
         }
         NSLayoutConstraint.activate([
             emojiSearchField.leadingAnchor.constraint(equalTo: emojiContainer.leadingAnchor),
@@ -767,7 +770,11 @@ final class KeyboardViewController: UIInputViewController {
             statusLabel.text = "Nyalakan Allow Full Access di Settings"
         } else if !transport.hasPairedHost {
             statusDot.backgroundColor = .systemRed
-            statusLabel.text = "Buka RemoteKey dulu (belum ada server tersimpan)"
+            // v1.6.20: with no saved server the keyboard scans the USB
+            // tether subnet itself (172.20.10.2/.3/.4) — if the cable
+            // is in, it connects anyway; this text only shows when
+            // even that scan found nothing.
+            statusLabel.text = "Buka RemoteKey dulu / colok kabel USB"
         } else if !transport.isConnected {
             statusDot.backgroundColor = .systemOrange
             statusLabel.text = "Menghubungkan ke Mac…"

@@ -35,11 +35,13 @@ kode — kecuali sekali di awal untuk WiFi.
 - **WiFi tanpa ketik IP.** Server mengiklankan dirinya lewat Bonjour
   (`dns-sd -R RemoteKey _remotekey._tcp local 8899`), app menemukan
   laptop otomatis di LAN yang sama.
-- **USB = auto-pair.** Klien yang datang dari subnet tethering
+- **USB = auto-pair + kabel sebagai bukti.** Klien yang datang dari subnet tethering
   `172.20.10.x` terbukti pegang kabelnya secara fisik — sama
-  seperti colok keyboard USB beneran — jadi koneksi USB pertama
-  langsung dapat token tanpa kode pairing. Ini TIDAK berlaku untuk
-  WiFi: klien WiFi tanpa token tetap harus kirim kode 6 digit.
+  seperti colok keyboard USB beneran — jadi koneksi USB langsung dipercaya tanpa
+  token, bahkan saat token sudah tersimpan (v1.6.20: ini yang bikin keyboard
+  extension tetap bisa konek walau App Group-nya hilang karena signing).
+  Koneksi USB pertama (saat belum ada token) tetap dapat token seperti dulu.
+  Ini TIDAK berlaku untuk WiFi: klien WiFi tanpa token tetap harus kirim kode 6 digit.
 - **Setelah pairing pertama, semua koneksi berikutnya zero-touch**
   lewat token yang tersimpan (iPhone: UserDefaults, laptop:
   `~/.remote-key-token`).

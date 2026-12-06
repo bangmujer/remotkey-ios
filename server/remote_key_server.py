@@ -918,19 +918,25 @@ def handle_client(conn, addr, injector, saved_token, pair_code):
                 # PLUG-AND-PLAY (USB only): a client arriving from the USB
                 # tethering subnet (172.20.10.x) is physically cabled in,
                 # so possession of the cable IS the trust proof — exactly
-                # like plugging in a real USB keyboard. First USB
-                # connection auto-pairs, no code to type. WiFi clients
-                # NEVER get this: they still need the pairing code below.
+                # like plugging in a real USB keyboard. Applies even when
+                # a token already exists (v1.6.20: the keyboard extension
+                # cannot read the App Group if sideload signing stripped
+                # it, so it arrives without a token — the cable is still
+                # proof enough). WiFi clients NEVER get this: they still
+                # need the pairing code below.
                 client_ip = addr[0] if addr else ""
-                if (mtype == "hello" and not saved_token
-                        and client_ip.startswith("172.20.10.")):
-                    token = secrets.token_hex(16)
-                    save_token(token)
+                if mtype == "hello" and client_ip.startswith("172.20.10."):
                     authed = True
-                    conn.sendall(
-                        json.dumps({"type": "welcome", "token": token}).encode() + b"\n"
-                    )
-                    print(f"[+] auto-paired via USB cable ({client_ip}), token saved")
+                    if not saved_token:
+                        token = secrets.token_hex(16)
+                        save_token(token)
+                        conn.sendall(
+                            json.dumps({"type": "welcome", "token": token}).encode() + b"\n"
+                        )
+                        print(f"[+] auto-paired via USB cable ({client_ip}), token saved")
+                    else:
+                        conn.sendall(b'{"type":"welcome"}\n')
+                        print(f"[+] USB client trusted via cable ({client_ip})")
                     continue
                 if mtype == "hello" and not saved_token:
                     conn.sendall(b'{"type":"need_code"}\n')
