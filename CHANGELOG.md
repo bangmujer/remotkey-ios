@@ -1,6 +1,17 @@
 # RemoteKey — Changelog
 
-Version history, newest first. The current version is **v1.6.20** (build 39).
+Version history, newest first. The current version is **v1.6.21** (build 40).
+
+## v1.6.21 — Keyboard: nav page, spacebar cursor, accents, clipboard, haptics, number row (2026-12-06)
+
+- **Navigation page (←→ key in the accessory row):** a fourth keyboard page with Esc, Tab, a 📋 key that pastes the Mac's clipboard, Cmd shortcuts (↩ Undo, ⧉ Copy, ⎘ Paste — long-press ⧉ = Select All, then releasing copies the selection), and inverted-T arrow keys (← ↓ → with ↑ centered above). Tap ←→ again (or ABC) to go back to the page you came from.
+- **Spacebar cursor (Gboard-style):** swipe left/right on the space bar and the Mac text cursor moves with your finger (~28pt per arrow key). A swipe never inserts a space by accident.
+- **Long-press accents:** hold a letter for its accented variants (a → à á â ã ä å, e → è é ê ë, …) or hold "." for domain suffixes (.com, .net, .id, .co.id) — like the iOS system keyboard. Works on shifted letters too.
+- **Mac clipboard paste (📋):** the keyboard asks the server for the Mac clipboard (`clipboard_get`, same message the app's Ambil button uses since v1.6.0) and types it — gated by the same text-field filter, so it never pastes outside a text field.
+- **Haptics:** a light tap vibration on every key press (UIImpactFeedbackGenerator).
+- **Optional number row:** a "123" toggle in the accessory row adds a digit row above the letters (persisted in the App Group, remembered across launches).
+- **Bonus:** the first letter after ". " auto-capitalizes.
+- Server unchanged (app-only release — the server already supports key modifiers and `clipboard_get`); extension only: `KeyboardTransport` (key mods + clipboard fetch) + `KeyboardViewController` (all seven features). README + CHANGELOG + FEATURES + PROTOCOL updated in the same push.
 
 ## v1.6.20 — Keyboard works over USB even without the App Group (2026-12-06)
 
