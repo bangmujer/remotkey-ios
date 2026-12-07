@@ -319,7 +319,8 @@ struct ContentView: View {
                 .frame(maxWidth: Adaptive.contentMaxWidth(horizontal: horizontalSizeClass))
             }
             .navigationBarHidden(true)
-            .preferredColorScheme(.dark)
+            // v1.9.0: TIDAK lagi memaksa .dark — app mengikuti tema
+            // HP (terang/gelap) lewat warna sistem di Design.swift.
             .sheet(isPresented: $showAbout) { AboutView() }
             // Plug-and-play: buka app = langsung cari & sambung sendiri,
             // tidak perlu tap Sambung. Kalau server belum jalan / kabel

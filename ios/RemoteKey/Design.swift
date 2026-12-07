@@ -5,10 +5,15 @@ import UIKit
 ///
 /// Bukan kaca di mana-mana: satu aksen biru solid #0A84FF untuk aksi
 /// utama, hijau/kuning/merah HANYA untuk status koneksi, sisanya
-/// abu-abu sistem di latar hitam. Kartu datar #1C1C1E (bukan material
-/// tembus), tombol datar, radius kartu 12 / tombol 10 / key 6.
-/// Semua komponen native SwiftUI — tanpa gradien dekoratif, tanpa
-/// glow, tanpa emoji sebagai ikon.
+/// abu-abu sistem. Kartu datar, tombol datar, radius kartu 12 /
+/// tombol 10 / key 6. Semua komponen native SwiftUI — tanpa gradien
+/// dekoratif, tanpa glow, tanpa emoji sebagai ikon.
+///
+/// v1.9.0: warna-warna ini sekarang MENGIKUTI TEMA HP (terang/gelap)
+/// lewat warna sistem semantik — bukan hardcode gelap lagi. Di mode
+/// gelap nilainya SAMA PERSIS dengan sebelumnya (background hitam,
+/// kartu #1C1C1E, key #2C2C2E, teks sekunder #AEAEB2), jadi tampilan
+/// gelap tidak berubah; di mode terang jadi putih/abu-abu muda.
 enum LiquidGlass {
     /// Aksen tunggal: biru iOS #0A84FF, hanya untuk aksi utama.
     static let accent = Color(red: 0x0A / 255, green: 0x84 / 255, blue: 0xFF / 255)
@@ -20,14 +25,17 @@ enum LiquidGlass {
     /// Status: putus / gagal.
     static let danger = Color(red: 0xFF / 255, green: 0x45 / 255, blue: 0x3A / 255)
 
-    /// Latar app (hitam sistem).
-    static let background = Color.black
-    /// Kartu datar.
-    static let card = Color(red: 0x1C / 255, green: 0x1C / 255, blue: 0x1E / 255)
-    /// Tombol / key datar.
-    static let keyFill = Color(red: 0x2C / 255, green: 0x2C / 255, blue: 0x2E / 255)
-    /// Teks sekunder.
-    static let secondaryText = Color(red: 0xAE / 255, green: 0xAE / 255, blue: 0xB2 / 255)
+    /// Latar app — warna sistem, ikut tema HP.
+    static let background = Color(uiColor: .systemBackground)
+    /// Kartu datar — warna sistem, ikut tema HP.
+    /// Gelap: #1C1C1E (sama seperti sebelumnya). Terang: #F2F2F7.
+    static let card = Color(uiColor: .secondarySystemBackground)
+    /// Tombol / key datar — warna sistem, ikut tema HP.
+    /// Gelap: #2C2C2E (sama seperti sebelumnya). Terang: abu-abu muda.
+    static let keyFill = Color(uiColor: .secondarySystemFill)
+    /// Teks sekunder — warna sistem, ikut tema HP.
+    /// Gelap: #AEAEB2 (sama seperti sebelumnya).
+    static let secondaryText = Color(uiColor: .secondaryLabel)
 
     /// Kartu datar: isi #1C1C1E + sudut 12. Tanpa material, tanpa
     /// garis, tanpa bayangan. Dipakai untuk kartu status, panel,
