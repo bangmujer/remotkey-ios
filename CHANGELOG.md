@@ -1,6 +1,12 @@
 # RemoteKey — Changelog
 
-Version history, newest first. The current version is **v1.8.2** (build 45).
+Version history, newest first. The current version is **v1.8.3** (build 46).
+
+## v1.8.3 — Fix keyboard crash on load + WiFi pairing drops (2026-12-07)
+
+- **BUGFIX: the keyboard extension crashed on every launch — the real cause, proven from Ruslim's crash log.** The v1.8.1 theory (the `loadView()` swap) was wrong: the crash log's binary UUID matches the v1.8.1 appex exactly, so v1.8.1 was installed fresh and still crashed 12 times in a row (`EXC_CRASH`/`SIGABRT`, iOS throttling the extension so it never appeared). Symbolication of the v1.8.1 binary (capstone disassembly + selref resolution) pinned the crash to `buildUI()`'s suggestion-bar loop: `b[i].widthAnchor.constraint(equalTo: suggestionButtons[0].widthAnchor).isActive = true` throws `-[NSLayoutConstraint _setActive:mutuallyExclusiveConstraints:]` — because `b[0]` is already an arranged subview of the `.fill` stack view by then, and the stack has generated its own width constraint for it. (The divider's `width == 1` never crashed precisely because it was always activated *before* its `addArrangedSubview`.) The fix: build all three buttons first, activate the equal-width constraints, *then* add buttons and dividers to the stack. No constraint behaviour changes — same layout, same look.
+- **BUGFIX: WiFi pairing was impossible — the pairing screen vanished every ~2s before the 6-digit code could be typed.** Two causes, both fixed. (1) App: `TransportManager` sent a `text_focus` poll every 2s (and a `ping` every 15s) while the socket was open but not yet authenticated. The pollers now stay silent while `needsPairing` (the chain keeps running and resumes once paired). (2) Server: an unauthenticated client sending anything other than `hello`/`pair` got `{"type":"error","message":"not paired"}` and the connection was *closed* (`break`). It now ignores the message and keeps the connection open (`continue`) — the safety net for any stray message while unpaired.
+- **Server update required for the pairing fix:** the `break` → `continue` change lives in `server/remote_key_server.py`, so after installing this IPA, re-run the install one-liner on the Mac (README) to update the server. The keyboard crash fix works with the new IPA alone.
 
 ## v1.8.2 — Fix two-finger scroll + show the Mac cursor (2026-12-07)
 

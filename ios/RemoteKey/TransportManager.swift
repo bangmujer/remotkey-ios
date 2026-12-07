@@ -573,8 +573,15 @@ final class TransportManager: NSObject, ObservableObject {
     private func schedulePing() {
         DispatchQueue.main.asyncAfter(deadline: .now() + 15) { [weak self] in
             guard let self = self, self.isConnected else { return }
-            self.pingSentAt = Date()
-            self.send(.ping)
+            // v1.8.3: stay silent while waiting for the pairing code —
+            // the server closes unauthenticated connections on any
+            // non-hello/non-pair message, so a ping here would drop
+            // the socket before the user finishes typing the code.
+            // The chain keeps running and resumes once paired.
+            if !self.needsPairing {
+                self.pingSentAt = Date()
+                self.send(.ping)
+            }
             self.schedulePing()
         }
     }
@@ -586,7 +593,14 @@ final class TransportManager: NSObject, ObservableObject {
     private func scheduleTextFocusPoll() {
         DispatchQueue.main.asyncAfter(deadline: .now() + 2) { [weak self] in
             guard let self = self, self.isConnected else { return }
-            self.send(.textFocus)
+            // v1.8.3: same silence rule as schedulePing — a text_focus
+            // sent before pairing drops the socket (server closes it),
+            // which is why the pairing screen kept vanishing every
+            // ~2s while the user typed the code. The chain keeps
+            // running and resumes once paired.
+            if !self.needsPairing {
+                self.send(.textFocus)
+            }
             self.scheduleTextFocusPoll()
         }
     }

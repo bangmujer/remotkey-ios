@@ -365,17 +365,31 @@ final class KeyboardViewController: UIInputViewController {
         // Dividers are fixed-width; the three buttons share the rest.
         suggestionBar.axis = .horizontal
         suggestionBar.distribution = .fill
+        // v1.8.3: build all three buttons FIRST, then activate the
+        // equal-width constraints BEFORE any button joins the stack
+        // view. Activating b[i].width == b[0].width after b[0] is
+        // already an arranged subview throws "mutually exclusive
+        // constraints" (the stack has generated its own width
+        // constraint for b[0] by then) — that abort crashed the
+        // extension on every launch since the suggestion bar landed
+        // (v1.6.19), 12 consecutive crashes on v1.8.1 (see the
+        // 2026-12-07 crash log: _setActive:mutuallyExclusiveConstraints
+        // in viewDidLoad -> buildUI). The divider's width == 1 never
+        // crashed precisely because it was always activated BEFORE
+        // its addArrangedSubview — same rule, now applied here too.
         for i in 0..<3 {
             let b = UIButton(type: .system)
             b.titleLabel?.font = .systemFont(ofSize: 15)
             b.setTitleColor(.label, for: .normal)
             b.tag = i
             b.addTarget(self, action: #selector(suggestionTapped(_:)), for: .touchUpInside)
-            if i > 0 {
-                b.widthAnchor.constraint(equalTo: suggestionButtons[0].widthAnchor).isActive = true
-            }
             suggestionButtons.append(b)
-            suggestionBar.addArrangedSubview(b)
+        }
+        for i in 1..<3 {
+            suggestionButtons[i].widthAnchor.constraint(equalTo: suggestionButtons[0].widthAnchor).isActive = true
+        }
+        for i in 0..<3 {
+            suggestionBar.addArrangedSubview(suggestionButtons[i])
             if i < 2 {
                 let div = UIView()
                 div.backgroundColor = .kbSpecial

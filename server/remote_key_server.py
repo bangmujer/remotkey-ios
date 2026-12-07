@@ -964,8 +964,17 @@ def handle_client(conn, addr, injector, saved_token, pair_code):
                 if mtype == "hello" and saved_token:
                     conn.sendall(b'{"type":"need_code"}\n')
                     continue
+                # v1.8.3: ignore instead of closing — the app used to
+                # poll text_focus every 2s while waiting for the
+                # pairing code, and closing here dropped the socket
+                # before the user could finish typing 6 digits (the
+                # pairing screen kept vanishing every ~2s). The app
+                # also stops polling while unpaired now, so this is
+                # just the safety net. The error reply is kept: the
+                # app only shows it as status text, it never
+                # disconnects on it.
                 conn.sendall(b'{"type":"error","message":"not paired"}\n')
-                break
+                continue
 
             # Touch Bar: once authed, start pushing Now Playing to
             # this client (Music app, fallback Spotify), every 4s.

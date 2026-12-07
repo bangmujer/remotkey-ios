@@ -1,6 +1,6 @@
 # RemoteKey — Turn Your iPhone into a Mouse & Keyboard for Mac
 
-[![Release](https://img.shields.io/github/v/release/bangmujer/remotkey-ios)](https://github.com/bangmujer/remotkey-ios/releases/tag/v1.8.2)
+[![Release](https://img.shields.io/github/v/release/bangmujer/remotkey-ios)](https://github.com/bangmujer/remotkey-ios/releases/tag/v1.8.3)
 [![Build](https://github.com/bangmujer/remotkey-ios/actions/workflows/build-ipa.yml/badge.svg)](https://github.com/bangmujer/remotkey-ios/actions/workflows/build-ipa.yml)
 [![iOS](https://img.shields.io/badge/iOS-16.0%2B-blue)](https://github.com/bangmujer/remotkey-ios)
 [![Swift](https://img.shields.io/badge/Swift-5.10-orange)](https://github.com/bangmujer/remotkey-ios)
@@ -16,7 +16,7 @@
    curl -fsSL https://raw.githubusercontent.com/bangmujer/remotkey-ios/main/server/bootstrap.sh | bash
    ```
 
-2. **Install the app on your iPhone.** Grab the unsigned IPA from [Releases](https://github.com/bangmujer/remotkey-ios/releases/tag/v1.8.2), sideload it with a tool of your choice (e.g. AltStore or Sideloadly), or [build it from source](#build-from-source).
+2. **Install the app on your iPhone.** Grab the unsigned IPA from [Releases](https://github.com/bangmujer/remotkey-ios/releases/tag/v1.8.3), sideload it with a tool of your choice (e.g. AltStore or Sideloadly), or [build it from source](#build-from-source).
 3. **Open the app.** It finds the server automatically. The first time on WiFi, enter the 6-digit pairing code shown by the server. Over USB, just plug in the cable with Personal Hotspot on — it pairs itself.
 4. Type, click, scroll. Done.
 
@@ -85,7 +85,7 @@ You don't have to open the RemoteKey app to type on the Mac. Install the **Remot
 
 1. On the iPhone, go to Settings → General → Keyboard → Keyboards → Add New Keyboard → **RemoteKey**.
 2. Tap RemoteKey in the list and turn on **Allow Full Access** — required, because without it iOS blocks the keyboard's network access entirely (Apple's rule). The keyboard only ever talks to your own Mac's server on your own network.
-3. Open any app, tap the globe key (🌐) to switch to the RemoteKey keyboard, and type — the keystrokes go straight to the Mac, not into the field on the iPhone. A status pill on the keyboard shows whether the Mac is in a text field, and a preview line shows what was just sent. The keyboard looks and works like the iOS keyboard: a suggestion bar (tap a word to complete it), letters / 123 / #+= pages, double-tap ⇧ for caps lock, and the smiley key opens the full emoji picker (3,963 emoji, search, recents, categories) — emoji go to the Mac too. There is no microphone/dictation button: keyboard extensions cannot access the microphone, Apple's rule. Since v1.6.21 the keyboard also has a navigation page (←→ key: Esc, Tab, Mac clipboard paste, Cmd Undo/Copy/Paste, arrow keys), spacebar-swipe cursor movement, long-press accents, haptics, and an optional digit row. Since v1.6.22: two-finger swipe moves the Mac mouse cursor, snippets expand abbreviations to full text, suggestions work in English too, emoji have skin tones (long-press), keys click, and holding Backspace deletes whole words. Since v1.7.0: the Liquid Glass v2 redesign — one solid blue accent, flat dark cards and keys, honest connection status (device, IP, live ping) with a working retry button, and the same restrained look in the keyboard extension (the 📋 key is now labeled **Mac**, the emoji key is a glyph). Since v1.8.1: fix for the keyboard extension not loading on-device (the custom click-sound input view is removed; key click sounds are off, haptics still work). Since v1.8.0: translate in the keyboard — tap A→B, type the source text, tap Terjemah (EN / ID, source auto-detected), then Kirim ke Mac. It uses Google's free web endpoint (no API key); being unofficial, Google may rate-limit it and the keyboard will say so instead of hanging. Since v1.8.2: two-finger drag scroll works in the Trackpad and Layar tabs, and the Layar screenshot now shows the Mac's real mouse cursor — the scroll fix lives in the server, so re-run the install one-liner on the Mac after updating the app.
+3. Open any app, tap the globe key (🌐) to switch to the RemoteKey keyboard, and type — the keystrokes go straight to the Mac, not into the field on the iPhone. A status pill on the keyboard shows whether the Mac is in a text field, and a preview line shows what was just sent. The keyboard looks and works like the iOS keyboard: a suggestion bar (tap a word to complete it), letters / 123 / #+= pages, double-tap ⇧ for caps lock, and the smiley key opens the full emoji picker (3,963 emoji, search, recents, categories) — emoji go to the Mac too. There is no microphone/dictation button: keyboard extensions cannot access the microphone, Apple's rule. Since v1.6.21 the keyboard also has a navigation page (←→ key: Esc, Tab, Mac clipboard paste, Cmd Undo/Copy/Paste, arrow keys), spacebar-swipe cursor movement, long-press accents, haptics, and an optional digit row. Since v1.6.22: two-finger swipe moves the Mac mouse cursor, snippets expand abbreviations to full text, suggestions work in English too, emoji have skin tones (long-press), keys click, and holding Backspace deletes whole words. Since v1.7.0: the Liquid Glass v2 redesign — one solid blue accent, flat dark cards and keys, honest connection status (device, IP, live ping) with a working retry button, and the same restrained look in the keyboard extension (the 📋 key is now labeled **Mac**, the emoji key is a glyph). Since v1.8.1: fix for the keyboard extension not loading on-device (the custom click-sound input view is removed; key click sounds are off, haptics still work). Since v1.8.0: translate in the keyboard — tap A→B, type the source text, tap Terjemah (EN / ID, source auto-detected), then Kirim ke Mac. It uses Google's free web endpoint (no API key); being unofficial, Google may rate-limit it and the keyboard will say so instead of hanging. Since v1.8.2: two-finger drag scroll works in the Trackpad and Layar tabs, and the Layar screenshot now shows the Mac's real mouse cursor — the scroll fix lives in the server, so re-run the install one-liner on the Mac after updating the app. Since v1.8.3: the keyboard extension no longer crashes on load (the suggestion bar's equal-width constraints are now activated before the buttons join the stack view), and WiFi pairing no longer drops every ~2s while typing the code (the app stays silent until paired, and the server no longer closes unauthenticated connections) — the pairing fix lives in the server, so re-run the install one-liner on the Mac after updating the app.
 
 The system keyboard stays local-only: typing with Apple's keyboard in WhatsApp never reaches the Mac — only the RemoteKey keyboard sends to the Mac. The same text-field filter applies: keys only send while the Mac is in an editable text field (Notes, a browser address bar, Word, Excel, …); otherwise they are dropped and the pill says so. The keyboard connects by itself using the pairing token and last host the app saved — so connect with the app once first, and re-run the server one-liner on the Mac after updating (the server gained text-field detection in v1.6.17). If the keyboard ever reports no saved server even though the app is connected (the App Group did not survive sideload signing), plug in the USB cable — the keyboard scans the USB subnet itself and the server trusts it (v1.6.20).
 
@@ -119,7 +119,7 @@ RemoteKey v1.6.13 in action — connected over local WiFi:
 
 ## Installation
 
-- **Latest version:** [RemoteKey v1.8.2](https://github.com/bangmujer/remotkey-ios/releases/tag/v1.8.2) — `remotekey-unsigned.ipa`
+- **Latest version:** [RemoteKey v1.8.3](https://github.com/bangmujer/remotkey-ios/releases/tag/v1.8.3) — `remotekey-unsigned.ipa`
 - **Rolling build:** [Latest build](https://github.com/bangmujer/remotkey-ios/releases/download/latest/remotekey-unsigned.ipa) — rebuilt from `main` on every push
 
 The IPA is **unsigned**: sideload it with a tool of your choice (e.g. AltStore, Sideloadly) or build it yourself in Xcode — see [BUILDING.md](BUILDING.md).
@@ -157,7 +157,7 @@ Full instructions, the unsigned archive command, and CI details: [BUILDING.md](B
 | [PROTOCOL.md](PROTOCOL.md) | Wire protocol (TCP 8899, one JSON message per line) — in Indonesian |
 | [LIMITATIONS.md](LIMITATIONS.md) | What RemoteKey cannot do, and known issues |
 | [PRIVACY.md](PRIVACY.md) | Data, storage, and trust model |
-| [CHANGELOG.md](CHANGELOG.md) | Version history, v1.0 → v1.8.2 |
+| [CHANGELOG.md](CHANGELOG.md) | Version history, v1.0 → v1.8.3 |
 
 ## License & Credits
 
