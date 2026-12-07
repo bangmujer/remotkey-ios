@@ -74,6 +74,11 @@ private struct TrackpadPad: UIViewRepresentable {
 
         let pan = UIPanGestureRecognizer(target: context.coordinator, action: #selector(Coordinator.pan(_:)))
         pan.maximumNumberOfTouches = 2
+        // v1.8.2: pan + pinch HARUS boleh jalan bareng (delegate di
+        // bawah). Tanpa itu, begitu 2 jari menyentuh, pinch langsung
+        // "menang" dan pan gagal — drag 2 jari tidak pernah sampai
+        // ke handler, jadi scroll tidak pernah terkirim.
+        pan.delegate = context.coordinator
         view.addGestureRecognizer(pan)
 
         let tap1 = UITapGestureRecognizer(target: context.coordinator, action: #selector(Coordinator.tap1(_:)))
@@ -99,6 +104,7 @@ private struct TrackpadPad: UIViewRepresentable {
 
         // v1.6.0: pinch = zoom (Cmd + / Cmd -).
         let pinch = UIPinchGestureRecognizer(target: context.coordinator, action: #selector(Coordinator.pinch(_:)))
+        pinch.delegate = context.coordinator
         view.addGestureRecognizer(pinch)
 
         context.coordinator.view = view
@@ -121,10 +127,19 @@ private struct TrackpadPad: UIViewRepresentable {
         var onCursorEnd: (() -> Void)?
     }
 
-    final class Coordinator: NSObject {
+    final class Coordinator: NSObject, UIGestureRecognizerDelegate {
         weak var view: TrackpadUIView?
         private var lastPoint: CGPoint?
         private var dragging = false
+
+        /// v1.8.2: pan dan pinch harus dikenali bersamaan. Tanpa ini
+        /// pinch (2 jari) selalu mengalahkan pan begitu jari kedua
+        /// menyentuh — drag 2 jari mati dan scroll tidak jalan.
+        /// Pinch hanya bereaksi saat jarak jari berubah >25%, jadi
+        /// drag 2 jari biasa tidak akan ikut men-zoom.
+        func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer, shouldRecognizeSimultaneouslyWith otherGestureRecognizer: UIGestureRecognizer) -> Bool {
+            true
+        }
 
         @objc func pan(_ g: UIPanGestureRecognizer) {
             guard let view = view else { return }
