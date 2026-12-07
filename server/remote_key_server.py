@@ -219,6 +219,11 @@ try:
         kCGMouseButtonLeft,
         kCGMouseButtonRight,
         kCGMouseButtonCenter,
+        # v1.8.2: unit argumen CGEventCreateScrollWheelEvent — sebelumnya
+        # kode memakai kCGEventScrollWheel (tipe event = 22) di posisi
+        # ini, padahal yang diminta adalah CGScrollEventUnit (0/1);
+        # nilainya tidak valid sehingga event scroll tidak berpengaruh.
+        kCGScrollEventUnitLine,
     )
     HAS_QUARTZ = True
 except Exception as exc:  # noqa: BLE001 - run in dry-run mode without macOS
@@ -456,7 +461,10 @@ class Injector:
         if not HAS_QUARTZ:
             print(f"[dry-run] scroll dx={dx} dy={dy}")
             return
-        event = CGEventCreateScrollWheelEvent(self.source, kCGEventScrollWheel, 2, dy, dx)
+        # v1.8.2: argumen ke-2 adalah CGScrollEventUnit (Line), BUKAN
+        # kCGEventScrollWheel (tipe event). Nilai lama (22) tidak valid
+        # -> scroll 2 jari tidak berpengaruh sama sekali di Mac.
+        event = CGEventCreateScrollWheelEvent(self.source, kCGScrollEventUnitLine, 2, dy, dx)
         CGEventPost(kCGHIDEventTap, event)
 
     def release_all(self):
@@ -592,7 +600,10 @@ def take_screenshot():
     raw = os.path.join(tmpdir, "shot.jpg")
     small = os.path.join(tmpdir, "small.jpg")
     try:
-        subprocess.run(["screencapture", "-x", "-t", "jpg", raw],
+        # v1.8.2: -C ikut memotret kursor mouse Mac di screenshot,
+        # supaya kursor kelihatan di tab Layar (sebelumnya foto tidak
+        # pernah berisi kursor).
+        subprocess.run(["screencapture", "-x", "-C", "-t", "jpg", raw],
                        check=True, timeout=20)
         # Downscale to max 1200px wide so one screenshot stays fast
         # to transfer (a Retina JPEG is several MB unscaled).
