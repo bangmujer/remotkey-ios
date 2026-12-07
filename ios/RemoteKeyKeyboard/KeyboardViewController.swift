@@ -362,21 +362,29 @@ final class KeyboardViewController: UIInputViewController {
         statusBar.addArrangedSubview(previewLabel)
 
         // Suggestion bar: current word | completion | completion.
-        // Dividers are fixed-width; the three buttons share the rest.
+        // v1.8.4: the three buttons share the width via the stack's
+        // .fillEqually distribution — there is NO explicit width
+        // constraint between the buttons at all. The v1.8.3 approach
+        // (b[i].width == b[0].width, activated before any button
+        // joined the stack) did NOT fix the crash: the v1.8.3 IPA
+        // aborted on first launch with the SAME
+        // _setActive:mutuallyExclusiveConstraints: exception
+        // (crash log 2026-12-07 16:34 WIT, slice 43d37899), proven
+        // by symbolicating the v1.8.3 binary — the width-equal
+        // constraint throws even with no stack view involved, so
+        // the "stack generated its own constraint" theory was
+        // wrong. Whatever UIKit objects to in that constraint, the
+        // robust answer is to not create it. Dividers are 1pt views
+        // pinned to the right edge of buttons 0 and 1 as plain
+        // subviews (NOT arranged subviews), so they take no share
+        // of the equal width; their constraints are all
+        // superview-relative (div-to-button), the same pattern the
+        // emoji picker and root stack already use without issue.
         suggestionBar.axis = .horizontal
-        suggestionBar.distribution = .fill
-        // v1.8.3: build all three buttons FIRST, then activate the
-        // equal-width constraints BEFORE any button joins the stack
-        // view. Activating b[i].width == b[0].width after b[0] is
-        // already an arranged subview throws "mutually exclusive
-        // constraints" (the stack has generated its own width
-        // constraint for b[0] by then) — that abort crashed the
-        // extension on every launch since the suggestion bar landed
-        // (v1.6.19), 12 consecutive crashes on v1.8.1 (see the
-        // 2026-12-07 crash log: _setActive:mutuallyExclusiveConstraints
-        // in viewDidLoad -> buildUI). The divider's width == 1 never
-        // crashed precisely because it was always activated BEFORE
-        // its addArrangedSubview — same rule, now applied here too.
+        suggestionBar.distribution = .fillEqually
+        suggestionBar.spacing = 0
+        suggestionBar.arrangedSubviews.forEach { $0.removeFromSuperview() }
+        suggestionButtons.removeAll()
         for i in 0..<3 {
             let b = UIButton(type: .system)
             b.titleLabel?.font = .systemFont(ofSize: 15)
@@ -384,18 +392,18 @@ final class KeyboardViewController: UIInputViewController {
             b.tag = i
             b.addTarget(self, action: #selector(suggestionTapped(_:)), for: .touchUpInside)
             suggestionButtons.append(b)
-        }
-        for i in 1..<3 {
-            suggestionButtons[i].widthAnchor.constraint(equalTo: suggestionButtons[0].widthAnchor).isActive = true
-        }
-        for i in 0..<3 {
-            suggestionBar.addArrangedSubview(suggestionButtons[i])
+            suggestionBar.addArrangedSubview(b)
             if i < 2 {
                 let div = UIView()
                 div.backgroundColor = .kbSpecial
                 div.translatesAutoresizingMaskIntoConstraints = false
-                div.widthAnchor.constraint(equalToConstant: 1).isActive = true
-                suggestionBar.addArrangedSubview(div)
+                b.addSubview(div)
+                NSLayoutConstraint.activate([
+                    div.widthAnchor.constraint(equalToConstant: 1),
+                    div.topAnchor.constraint(equalTo: b.topAnchor, constant: 6),
+                    div.bottomAnchor.constraint(equalTo: b.bottomAnchor, constant: -6),
+                    div.trailingAnchor.constraint(equalTo: b.trailingAnchor)
+                ])
             }
         }
 
