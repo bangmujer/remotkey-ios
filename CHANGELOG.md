@@ -1,6 +1,13 @@
 # RemoteKey — Changelog
 
-Version history, newest first. The current version is **v1.9.1** (build 49).
+Version history, newest first. The current version is **v1.9.2** (build 50).
+
+## v1.9.2 — Translate retries past 429, no accessory globe, accurate keys (2026-12-07)
+
+- **Translate no longer dies on Google's 429.** The free Google endpoint rate-limits (HTTP 429) — the user's phone hit it on WiFi, so "Kamu dimana?" failed with "Google membatasi sementara (429)". The engine now retries automatically, up to 3 times with exponential backoff (2s, 4s, 8s), before giving up; while retrying the result label shows "Google membatasi — mencoba lagi (1/3)…". Only 429 is retried — other failures still return at once. No new account, key, or server needed.
+- **The accessory-row globe is gone.** The blue globe in the keyboard's own accessory row duplicated the system dock globe (the big globe + mic iOS always shows below every keyboard, including the system keyboard) — and the user asked for it removed. Switching keyboards still works via that system globe. Honest note: v1.9.1's `needsInputModeSwitchKey = false` did NOT hide the system dock row on the user's iPhone (iOS 27) — it is still visible below the keyboard, and it cannot be removed by any keyboard; the system keyboard has it too.
+- **Keys are accurate like the iOS keyboard.** Pressing a letter sometimes entered nothing: the character only fires on `touchUpInside`, and the popup shows on touch down — so a finger that drifts into the 4pt gap between keys (6pt between rows) on release entered nothing, even though the popup showed the right letter. New `KeyButton` (a UIButton subclass) extends each key's touch area 3pt past its visible frame, so taps in the gaps hit the nearer key instead of missing — the way iOS's own keys behave.
+- **Server unchanged** — no Mac update needed for v1.9.2 alone.
 
 ## v1.9.1 — No system globe, translate in 38 languages, taller keyboard (2026-12-07)
 

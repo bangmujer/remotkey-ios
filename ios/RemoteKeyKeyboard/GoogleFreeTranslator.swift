@@ -45,7 +45,14 @@ enum GoogleFreeTranslator {
     /// Translates `text` into `target` (BCP 47, e.g. "en", "id").
     /// Source language is auto-detected; the detected code comes back
     /// as `detected` (e.g. "id"). Completion always runs on main.
+    ///
+    /// v1.9.2: HTTP 429 (Google rate-limiting the shared endpoint)
+    /// is retried automatically — up to 3 retries with exponential
+    /// backoff (2s, 4s, 8s) — before giving up. `onRetry` is called
+    /// on main with (attempt, maxAttempts) before each retry so the
+    /// UI can show "Mencoba lagi…". Other failures return at once.
     static func translate(_ text: String, to target: String,
+                          onRetry: ((Int, Int) -> Void)? = nil,
                           completion: @escaping (Result<(text: String, detected: String?), TranslateError>) -> Void) {
         guard !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
             completion(.failure(.empty))
@@ -69,41 +76,56 @@ enum GoogleFreeTranslator {
         request.setValue(
             "Mozilla/5.0 (iPhone; CPU iPhone OS 26_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.1 Mobile/15E148 Safari/604.1",
             forHTTPHeaderField: "User-Agent")
-        URLSession.shared.dataTask(with: request) { data, response, error in
-            DispatchQueue.main.async {
-                if let error = error {
-                    completion(.failure(.network(error)))
-                    return
-                }
-                guard let http = response as? HTTPURLResponse else {
-                    completion(.failure(.badResponse))
-                    return
-                }
-                guard http.statusCode == 200, let data = data else {
-                    completion(.failure(.httpStatus(http.statusCode)))
-                    return
-                }
-                // Shape: [[["translated","original",...],...],null,"id",...]
-                // First element = segments; each segment's [0] is the
-                // translated chunk; index [2] is the detected source.
-                guard let json = try? JSONSerialization.jsonObject(with: data) as? [Any],
-                      let segments = json.first as? [Any] else {
-                    completion(.failure(.badResponse))
-                    return
-                }
-                var out = ""
-                for segment in segments {
-                    if let parts = segment as? [Any], let chunk = parts.first as? String {
-                        out += chunk
+        let maxAttempts = 4 // 1 initial + 3 retries
+        let backoffs: [TimeInterval] = [2, 4, 8]
+        func attempt(_ number: Int) {
+            URLSession.shared.dataTask(with: request) { data, response, error in
+                DispatchQueue.main.async {
+                    if let error = error {
+                        completion(.failure(.network(error)))
+                        return
                     }
+                    guard let http = response as? HTTPURLResponse else {
+                        completion(.failure(.badResponse))
+                        return
+                    }
+                    // v1.9.2: 429 is transient — wait and try again
+                    // instead of failing at once.
+                    if http.statusCode == 429, number < maxAttempts {
+                        onRetry?(number, maxAttempts)
+                        let delay = backoffs[number - 1]
+                        DispatchQueue.main.asyncAfter(deadline: .now() + delay) {
+                            attempt(number + 1)
+                        }
+                        return
+                    }
+                    guard http.statusCode == 200, let data = data else {
+                        completion(.failure(.httpStatus(http.statusCode)))
+                        return
+                    }
+                    // Shape: [[["translated","original",...],...],null,"id",...]
+                    // First element = segments; each segment's [0] is the
+                    // translated chunk; index [2] is the detected source.
+                    guard let json = try? JSONSerialization.jsonObject(with: data) as? [Any],
+                          let segments = json.first as? [Any] else {
+                        completion(.failure(.badResponse))
+                        return
+                    }
+                    var out = ""
+                    for segment in segments {
+                        if let parts = segment as? [Any], let chunk = parts.first as? String {
+                            out += chunk
+                        }
+                    }
+                    guard !out.isEmpty else {
+                        completion(.failure(.badResponse))
+                        return
+                    }
+                    let detected = json.count > 2 ? json[2] as? String : nil
+                    completion(.success((out, detected)))
                 }
-                guard !out.isEmpty else {
-                    completion(.failure(.badResponse))
-                    return
-                }
-                let detected = json.count > 2 ? json[2] as? String : nil
-                completion(.success((out, detected)))
-            }
-        }.resume()
+            }.resume()
+        }
+        attempt(1)
     }
 }
