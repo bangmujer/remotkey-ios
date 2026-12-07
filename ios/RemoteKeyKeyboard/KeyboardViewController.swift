@@ -42,6 +42,23 @@ import UIKit
 /// and playInputClick() below is now a silent no-op. If the
 /// keyboard comes back on v1.8.1, the swap was the culprit; click
 /// sounds can be revisited later, carefully, as their own test.
+///
+/// v1.9.2: a key whose touch area is bigger than its visible frame.
+/// iOS's own keys accept touches a few points outside their drawn
+/// bounds, so the 4pt gaps between keys (6pt between rows) are not
+/// dead zones — a tap that lands just between two keys, or a finger
+/// that drifts into a gap on release, still hits the nearer key
+/// instead of entering nothing. Without this, fast typing "misses"
+/// (the popup shows the right letter but nothing is typed, because
+/// the character only fires on touchUpInside). 3pt of padding
+/// covers the gaps with at most a 2pt overlap between neighbours.
+final class KeyButton: UIButton {
+    private static let touchPadding: CGFloat = 3
+    override func point(inside point: CGPoint, with event: UIEvent?) -> Bool {
+        bounds.insetBy(dx: -Self.touchPadding, dy: -Self.touchPadding).contains(point)
+    }
+}
+
 final class KeyboardViewController: UIInputViewController {
     private let transport = KeyboardTransport()
 
@@ -331,9 +348,12 @@ final class KeyboardViewController: UIInputViewController {
 
     /// v1.9.1: hide the SYSTEM globe key — the big globe + mic row
     /// iOS adds below a custom keyboard. It clashed with the Liquid
-    /// Glass look and wasted height. The keyboard has its own globe
-    /// in the accessory row (advanceToNextInputMode), so switching
-    /// keyboards still works exactly as before.
+    /// Glass look and wasted height. NOTE (v1.9.2): on the user's
+    /// iPhone (iOS 27) the system row stayed visible anyway — the
+    /// property does not hide it there — so the keyboard's OWN globe
+    /// in the accessory row was removed instead (v1.9.2); switching
+    /// keyboards works via the system dock globe, which iOS always
+    /// shows below every keyboard, including the system one.
     override var needsInputModeSwitchKey: Bool { false }
 
     override func viewDidLoad() {
@@ -571,14 +591,14 @@ final class KeyboardViewController: UIInputViewController {
         translateBar.addArrangedSubview(translateSrcRow)
         translateBar.addArrangedSubview(translateResRow)
 
-        // Bottom accessory row: globe left, nav + number-row toggles
-        // (v1.6.21), dismiss right.
+        // Bottom accessory row: nav + number-row toggles (v1.6.21),
+        // translate + input-mode keys, dismiss right.
+        // v1.9.2: the globe key is GONE — it duplicated the system
+        // dock globe (always shown below every keyboard, including
+        // the system keyboard) and the user asked for it removed.
+        // Switching keyboards still works via that system globe.
         accessoryRow.axis = .horizontal
         accessoryRow.distribution = .fill
-        let globe = UIButton(type: .system)
-        globe.setImage(UIImage(systemName: "globe"), for: .normal)
-        globe.widthAnchor.constraint(equalToConstant: 44).isActive = true
-        globe.addTarget(self, action: #selector(globeTapped), for: .touchUpInside)
         let navToggle = UIButton(type: .system)
         navToggle.setTitle("←→", for: .normal)
         navToggle.titleLabel?.font = .systemFont(ofSize: 15)
@@ -612,7 +632,6 @@ final class KeyboardViewController: UIInputViewController {
         dismiss.widthAnchor.constraint(equalToConstant: 44).isActive = true
         dismiss.addTarget(self, action: #selector(dismissKeyboard), for: .touchUpInside)
         let spacer = UIView()
-        accessoryRow.addArrangedSubview(globe)
         accessoryRow.addArrangedSubview(navToggle)
         accessoryRow.addArrangedSubview(numToggle)
         accessoryRow.addArrangedSubview(translateToggle)
@@ -900,7 +919,10 @@ final class KeyboardViewController: UIInputViewController {
     }
 
     private func makeKey(_ title: String) -> UIButton {
-        let key = UIButton(type: .system)
+        // v1.9.2: KeyButton — its touch area extends 3pt past the
+        // visible frame, so taps in the gaps between keys still hit
+        // the nearer key instead of missing (see KeyButton above).
+        let key = KeyButton(type: .system)
         key.setTitle(title, for: .normal)
         key.titleLabel?.font = .systemFont(ofSize: 20)
         key.setTitleColor(.label, for: .normal)
@@ -1213,10 +1235,6 @@ final class KeyboardViewController: UIInputViewController {
         rebuildKeys()
     }
 
-    @objc private func globeTapped() {
-        advanceToNextInputMode()
-    }
-
     // MARK: - v1.6.21: nav page, spacebar cursor, accents, haptics
 
     private func tapHaptic() {
@@ -1497,7 +1515,12 @@ final class KeyboardViewController: UIInputViewController {
         translateResultLabel.textColor = .secondaryLabel
         translateSendButton.isHidden = true
         refreshTranslateBar()
-        GoogleFreeTranslator.translate(text, to: translateTarget) { [weak self] result in
+        // v1.9.2: on HTTP 429 the engine retries automatically
+        // (up to 3x with backoff) — show that instead of failing.
+        GoogleFreeTranslator.translate(text, to: translateTarget, onRetry: { [weak self] attempt, maxAttempts in
+            self?.translateResultLabel.text = "Google membatasi — mencoba lagi (\(attempt)/\(maxAttempts - 1))…"
+            self?.translateResultLabel.textColor = .secondaryLabel
+        }) { [weak self] result in
             guard let self = self else { return }
             self.translateBusy = false
             switch result {
