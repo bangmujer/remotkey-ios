@@ -67,14 +67,33 @@ final class KeyboardViewController: UIInputViewController {
     // translate it with the free Google endpoint, send the result to
     // the Mac. The keyboard cannot read text already on the Mac, so
     // the source lives in the keyboard itself.
+    // v1.9.1: the target is ANY language, not just EN/ID — the free
+    // endpoint takes any BCP 47 code (sl=auto detects the source).
+    // The picker is a menu button; the choice persists in the App Group.
     private var translateMode = false
     private var translateSource = ""
-    private var translateTarget = "en" // "en" or "id"
+    private var translateTarget = "en" // BCP 47 code, e.g. "en", "id", "es"
     private var translateResult: String?
     private var translateBusy = false
     private let translateBar = UIStackView()
     private let translateSourceLabel = UILabel()
-    private let translateTargetControl = UISegmentedControl(items: ["EN", "ID"])
+    private var translateTargetButton: UIButton?
+    private static let translateLanguages: [(code: String, name: String)] = [
+        ("id", "Indonesian"), ("en", "English"), ("ms", "Malay"),
+        ("ar", "Arabic"), ("zh-CN", "Chinese"), ("nl", "Dutch"),
+        ("fr", "French"), ("de", "German"), ("hi", "Hindi"),
+        ("it", "Italian"), ("ja", "Japanese"), ("ko", "Korean"),
+        ("pt", "Portuguese"), ("ru", "Russian"), ("es", "Spanish"),
+        ("th", "Thai"), ("tr", "Turkish"), ("vi", "Vietnamese"),
+        ("tl", "Filipino"), ("bn", "Bengali"), ("ur", "Urdu"),
+        ("fa", "Persian"), ("pl", "Polish"), ("uk", "Ukrainian"),
+        ("sv", "Swedish"), ("da", "Danish"), ("fi", "Finnish"),
+        ("no", "Norwegian"), ("el", "Greek"), ("he", "Hebrew"),
+        ("cs", "Czech"), ("hu", "Hungarian"), ("ro", "Romanian"),
+        ("ta", "Tamil"), ("te", "Telugu"), ("mr", "Marathi"),
+        ("km", "Khmer"), ("lo", "Lao"), ("my", "Burmese"),
+        ("ne", "Nepali"),
+    ]
     private let translateButton = UIButton(type: .system)
     private let translateResultLabel = UILabel()
     private let translateSendButton = UIButton(type: .system)
@@ -88,6 +107,19 @@ final class KeyboardViewController: UIInputViewController {
     private var backspaceTimer: Timer?
 
     private var heightConstraint: NSLayoutConstraint?
+
+    /// v1.9.1: adjustable keyboard height — the base (Normal 320 /
+    /// Tinggi 360 / Extra 400, picked in the app's Setup, persisted
+    /// in the App Group) plus 40 in emoji mode, plus 70 in translate
+    /// mode. Emoji and translate are mutually exclusive.
+    private var keyboardBaseHeight: CGFloat = 320
+    private func applyKeyboardHeight() {
+        var h = keyboardBaseHeight
+        if emojiMode { h += 40 }
+        if translateMode { h += 70 }
+        heightConstraint?.constant = h
+        view.layoutIfNeeded()
+    }
 
     // v1.6.21: number row (persisted in the App Group so the
     // extension remembers it across launches), haptics, accent popup
@@ -128,7 +160,6 @@ final class KeyboardViewController: UIInputViewController {
 
     private let statusDot = UIView()
     private let statusLabel = UILabel()
-    private let previewLabel = UILabel()
     private var suggestionButtons: [UIButton] = []
     private let suggestionBar = UIStackView()
     private let keysStack = UIStackView()
@@ -298,14 +329,33 @@ final class KeyboardViewController: UIInputViewController {
 
     // MARK: - Lifecycle
 
+    /// v1.9.1: hide the SYSTEM globe key — the big globe + mic row
+    /// iOS adds below a custom keyboard. It clashed with the Liquid
+    /// Glass look and wasted height. The keyboard has its own globe
+    /// in the accessory row (advanceToNextInputMode), so switching
+    /// keyboards still works exactly as before.
+    override var needsInputModeSwitchKey: Bool { false }
+
     override func viewDidLoad() {
         super.viewDidLoad()
-        heightConstraint = view.heightAnchor.constraint(equalToConstant: 320)
+        // v1.9.1: restore the keyboard base height from the App Group
+        // (the app's Setup saves it as a number; anything outside
+        // 320...400 falls back to the 320 default).
+        if let h = UserDefaults(suiteName: KeyboardTransport.appGroupID)?.object(forKey: "remotekey.keyboardHeight") as? NSNumber {
+            let v = CGFloat(h.doubleValue)
+            if (320...400).contains(v) { keyboardBaseHeight = v }
+        }
+        heightConstraint = view.heightAnchor.constraint(equalToConstant: keyboardBaseHeight)
         heightConstraint?.isActive = true
         showNumberRow = UserDefaults(suiteName: KeyboardTransport.appGroupID)?.bool(forKey: "remotekey.showNumberRow") ?? false
         // v1.9.0: restore the input mode (Mac / iPhone) from the App Group.
         if UserDefaults(suiteName: KeyboardTransport.appGroupID)?.string(forKey: "remotekey.inputMode") == "local" {
             inputMode = .local
+        }
+        // v1.9.1: restore the translate target language.
+        if let saved = UserDefaults(suiteName: KeyboardTransport.appGroupID)?.string(forKey: "remotekey.translateTarget"),
+           Self.translateLanguages.contains(where: { $0.code == saved }) {
+            translateTarget = saved
         }
         haptic.prepare()
         buildUI()
@@ -328,7 +378,6 @@ final class KeyboardViewController: UIInputViewController {
                 if self.transport.sendText(text) {
                     self.sentPreview += text
                     self.currentWord = ""
-                    self.refreshPreview()
                     self.refreshSuggestions()
                 }
             }
@@ -346,6 +395,12 @@ final class KeyboardViewController: UIInputViewController {
         // v1.9.0: same for the input mode (Mac / iPhone).
         if suite?.string(forKey: "remotekey.inputMode") == "local" { inputMode = .local }
         else if suite?.string(forKey: "remotekey.inputMode") == "mac" { inputMode = .mac }
+        // v1.9.1: and the keyboard base height (changed in the app's Setup).
+        if let h = suite?.object(forKey: "remotekey.keyboardHeight") as? NSNumber {
+            let v = CGFloat(h.doubleValue)
+            if (320...400).contains(v) { keyboardBaseHeight = v }
+        }
+        applyKeyboardHeight()
         if let data = suite?.data(forKey: "remotekey.snippets"),
            let decoded = try? JSONDecoder().decode([String: String].self, from: data) {
             snippets = decoded
@@ -386,7 +441,10 @@ final class KeyboardViewController: UIInputViewController {
     private func buildUI() {
         view.backgroundColor = .kbBackground
 
-        // Status bar: Mac connection pill + sent preview.
+        // Status bar (v1.9.1): moved to the very bottom, centered —
+        // it used to sit above the suggestion bar. The dot + label
+        // sit in the middle (flexible spacers on both sides); the
+        // sent preview stays at the trailing edge.
         let statusBar = UIStackView()
         statusBar.axis = .horizontal
         statusBar.spacing = 8
@@ -399,14 +457,14 @@ final class KeyboardViewController: UIInputViewController {
         ])
         statusLabel.font = .systemFont(ofSize: 12)
         statusLabel.textColor = .secondaryLabel
-        previewLabel.font = .systemFont(ofSize: 12)
-        previewLabel.textColor = .label
-        previewLabel.textAlignment = .right
-        previewLabel.setContentHuggingPriority(.defaultLow, for: .horizontal)
+        statusLabel.textAlignment = .center
         statusLabel.setContentHuggingPriority(.defaultHigh, for: .horizontal)
+        let statusLeftSpacer = UIView()
+        let statusRightSpacer = UIView()
+        statusBar.addArrangedSubview(statusLeftSpacer)
         statusBar.addArrangedSubview(statusDot)
         statusBar.addArrangedSubview(statusLabel)
-        statusBar.addArrangedSubview(previewLabel)
+        statusBar.addArrangedSubview(statusRightSpacer)
 
         // Suggestion bar: current word | completion | completion.
         // v1.8.4: the three buttons share the width via the stack's
@@ -473,9 +531,15 @@ final class KeyboardViewController: UIInputViewController {
         translateSourceLabel.font = .systemFont(ofSize: 15)
         translateSourceLabel.numberOfLines = 2
         translateSourceLabel.setContentHuggingPriority(.defaultLow, for: .horizontal)
-        translateTargetControl.selectedSegmentIndex = 0
-        translateTargetControl.widthAnchor.constraint(equalToConstant: 92).isActive = true
-        translateTargetControl.addTarget(self, action: #selector(translateTargetChanged), for: .valueChanged)
+        // v1.9.1: the target language is a menu button, not an EN/ID
+        // segmented control — tap it for the full language list.
+        let targetButton = UIButton(type: .system)
+        targetButton.titleLabel?.font = .systemFont(ofSize: 14, weight: .semibold)
+        targetButton.setTitleColor(.label, for: .normal)
+        targetButton.widthAnchor.constraint(equalToConstant: 110).isActive = true
+        targetButton.showsMenuAsPrimaryAction = true
+        translateTargetButton = targetButton
+        refreshTranslateTargetMenu()
         translateButton.setTitle("Terjemah", for: .normal)
         translateButton.titleLabel?.font = .systemFont(ofSize: 15, weight: .semibold)
         translateButton.setTitleColor(.white, for: .normal)
@@ -484,7 +548,7 @@ final class KeyboardViewController: UIInputViewController {
         translateButton.contentEdgeInsets = UIEdgeInsets(top: 6, left: 10, bottom: 6, right: 10)
         translateButton.addTarget(self, action: #selector(translateTapped), for: .touchUpInside)
         translateSrcRow.addArrangedSubview(translateSourceLabel)
-        translateSrcRow.addArrangedSubview(translateTargetControl)
+        translateSrcRow.addArrangedSubview(targetButton)
         translateSrcRow.addArrangedSubview(translateButton)
         let translateResRow = UIStackView()
         translateResRow.axis = .horizontal
@@ -558,7 +622,10 @@ final class KeyboardViewController: UIInputViewController {
         refreshAccessoryToggles()
         refreshTranslateBar()
 
-        let root = UIStackView(arrangedSubviews: [statusBar, suggestionBar, translateBar, keysStack, emojiContainer, accessoryRow])
+        // v1.9.1: the status bar is the LAST row now (very bottom,
+        // centered) — it used to be the first row, above the
+        // suggestion bar.
+        let root = UIStackView(arrangedSubviews: [suggestionBar, translateBar, keysStack, emojiContainer, accessoryRow, statusBar])
         root.axis = .vertical
         root.spacing = 6
         root.translatesAutoresizingMaskIntoConstraints = false
@@ -995,7 +1062,6 @@ final class KeyboardViewController: UIInputViewController {
                 rebuildKeys()
             }
         }
-        refreshPreview()
         refreshSuggestions()
     }
 
@@ -1029,7 +1095,6 @@ final class KeyboardViewController: UIInputViewController {
             sentPreview += " "
             currentWord = ""
         }
-        refreshPreview()
         refreshSuggestions()
     }
 
@@ -1047,7 +1112,6 @@ final class KeyboardViewController: UIInputViewController {
         if deliverKey(code: 51) {
             sentPreview = String(sentPreview.dropLast())
             currentWord = String(currentWord.dropLast())
-            refreshPreview()
             refreshSuggestions()
         }
     }
@@ -1104,7 +1168,6 @@ final class KeyboardViewController: UIInputViewController {
                 sentPreview = ""
             }
             currentWord = ""
-            refreshPreview()
             refreshSuggestions()
         }
     }
@@ -1119,7 +1182,6 @@ final class KeyboardViewController: UIInputViewController {
         if deliverKey(code: 36) {
             sentPreview = ""
             currentWord = ""
-            refreshPreview()
             refreshSuggestions()
         }
     }
@@ -1341,7 +1403,6 @@ final class KeyboardViewController: UIInputViewController {
         refreshStatus()
         refreshTranslateBar()
         refreshSuggestions()
-        refreshPreview()
     }
 
     @objc private func navToggleTapped() {
@@ -1378,10 +1439,9 @@ final class KeyboardViewController: UIInputViewController {
         if on { setEmojiMode(false) }
         translateBar.isHidden = !on
         suggestionBar.isHidden = on
-        // The bar adds ~70pt — grow the keyboard so the keys keep
-        // their full height, like emoji mode does (360).
-        heightConstraint?.constant = on ? 390 : 320
-        view.layoutIfNeeded()
+        // v1.9.1: the bar adds ~70pt on top of the (adjustable) base
+        // height, so the keys keep their full size.
+        applyKeyboardHeight()
         if !on {
             translateResult = nil
             translateSendButton.isHidden = true
@@ -1394,7 +1454,6 @@ final class KeyboardViewController: UIInputViewController {
     private func refreshTranslateBar() {
         translateSourceLabel.text = translateSource.isEmpty ? "Ketik teks yang mau diterjemah…" : translateSource
         translateSourceLabel.textColor = translateSource.isEmpty ? .secondaryLabel : .label
-        translateTargetControl.selectedSegmentIndex = translateTarget == "en" ? 0 : 1
         // v1.9.0: the send button inserts locally in iPhone mode.
         translateSendButton.setTitle(inputMode == .local ? "Sisipkan" : "Kirim ke Mac", for: .normal)
         let ready = !translateSource.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && !translateBusy
@@ -1402,12 +1461,30 @@ final class KeyboardViewController: UIInputViewController {
         translateButton.alpha = ready ? 1 : 0.5
     }
 
-    @objc private func translateTargetChanged() {
-        translateTarget = translateTargetControl.selectedSegmentIndex == 0 ? "en" : "id"
-        // A previous result was for the other direction — clear it.
+    /// v1.9.1: rebuild the target-language menu (checkmark on the
+    /// current language) and show its name on the button.
+    private func refreshTranslateTargetMenu() {
+        let actions = Self.translateLanguages.map { lang in
+            UIAction(title: lang.name, state: lang.code == translateTarget ? .on : .off) { [weak self] _ in
+                self?.setTranslateTarget(code: lang.code)
+            }
+        }
+        translateTargetButton?.menu = UIMenu(title: "Bahasa target", children: actions)
+        let name = Self.translateLanguages.first(where: { $0.code == translateTarget })?.name ?? translateTarget
+        translateTargetButton?.setTitle(name, for: .normal)
+    }
+
+    /// v1.9.1: pick a new target language from the menu. Persists in
+    /// the App Group so the choice survives keyboard restarts.
+    private func setTranslateTarget(code: String) {
+        translateTarget = code
+        UserDefaults(suiteName: KeyboardTransport.appGroupID)?.set(code, forKey: "remotekey.translateTarget")
+        // A previous result was for another language — clear it.
         translateResult = nil
         translateSendButton.isHidden = true
         translateResultLabel.text = ""
+        refreshTranslateTargetMenu()
+        refreshTranslateBar()
     }
 
     @objc private func translateTapped() {
@@ -1447,7 +1524,6 @@ final class KeyboardViewController: UIInputViewController {
         if deliverText(result) {
             sentPreview += result
             currentWord = ""
-            refreshPreview()
             // Ready for the next sentence; translate mode stays on.
             translateSource = ""
             translateResult = nil
@@ -1651,7 +1727,6 @@ final class KeyboardViewController: UIInputViewController {
             if deliverText(variant) {
                 sentPreview += variant
                 currentWord += variant
-                refreshPreview()
                 refreshSuggestions()
             }
         }
@@ -1713,7 +1788,6 @@ final class KeyboardViewController: UIInputViewController {
             if deliverText(" ") { sentPreview += " " }
             currentWord = ""
         }
-        refreshPreview()
         refreshSuggestions()
     }
 
@@ -1734,7 +1808,8 @@ final class KeyboardViewController: UIInputViewController {
         emojiContainer.isHidden = !on
         suggestionBar.isHidden = on
         keysStack.isHidden = on
-        heightConstraint?.constant = on ? 360 : 320
+        // v1.9.1: the picker adds ~40pt on top of the (adjustable) base height.
+        applyKeyboardHeight()
         if on {
             emojiSearchField.text = ""
             searchQuery = ""
@@ -1773,7 +1848,6 @@ final class KeyboardViewController: UIInputViewController {
             recents.removeAll { $0 == emoji }
             recents.insert(emoji, at: 0)
             recentEmojis = Array(recents.prefix(24))
-            refreshPreview()
             refreshSuggestions()
         }
     }
@@ -1801,9 +1875,6 @@ final class KeyboardViewController: UIInputViewController {
 
     // MARK: - Status + preview
 
-    private func refreshPreview() {
-        previewLabel.text = String(sentPreview.suffix(30))
-    }
 
     private func refreshStatus() {
         // v1.9.0: iPhone mode types locally — no Mac connection or

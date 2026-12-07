@@ -1,6 +1,15 @@
 # RemoteKey — Changelog
 
-Version history, newest first. The current version is **v1.9.0** (build 48).
+Version history, newest first. The current version is **v1.9.1** (build 49).
+
+## v1.9.1 — No system globe, translate in 38 languages, taller keyboard (2026-12-07)
+
+- **The ugly system globe is gone.** iOS adds its own big globe + mic row below a custom keyboard; it clashed with the Liquid Glass look and wasted height. The keyboard now sets `needsInputModeSwitchKey = false`, so that row is gone — the keyboard's own globe in the accessory row still switches keyboards exactly as before.
+- **Translate is no longer just Indonesian/English — 38 languages.** The EN/ID segmented control is replaced by a menu button showing the target language (tap it for the full list: Indonesian, English, Malay, Arabic, Chinese, Dutch, French, German, Hindi, Italian, Japanese, Korean, Portuguese, Russian, Spanish, Thai, Turkish, Vietnamese, Filipino, Bengali, Urdu, Persian, Polish, Ukrainian, Swedish, Danish, Finnish, Norwegian, Greek, Hebrew, Czech, Hungarian, Romanian, Tamil, Telugu, Marathi, Khmer, Lao, Burmese, Nepali). The free Google endpoint already accepted any language code — only the picker was limited. Source is still auto-detected, and the chosen target now persists in the App Group so it survives keyboard restarts.
+- **The keyboard can be made taller.** Setup now has a "Tinggi keyboard" picker — Normal (320pt), Tinggi (360pt), Extra (400pt) — saved in the App Group and read by the keyboard every time it appears. Emoji mode adds 40pt and translate mode 70pt on top of the chosen base, so the keys keep their size in every mode.
+- **The status line moved to the very bottom, centered.** The "Buka RemoteKey dulu / colok kabel USB" line (dot + status text) used to sit above the suggestion bar; it is now the last row of the keyboard, centered in the middle (the sent preview stays at the trailing edge). Note: the bottom row in the screenshot (big system globe + mic) is iOS's own row, outside the keyboard's view — nothing can be placed in its middle; with the system globe gone in this version the keyboard's own bottom row is the status line.
+- **The typed-text echo is gone (folded into v1.9.1).** The status bar used to show a preview of what was just typed in the top-right corner ("hhyyjjuyy") — redundant, since the text is already visible in the app's field in iPhone mode (and on the Mac screen in Mac mode). The `previewLabel` and `refreshPreview()` are removed entirely; the bottom row is now just the dot + status text, centered. The internal `sentPreview` record stays — it is the keyboard's own tracking of sent text, used for the current word and hold-⌫ word delete, not for display.
+- **Server unchanged** — no Mac update needed for v1.9.1 alone.
 
 ## v1.9.0 — Liquid Glass iOS 27, theme follows the phone, keyboard as a daily driver (2026-12-07)
 

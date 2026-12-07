@@ -24,6 +24,9 @@ struct SetupView: View {
     @State private var snippets: [String: String] = [:]
     @State private var newSnippetKey = ""
     @State private var newSnippetValue = ""
+    // v1.9.1: keyboard base height (Normal 320 / Tinggi 360 /
+    // Extra 400) — same App Group, read by the extension.
+    @State private var keyboardHeight = 320
 
     var body: some View {
         VStack(spacing: 14) {
@@ -220,6 +223,20 @@ struct SetupView: View {
                 Text("Bahasa bar saran kata di keyboard. Berlaku saat keyboard dibuka lagi.")
                     .font(.caption)
                     .foregroundColor(.secondary)
+                // v1.9.1: tinggi keyboard — Normal 320, Tinggi 360,
+                // Extra 400. Berlaku saat keyboard dibuka lagi.
+                Picker("Tinggi keyboard", selection: $keyboardHeight) {
+                    Text("Normal").tag(320)
+                    Text("Tinggi").tag(360)
+                    Text("Extra").tag(400)
+                }
+                .pickerStyle(.segmented)
+                .onChange(of: keyboardHeight) { value in
+                    appGroup?.set(value, forKey: "remotekey.keyboardHeight")
+                }
+                Text("Tinggi keyboard (Normal / Tinggi / Extra). Berlaku saat keyboard dibuka lagi.")
+                    .font(.caption)
+                    .foregroundColor(.secondary)
                 Text("Snippet — ketik singkatan di keyboard, tekan spasi, jadi teks panjang. Contoh bawaan: \"ttd\" → \"Hormat saya, Ruslim\".")
                     .font(.caption)
                     .foregroundColor(.secondary)
@@ -267,6 +284,14 @@ struct SetupView: View {
 
     private func loadKeyboardSettings() {
         suggestLanguage = appGroup?.string(forKey: "remotekey.suggestLanguage") ?? "id"
+        // v1.9.1: keyboard height — only the three picker values are
+        // valid; anything else (including unset) falls back to 320.
+        if let h = appGroup?.object(forKey: "remotekey.keyboardHeight") as? NSNumber,
+           [320, 360, 400].contains(h.intValue) {
+            keyboardHeight = h.intValue
+        } else {
+            keyboardHeight = 320
+        }
         if let data = appGroup?.data(forKey: "remotekey.snippets"),
            let decoded = try? JSONDecoder().decode([String: String].self, from: data) {
             snippets = decoded
