@@ -1,6 +1,12 @@
 # RemoteKey — Changelog
 
-Version history, newest first. The current version is **v1.9.2** (build 50).
+Version history, newest first. The current version is **v1.9.3** (build 51).
+
+## v1.9.3 — Keys are iOS-sized (42pt), keyboard height follows content (2026-12-07)
+
+- **Keys are now the same size as the system keyboard.** The user asked for keys "like the built-in iOS, so they fit the fingers": his keys were only ~30pt tall (number row on, Normal 320) while the iOS system keyboard's keys are 42pt. Every key now has a fixed height — Normal 42pt (the iOS standard), Tinggi 46, Extra 50 — and the keyboard's total height is measured from the content instead of a fixed number, so the keys stay finger-sized no matter how many rows are showing (number row, translate, emoji, nav page). `applyKeyboardHeight()` measures the root stack and sets the height; it re-runs on every `rebuildKeys()` (page/number-row/shift/theme change) and on emoji/translate toggle. A measurement outside 200–600pt falls back to the old 320 base.
+- **The Setup picker now chooses the KEY size, not the total height.** "Tinggi keyboard" became "Ukuran tombol" — Normal 42 / Tinggi 46 / Extra 50. Values stored by v1.9.1 (320/360/400 total heights) migrate on read in both the app and the extension (320→42, 360→46, 400→50) and are re-saved, so the user's existing choice carries over.
+- **Server unchanged** — no Mac update needed for v1.9.3 alone.
 
 ## v1.9.2 — Translate retries past 429, no accessory globe, accurate keys (2026-12-07)
 
