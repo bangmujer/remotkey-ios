@@ -1,10 +1,14 @@
 # RemoteKey — Changelog
 
-Version history, newest first. The current version is **v1.8.1** (build 44).
+Version history, newest first. The current version is **v1.8.2** (build 45).
 
-## [Unreleased]
+## v1.8.2 — Fix two-finger scroll + show the Mac cursor (2026-12-07)
 
-- README: new "Check pairing code & Mac IP" section — one copy-paste Terminal script for the pairing code (`~/.remote-key-pair-code`), the WiFi/Tailscale IP, and the port 8899 listen check.
+- **BUGFIX: two-finger scroll did nothing on the Mac — in both the Trackpad tab and the Layar (screen) tab.** Two causes, both fixed here. (1) Server: `Injector.scroll()` passed `kCGEventScrollWheel` (the event *type*, value 22) as the second argument of `CGEventCreateScrollWheelEvent`, which expects a `CGScrollEventUnit` (0 = pixel, 1 = line). The invalid unit meant macOS ignored the event entirely. It now passes `kCGScrollEventUnitLine`. (2) Trackpad app: the `UIPanGestureRecognizer` (2-finger drag = scroll) had no gesture delegate, so the `UIPinchGestureRecognizer` on the same view always won the moment the second finger touched down — the pan never fired. Pan and pinch are now allowed to recognise simultaneously (the pinch only acts when finger distance changes by >25%, so a plain two-finger drag never zooms). The Layar tab's two-finger pan was already wired correctly; it only needed the server fix.
+- **The Layar screenshot now shows the Mac's real mouse cursor.** The server ran `screencapture` without `-C`, so the cursor was never in the photo (the live cursor-arrow marker only shows while dragging). It now runs `screencapture -x -C`; the cursor appears in the screenshot at its true position after each refresh.
+- **Server update required for both fixes above:** the scroll event and the screenshot flag live in `server/remote_key_server.py`, so after installing this IPA, re-run the install one-liner on the Mac (README) to update the server. The app-side trackpad fix works with the new IPA alone.
+- **The keyboard-extension loading issue is unchanged in this release** — v1.8.1 (loadView swap removed) is still awaiting Ruslim's on-device test (About version + Analytics Data crash-log check).
+- Docs: README now has a "Check pairing code & Mac IP" section (landed on main as `05bf884` before this release) — one copy-paste Terminal script for the pairing code (`~/.remote-key-pair-code`), the WiFi/Tailscale IP, and the port 8899 listen check.
 
 ## v1.8.1 — Fix keyboard not loading (2026-12-07)
 
