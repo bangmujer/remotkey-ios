@@ -125,16 +125,37 @@ final class KeyboardViewController: UIInputViewController {
 
     private var heightConstraint: NSLayoutConstraint?
 
-    /// v1.9.1: adjustable keyboard height — the base (Normal 320 /
-    /// Tinggi 360 / Extra 400, picked in the app's Setup, persisted
-    /// in the App Group) plus 40 in emoji mode, plus 70 in translate
-    /// mode. Emoji and translate are mutually exclusive.
-    private var keyboardBaseHeight: CGFloat = 320
+    /// v1.9.3: the KEY height is fixed (iOS standard 42pt) — the
+    /// keyboard height follows the content, so keys are always
+    /// finger-sized no matter how many rows are showing (number row,
+    /// translate, emoji). The app's Setup picker now chooses the key
+    /// height (Normal 42 / Tinggi 46 / Extra 50) instead of a total
+    /// height. Values stored by v1.9.1 (320/360/400 total heights)
+    /// are migrated on read (320→42, 360→46, 400→50) and re-saved.
+    /// Emoji adds 40 and translate adds 70 on top, as before.
+    private var keyHeight: CGFloat = 42
+    private func readKeyHeight(from suite: UserDefaults?) -> CGFloat {
+        guard let h = suite?.object(forKey: "remotekey.keyboardHeight") as? NSNumber else { return 42 }
+        let v = CGFloat(h.doubleValue)
+        if v >= 100 {
+            // v1.9.1 total height — migrate to a key height.
+            let mapped: CGFloat = v <= 320 ? 42 : (v <= 360 ? 46 : 50)
+            suite?.set(Int(mapped), forKey: "remotekey.keyboardHeight")
+            return mapped
+        }
+        return (38...56).contains(v) ? v : 42
+    }
     private func applyKeyboardHeight() {
-        var h = keyboardBaseHeight
-        if emojiMode { h += 40 }
-        if translateMode { h += 70 }
-        heightConstraint?.constant = h
+        // v1.9.3: measure the content (keys are a fixed height, the
+        // other rows are intrinsic) and set the keyboard to exactly
+        // that. Falls back to the old 320 base if the measurement
+        // looks wrong (width not laid out yet, or out of range).
+        view.layoutIfNeeded()
+        let width = view.bounds.width > 0 ? view.bounds.width : UIScreen.main.bounds.width
+        let target = CGSize(width: max(width - 12, 0), height: UIView.layoutFittingCompressedSize.height)
+        let content = rootStack.systemLayoutSizeFitting(target).height
+        let total = content + 12 // root's 6pt top + bottom margins
+        heightConstraint?.constant = (200...600).contains(total) ? total : 320
         view.layoutIfNeeded()
     }
 
@@ -181,6 +202,9 @@ final class KeyboardViewController: UIInputViewController {
     private let suggestionBar = UIStackView()
     private let keysStack = UIStackView()
     private let accessoryRow = UIStackView()
+    // v1.9.3: the root stack is a property so applyKeyboardHeight
+    // can measure the content height (keys are a fixed height).
+    private let rootStack = UIStackView()
     private let popupLabel = UILabel()
 
     // MARK: - Emoji picker
@@ -358,14 +382,10 @@ final class KeyboardViewController: UIInputViewController {
 
     override func viewDidLoad() {
         super.viewDidLoad()
-        // v1.9.1: restore the keyboard base height from the App Group
-        // (the app's Setup saves it as a number; anything outside
-        // 320...400 falls back to the 320 default).
-        if let h = UserDefaults(suiteName: KeyboardTransport.appGroupID)?.object(forKey: "remotekey.keyboardHeight") as? NSNumber {
-            let v = CGFloat(h.doubleValue)
-            if (320...400).contains(v) { keyboardBaseHeight = v }
-        }
-        heightConstraint = view.heightAnchor.constraint(equalToConstant: keyboardBaseHeight)
+        // v1.9.3: restore the KEY height from the App Group (the
+        // app's Setup saves it; v1.9.1 total heights migrate on read).
+        keyHeight = readKeyHeight(from: UserDefaults(suiteName: KeyboardTransport.appGroupID))
+        heightConstraint = view.heightAnchor.constraint(equalToConstant: 320)
         heightConstraint?.isActive = true
         showNumberRow = UserDefaults(suiteName: KeyboardTransport.appGroupID)?.bool(forKey: "remotekey.showNumberRow") ?? false
         // v1.9.0: restore the input mode (Mac / iPhone) from the App Group.
@@ -415,11 +435,8 @@ final class KeyboardViewController: UIInputViewController {
         // v1.9.0: same for the input mode (Mac / iPhone).
         if suite?.string(forKey: "remotekey.inputMode") == "local" { inputMode = .local }
         else if suite?.string(forKey: "remotekey.inputMode") == "mac" { inputMode = .mac }
-        // v1.9.1: and the keyboard base height (changed in the app's Setup).
-        if let h = suite?.object(forKey: "remotekey.keyboardHeight") as? NSNumber {
-            let v = CGFloat(h.doubleValue)
-            if (320...400).contains(v) { keyboardBaseHeight = v }
-        }
+        // v1.9.3: and the key height (changed in the app's Setup).
+        keyHeight = readKeyHeight(from: suite)
         applyKeyboardHeight()
         if let data = suite?.data(forKey: "remotekey.snippets"),
            let decoded = try? JSONDecoder().decode([String: String].self, from: data) {
@@ -644,16 +661,20 @@ final class KeyboardViewController: UIInputViewController {
         // v1.9.1: the status bar is the LAST row now (very bottom,
         // centered) — it used to be the first row, above the
         // suggestion bar.
-        let root = UIStackView(arrangedSubviews: [suggestionBar, translateBar, keysStack, emojiContainer, accessoryRow, statusBar])
-        root.axis = .vertical
-        root.spacing = 6
-        root.translatesAutoresizingMaskIntoConstraints = false
-        view.addSubview(root)
+        // v1.9.3: rootStack is a property (see above) — its content
+        // height decides the keyboard height.
+        for sub in [suggestionBar, translateBar, keysStack, emojiContainer, accessoryRow, statusBar] {
+            rootStack.addArrangedSubview(sub)
+        }
+        rootStack.axis = .vertical
+        rootStack.spacing = 6
+        rootStack.translatesAutoresizingMaskIntoConstraints = false
+        view.addSubview(rootStack)
         NSLayoutConstraint.activate([
-            root.leadingAnchor.constraint(equalTo: view.leadingAnchor, constant: 6),
-            root.trailingAnchor.constraint(equalTo: view.trailingAnchor, constant: -6),
-            root.topAnchor.constraint(equalTo: view.topAnchor, constant: 6),
-            root.bottomAnchor.constraint(equalTo: view.bottomAnchor, constant: -6),
+            rootStack.leadingAnchor.constraint(equalTo: view.leadingAnchor, constant: 6),
+            rootStack.trailingAnchor.constraint(equalTo: view.trailingAnchor, constant: -6),
+            rootStack.topAnchor.constraint(equalTo: view.topAnchor, constant: 6),
+            rootStack.bottomAnchor.constraint(equalTo: view.bottomAnchor, constant: -6),
         ])
 
         // Key popup bubble (shown above the pressed key).
@@ -814,6 +835,9 @@ final class KeyboardViewController: UIInputViewController {
             keysStack.addArrangedSubview(makeBottomRow(toggleTitle: "ABC"))
         }
         refreshAccessoryToggles()
+        // v1.9.3: the row count just changed (number row, page) —
+        // re-measure so the keyboard height fits the new content.
+        applyKeyboardHeight()
     }
 
     /// One key centered in its row (used for the ↑ arrow).
@@ -922,7 +946,12 @@ final class KeyboardViewController: UIInputViewController {
         // v1.9.2: KeyButton — its touch area extends 3pt past the
         // visible frame, so taps in the gaps between keys still hit
         // the nearer key instead of missing (see KeyButton above).
+        // v1.9.3: every key is a fixed height — the iOS standard
+        // 42pt (or the picker's 46/50) — so keys are finger-sized
+        // like the system keyboard; the keyboard's total height
+        // follows the content (applyKeyboardHeight measures it).
         let key = KeyButton(type: .system)
+        key.heightAnchor.constraint(equalToConstant: keyHeight).isActive = true
         key.setTitle(title, for: .normal)
         key.titleLabel?.font = .systemFont(ofSize: 20)
         key.setTitleColor(.label, for: .normal)

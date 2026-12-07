@@ -24,9 +24,10 @@ struct SetupView: View {
     @State private var snippets: [String: String] = [:]
     @State private var newSnippetKey = ""
     @State private var newSnippetValue = ""
-    // v1.9.1: keyboard base height (Normal 320 / Tinggi 360 /
-    // Extra 400) — same App Group, read by the extension.
-    @State private var keyboardHeight = 320
+    // v1.9.3: keyboard KEY height (Normal 42 / Tinggi 46 / Extra
+    // 50) — same App Group, read by the extension. The keyboard's
+    // total height follows the content.
+    @State private var keyboardHeight = 42
 
     var body: some View {
         VStack(spacing: 14) {
@@ -223,18 +224,21 @@ struct SetupView: View {
                 Text("Bahasa bar saran kata di keyboard. Berlaku saat keyboard dibuka lagi.")
                     .font(.caption)
                     .foregroundColor(.secondary)
-                // v1.9.1: tinggi keyboard — Normal 320, Tinggi 360,
-                // Extra 400. Berlaku saat keyboard dibuka lagi.
-                Picker("Tinggi keyboard", selection: $keyboardHeight) {
-                    Text("Normal").tag(320)
-                    Text("Tinggi").tag(360)
-                    Text("Extra").tag(400)
+                // v1.9.3: ukuran tombol keyboard — tinggi tombolnya
+                // (Normal 42pt = standar iOS, Tinggi 46, Extra 50).
+                // Tinggi total keyboard mengikuti isi (jumlah baris),
+                // jadi tombol selalu pas dengan jari. Berlaku saat
+                // keyboard dibuka lagi.
+                Picker("Ukuran tombol", selection: $keyboardHeight) {
+                    Text("Normal").tag(42)
+                    Text("Tinggi").tag(46)
+                    Text("Extra").tag(50)
                 }
                 .pickerStyle(.segmented)
                 .onChange(of: keyboardHeight) { value in
                     appGroup?.set(value, forKey: "remotekey.keyboardHeight")
                 }
-                Text("Tinggi keyboard (Normal / Tinggi / Extra). Berlaku saat keyboard dibuka lagi.")
+                Text("Ukuran tombol keyboard — Normal 42pt (seperti keyboard iOS), Tinggi 46, Extra 50. Berlaku saat keyboard dibuka lagi.")
                     .font(.caption)
                     .foregroundColor(.secondary)
                 Text("Snippet — ketik singkatan di keyboard, tekan spasi, jadi teks panjang. Contoh bawaan: \"ttd\" → \"Hormat saya, Ruslim\".")
@@ -284,13 +288,21 @@ struct SetupView: View {
 
     private func loadKeyboardSettings() {
         suggestLanguage = appGroup?.string(forKey: "remotekey.suggestLanguage") ?? "id"
-        // v1.9.1: keyboard height — only the three picker values are
-        // valid; anything else (including unset) falls back to 320.
-        if let h = appGroup?.object(forKey: "remotekey.keyboardHeight") as? NSNumber,
-           [320, 360, 400].contains(h.intValue) {
-            keyboardHeight = h.intValue
+        // v1.9.3: key height — only the three picker values are
+        // valid. Values stored by v1.9.1 (320/360/400 total heights)
+        // migrate to a key height (320→42, 360→46, 400→50).
+        if let h = appGroup?.object(forKey: "remotekey.keyboardHeight") as? NSNumber {
+            let v = h.intValue
+            if [42, 46, 50].contains(v) {
+                keyboardHeight = v
+            } else if [320, 360, 400].contains(v) {
+                keyboardHeight = v <= 320 ? 42 : (v <= 360 ? 46 : 50)
+                appGroup?.set(keyboardHeight, forKey: "remotekey.keyboardHeight")
+            } else {
+                keyboardHeight = 42
+            }
         } else {
-            keyboardHeight = 320
+            keyboardHeight = 42
         }
         if let data = appGroup?.data(forKey: "remotekey.snippets"),
            let decoded = try? JSONDecoder().decode([String: String].self, from: data) {
