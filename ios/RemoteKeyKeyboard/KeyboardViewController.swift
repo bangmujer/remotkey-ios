@@ -10,12 +10,25 @@ import UIKit
 /// Option+Backspace, iOS-style). Keyboard click sounds were part of
 /// v1.6.22 but are DISABLED since v1.8.1 (see below).
 ///
-/// Still Mac-only: keys send to the Mac and are NOT inserted into
-/// the local field. The text-field filter (v1.6.17) applies to every
-/// key and emoji. Two honest iOS limits: no microphone/dictation
-/// button (keyboard extensions cannot access the microphone), and
-/// suggestions are simple prefix completions from built-in word
-/// lists — not the system's predictive engine.
+/// v1.9.0: Liquid Glass iOS 27 + daily-driver mode.
+/// - The keyboard now follows the phone theme (light/dark): dynamic
+///   kbBackground/kbKey/kbSpecial colors, white keys with a soft
+///   shadow in light mode, flat dark keys in dark mode.
+/// - NEW: input mode — Mac (keys go to the Mac via transport, as
+///   before) or iPhone (keys type into this iPhone's own text field
+///   via textDocumentProxy). A dedicated "Mac"/"iPhone" key in the
+///   accessory row toggles it; the mode persists in the App Group.
+///   In iPhone mode the keyboard is a normal daily-driver keyboard:
+///   letters, space, backspace, return, arrows, emoji, suggestions,
+///   snippets, translate-insert, and copy/paste/undo all work
+///   locally. The two-finger trackpad pan stays Mac-only.
+/// - In Mac mode keys still send to the Mac and are NOT inserted
+///   into the local field. The text-field filter (v1.6.17) applies
+///   to every key and emoji in Mac mode only. Two honest iOS limits:
+///   no microphone/dictation button (keyboard extensions cannot
+///   access the microphone), and suggestions are simple prefix
+///   completions from built-in word lists — not the system's
+///   predictive engine.
 /// v1.8.1: the click-sound root view is GONE. v1.6.22 swapped the
 /// root view in loadView() for a UIInputView adopting
 /// UIInputViewAudioFeedback so UIDevice.playInputClick() could sound.
@@ -35,6 +48,20 @@ final class KeyboardViewController: UIInputViewController {
     private enum Page { case letters, numbers, symbols, nav }
     private var page: Page = .letters
     private var pageBeforeNav: Page = .letters
+
+    /// v1.9.0: input mode — Mac (keys go to the Mac via transport)
+    /// or iPhone (keys type into this iPhone's own text field via
+    /// textDocumentProxy, so the keyboard works as a daily driver).
+    /// Toggled by the dedicated key in the accessory row; persisted
+    /// in the App Group so it survives keyboard restarts.
+    private enum InputMode { case mac, local }
+    private var inputMode: InputMode = .mac
+    private var modeToggleButton: UIButton?
+    /// v1.9.0: local-mode undo stack. Each entry is text this
+    /// keyboard inserted (isInsertion: true) or deleted (false) in
+    /// the local field. Undo pops the last entry and reverses it.
+    /// Mac mode has no stack — Cmd+Z goes to the Mac there.
+    private var localUndoStack: [(text: String, isInsertion: Bool)] = []
 
     // v1.8.0: translate mode — type the source text on this keyboard,
     // translate it with the free Google endpoint, send the result to
@@ -276,6 +303,10 @@ final class KeyboardViewController: UIInputViewController {
         heightConstraint = view.heightAnchor.constraint(equalToConstant: 320)
         heightConstraint?.isActive = true
         showNumberRow = UserDefaults(suiteName: KeyboardTransport.appGroupID)?.bool(forKey: "remotekey.showNumberRow") ?? false
+        // v1.9.0: restore the input mode (Mac / iPhone) from the App Group.
+        if UserDefaults(suiteName: KeyboardTransport.appGroupID)?.string(forKey: "remotekey.inputMode") == "local" {
+            inputMode = .local
+        }
         haptic.prepare()
         buildUI()
         // v1.6.22: two-finger trackpad — swipe with two fingers
@@ -312,11 +343,27 @@ final class KeyboardViewController: UIInputViewController {
         // process that cannot see the app's own UserDefaults.
         let suite = UserDefaults(suiteName: KeyboardTransport.appGroupID)
         suggestLanguage = suite?.string(forKey: "remotekey.suggestLanguage") ?? "id"
+        // v1.9.0: same for the input mode (Mac / iPhone).
+        if suite?.string(forKey: "remotekey.inputMode") == "local" { inputMode = .local }
+        else if suite?.string(forKey: "remotekey.inputMode") == "mac" { inputMode = .mac }
         if let data = suite?.data(forKey: "remotekey.snippets"),
            let decoded = try? JSONDecoder().decode([String: String].self, from: data) {
             snippets = decoded
         }
         transport.connect()
+        refreshStatus()
+        refreshAccessoryToggles()
+    }
+
+    /// v1.9.0: the phone switched light/dark. The dynamic kb colors
+    /// re-resolve themselves, but the key shadows are plain layer
+    /// values (light mode only) — rebuild the keys so every key gets
+    /// the right shadow for the new theme. The keyboard is small, so
+    /// this is cheap; the system keyboard reloads the same way.
+    override func traitCollectionDidChange(_ previousTraitCollection: UITraitCollection?) {
+        super.traitCollectionDidChange(previousTraitCollection)
+        guard traitCollection.hasDifferentColorAppearance(comparedTo: previousTraitCollection) else { return }
+        rebuildKeys()
         refreshStatus()
     }
 
@@ -486,6 +533,15 @@ final class KeyboardViewController: UIInputViewController {
         translateToggle.widthAnchor.constraint(equalToConstant: 44).isActive = true
         translateToggle.addTarget(self, action: #selector(translateToggleTapped), for: .touchUpInside)
         translateToggleButton = translateToggle
+        // v1.9.0: dedicated input-mode key — tap to switch Mac ↔
+        // iPhone (local typing). Shows the CURRENT mode; highlighted
+        // while in Mac mode. 56pt so "iPhone" fits.
+        let modeToggle = UIButton(type: .system)
+        modeToggle.setTitle(inputMode == .mac ? "Mac" : "iPhone", for: .normal)
+        modeToggle.titleLabel?.font = .systemFont(ofSize: 13)
+        modeToggle.widthAnchor.constraint(equalToConstant: 56).isActive = true
+        modeToggle.addTarget(self, action: #selector(modeToggleTapped), for: .touchUpInside)
+        modeToggleButton = modeToggle
         let dismiss = UIButton(type: .system)
         dismiss.setTitle("⌄", for: .normal)
         dismiss.titleLabel?.font = .systemFont(ofSize: 20)
@@ -496,6 +552,7 @@ final class KeyboardViewController: UIInputViewController {
         accessoryRow.addArrangedSubview(navToggle)
         accessoryRow.addArrangedSubview(numToggle)
         accessoryRow.addArrangedSubview(translateToggle)
+        accessoryRow.addArrangedSubview(modeToggle)
         accessoryRow.addArrangedSubview(spacer)
         accessoryRow.addArrangedSubview(dismiss)
         refreshAccessoryToggles()
@@ -761,7 +818,8 @@ final class KeyboardViewController: UIInputViewController {
         space.titleLabel?.font = .systemFont(ofSize: 13)
         space.setTitleColor(.secondaryLabel, for: .normal)
         space.backgroundColor = .kbKey
-        space.layer.cornerRadius = 6
+        space.layer.cornerRadius = 8
+        styleKeyShadow(space)
         space.addTarget(self, action: #selector(spaceTapped), for: .touchUpInside)
         let pan = UIPanGestureRecognizer(target: self, action: #selector(spacePan(_:)))
         space.addGestureRecognizer(pan)
@@ -780,7 +838,11 @@ final class KeyboardViewController: UIInputViewController {
         key.titleLabel?.font = .systemFont(ofSize: 20)
         key.setTitleColor(.label, for: .normal)
         key.backgroundColor = .kbKey
-        key.layer.cornerRadius = 6
+        // v1.9.0: Liquid Glass iOS 27 — rounder keys (8pt) + a soft
+        // drop shadow in light mode only. Dark keys sit flat, like
+        // the system keyboard.
+        key.layer.cornerRadius = 8
+        styleKeyShadow(key)
         key.addTarget(self, action: #selector(keyTouchDown(_:)), for: .touchDown)
         key.addTarget(self, action: #selector(keyTouchUp(_:)), for: [.touchUpInside, .touchUpOutside, .touchCancel])
         if title == "⇧" {
@@ -848,6 +910,23 @@ final class KeyboardViewController: UIInputViewController {
         key.backgroundColor = .kbSpecial
     }
 
+    /// v1.9.0: Liquid Glass key shadow — a soft drop shadow under the
+    /// key in light mode only (white keys on the light-gray board).
+    /// In dark mode the keys sit flat, exactly like the iOS 27 dark
+    /// keyboard. Shadows are plain layer values, so a theme change
+    /// rebuilds the keys (traitCollectionDidChange) to re-apply them.
+    private func styleKeyShadow(_ key: UIButton) {
+        if traitCollection.userInterfaceStyle == .light {
+            key.layer.shadowColor = UIColor.black.cgColor
+            key.layer.shadowOpacity = 0.18
+            key.layer.shadowRadius = 1.5
+            key.layer.shadowOffset = CGSize(width: 0, height: 1)
+            key.layer.masksToBounds = false
+        } else {
+            key.layer.shadowOpacity = 0
+        }
+    }
+
     private func styleShiftKey(_ key: UIButton) {
         if capsLock {
             key.backgroundColor = .kbAccent
@@ -891,7 +970,14 @@ final class KeyboardViewController: UIInputViewController {
         hideAccentPopup()
         guard let ch = sender.currentTitle, !ch.isEmpty else { return }
         // v1.6.21: auto-capitalize the first letter after ". ".
-        let send = (currentWord.isEmpty && sentPreview.hasSuffix(". ")) ? ch.uppercased() : ch
+        // v1.9.0: in iPhone mode the "before" text AND the current
+        // word come from the local field (documentContextBeforeInput),
+        // not from sentPreview / the keyboard's own tracking.
+        let beforeText = inputMode == .local
+            ? (textDocumentProxy.documentContextBeforeInput ?? "")
+            : sentPreview
+        let atWordStart = inputMode == .local ? currentLocalWord().isEmpty : currentWord.isEmpty
+        let send = (atWordStart && beforeText.hasSuffix(". ")) ? ch.uppercased() : ch
         tapHaptic()
         if translateMode {
             // v1.8.0: type into the local translate source instead.
@@ -901,7 +987,7 @@ final class KeyboardViewController: UIInputViewController {
             refreshTranslateBar()
             return
         }
-        if transport.sendText(send) {
+        if deliverText(send) {
             sentPreview += send
             currentWord += send
             if shifted && !capsLock {
@@ -930,14 +1016,16 @@ final class KeyboardViewController: UIInputViewController {
         // v1.6.22: snippet expansion — if the word just typed is a
         // snippet key, erase it and type the full text instead, then
         // the space lands after the expansion as usual.
-        if !currentWord.isEmpty, let expansion = snippets[currentWord] {
-            for _ in currentWord { _ = transport.sendKey(code: 51) }
-            if transport.sendText(expansion) {
-                sentPreview = String(sentPreview.dropLast(currentWord.count)) + expansion
+        // v1.9.0: in iPhone mode the word comes from the local field.
+        let snippetWord = inputMode == .local ? currentLocalWord() : currentWord
+        if !snippetWord.isEmpty, let expansion = snippets[snippetWord] {
+            for _ in snippetWord { _ = deliverKey(code: 51) }
+            if deliverText(expansion) {
+                sentPreview = String(sentPreview.dropLast(snippetWord.count)) + expansion
                 currentWord = ""
             }
         }
-        if transport.sendText(" ") {
+        if deliverText(" ") {
             sentPreview += " "
             currentWord = ""
         }
@@ -956,7 +1044,7 @@ final class KeyboardViewController: UIInputViewController {
             refreshTranslateBar()
             return
         }
-        if transport.sendKey(code: 51) {
+        if deliverKey(code: 51) {
             sentPreview = String(sentPreview.dropLast())
             currentWord = String(currentWord.dropLast())
             refreshPreview()
@@ -1008,7 +1096,7 @@ final class KeyboardViewController: UIInputViewController {
             refreshTranslateBar()
             return
         }
-        if transport.sendKey(code: 51, mods: ["alt"]) {
+        if deliverKey(code: 51, mods: ["alt"]) {
             // Preview bookkeeping: drop the last word.
             if let lastSpace = sentPreview.lastIndex(of: " ") {
                 sentPreview = String(sentPreview[..<lastSpace])
@@ -1028,7 +1116,7 @@ final class KeyboardViewController: UIInputViewController {
             translateTapped()
             return
         }
-        if transport.sendKey(code: 36) {
+        if deliverKey(code: 36) {
             sentPreview = ""
             currentWord = ""
             refreshPreview()
@@ -1084,6 +1172,176 @@ final class KeyboardViewController: UIInputViewController {
         navToggleButton?.backgroundColor = (page == .nav) ? .kbSpecialActive : .clear
         numRowToggleButton?.backgroundColor = showNumberRow ? .kbSpecialActive : .clear
         translateToggleButton?.backgroundColor = translateMode ? .kbSpecialActive : .clear
+        // v1.9.0: the mode key shows the current target and is
+        // highlighted while in Mac mode (local mode = plain).
+        modeToggleButton?.setTitle(inputMode == .mac ? "Mac" : "iPhone", for: .normal)
+        modeToggleButton?.backgroundColor = (inputMode == .mac) ? .kbSpecialActive : .clear
+    }
+
+    // MARK: - v1.9.0: input routing (Mac vs iPhone local)
+
+    /// Route a text insertion to the active target. Mac mode sends
+    /// to the Mac via the transport (with its text-field gate);
+    /// iPhone mode types into this iPhone's own text field via
+    /// textDocumentProxy — no Mac connection needed, no gate.
+    /// Returns true if the text was delivered.
+    @discardableResult
+    private func deliverText(_ text: String) -> Bool {
+        if inputMode == .local {
+            textDocumentProxy.insertText(text)
+            pushLocalUndo(text: text, isInsertion: true)
+            return true
+        }
+        return transport.sendText(text)
+    }
+
+    /// Route a Mac keycode to the active target. In iPhone mode the
+    /// keycode is translated to a textDocumentProxy operation:
+    /// 51 Delete -> deleteBackward (alt = whole word), 36 Return ->
+    /// "\n", 48 Tab -> "\t", 123/124/125/126 arrows -> move the
+    /// cursor by one character (up/down have no line API, so they
+    /// move by one character too). Esc (53) and Cmd shortcuts have
+    /// no local equivalent — their own actions handle those.
+    @discardableResult
+    private func deliverKey(code: Int, mods: [String] = []) -> Bool {
+        if inputMode == .local {
+            switch code {
+            case 51: // Delete
+                if mods.contains("alt") {
+                    deleteWordLocally()
+                } else {
+                    // Remember what was deleted, for local undo.
+                    let before = textDocumentProxy.documentContextBeforeInput ?? ""
+                    if let last = before.last {
+                        pushLocalUndo(text: String(last), isInsertion: false)
+                    }
+                    textDocumentProxy.deleteBackward()
+                }
+                return true
+            case 36: // Return
+                textDocumentProxy.insertText("\n")
+                pushLocalUndo(text: "\n", isInsertion: true)
+                return true
+            case 48: // Tab
+                textDocumentProxy.insertText("\t")
+                pushLocalUndo(text: "\t", isInsertion: true)
+                return true
+            case 123: // Left
+                textDocumentProxy.adjustTextPosition(byCharacterOffset: -1)
+                return true
+            case 124: // Right
+                textDocumentProxy.adjustTextPosition(byCharacterOffset: 1)
+                return true
+            case 125, 126: // Down / Up — no line API; one char.
+                textDocumentProxy.adjustTextPosition(byCharacterOffset: code == 126 ? -1 : 1)
+                return true
+            default:
+                return false
+            }
+        }
+        return transport.sendKey(code: code, mods: mods)
+    }
+
+    /// The word before the cursor in the LOCAL text field. Used for
+    /// suggestions/snippet lookup in iPhone mode — the keyboard
+    /// cannot assume its own currentWord is right there, because the
+    /// user may have moved the cursor or typed with another keyboard.
+    private func currentLocalWord() -> String {
+        let before = textDocumentProxy.documentContextBeforeInput ?? ""
+        var word = ""
+        for ch in before.reversed() {
+            if ch == " " || ch == "\n" || ch == "\t" { break }
+            word.insert(ch, at: word.startIndex)
+        }
+        return word
+    }
+
+    /// Delete one whole word before the cursor in the local field
+    /// (Option+Backspace equivalent): trailing spaces first, then
+    /// the word. Remembered for local undo.
+    private func deleteWordLocally() {
+        let before = textDocumentProxy.documentContextBeforeInput ?? ""
+        var count = 0
+        var idx = before.endIndex
+        while idx > before.startIndex, before[before.index(before: idx)] == " " {
+            idx = before.index(before: idx); count += 1
+        }
+        while idx > before.startIndex, before[before.index(before: idx)] != " " {
+            idx = before.index(before: idx); count += 1
+        }
+        guard count > 0 else { return }
+        let deleted = String(before.suffix(count))
+        pushLocalUndo(text: deleted, isInsertion: false)
+        for _ in 0..<count { textDocumentProxy.deleteBackward() }
+    }
+
+    /// Push an edit onto the local undo stack. Single-character
+    /// insertions coalesce into the previous insertion, so Undo
+    /// removes the last typed word/segment instead of one letter.
+    private func pushLocalUndo(text: String, isInsertion: Bool) {
+        if isInsertion, let last = localUndoStack.last, last.isInsertion,
+           text.count == 1, text != " ", text != "\n", text != "\t" {
+            localUndoStack[localUndoStack.count - 1].text += text
+        } else {
+            localUndoStack.append((text: text, isInsertion: isInsertion))
+        }
+        if localUndoStack.count > 50 { localUndoStack.removeFirst() }
+    }
+
+    /// Local undo: pop the last edit this keyboard made in the local
+    /// field and reverse it. Best effort only — if the user moved
+    /// the cursor since, it undoes at the current cursor instead.
+    private func undoLocally() {
+        guard let last = localUndoStack.popLast() else { return }
+        if last.isInsertion {
+            for _ in last.text { textDocumentProxy.deleteBackward() }
+        } else {
+            textDocumentProxy.insertText(last.text)
+        }
+    }
+
+    /// Local copy: the selection, or the current word when nothing
+    /// is selected. Local paste: the iPhone clipboard. Local
+    /// select-all has no textDocumentProxy API, so long-press Copy
+    /// copies the whole field instead.
+    private func copyLocally() {
+        let text = textDocumentProxy.selectedText ?? currentLocalWord()
+        guard !text.isEmpty else { return }
+        UIPasteboard.general.string = text
+    }
+
+    private func pasteLocally() {
+        guard let text = UIPasteboard.general.string, !text.isEmpty else { return }
+        textDocumentProxy.insertText(text)
+        pushLocalUndo(text: text, isInsertion: true)
+    }
+
+    private func copyAllLocally() {
+        let before = textDocumentProxy.documentContextBeforeInput ?? ""
+        let after = textDocumentProxy.documentContextAfterInput ?? ""
+        let all = before + after
+        guard !all.isEmpty else { return }
+        UIPasteboard.general.string = all
+    }
+
+    /// The dedicated mode key (v1.9.0): tap to switch Mac ↔ iPhone.
+    /// Persists in the App Group; the undo stack only makes sense in
+    /// local mode, so switching to Mac clears it.
+    @objc private func modeToggleTapped() {
+        tapHaptic()
+        setInputMode(inputMode == .mac ? .local : .mac)
+    }
+
+    private func setInputMode(_ mode: InputMode) {
+        inputMode = mode
+        UserDefaults(suiteName: KeyboardTransport.appGroupID)?.set(
+            mode == .local ? "local" : "mac", forKey: "remotekey.inputMode")
+        if mode == .mac { localUndoStack.removeAll() }
+        refreshAccessoryToggles()
+        refreshStatus()
+        refreshTranslateBar()
+        refreshSuggestions()
+        refreshPreview()
     }
 
     @objc private func navToggleTapped() {
@@ -1137,6 +1395,8 @@ final class KeyboardViewController: UIInputViewController {
         translateSourceLabel.text = translateSource.isEmpty ? "Ketik teks yang mau diterjemah…" : translateSource
         translateSourceLabel.textColor = translateSource.isEmpty ? .secondaryLabel : .label
         translateTargetControl.selectedSegmentIndex = translateTarget == "en" ? 0 : 1
+        // v1.9.0: the send button inserts locally in iPhone mode.
+        translateSendButton.setTitle(inputMode == .local ? "Sisipkan" : "Kirim ke Mac", for: .normal)
         let ready = !translateSource.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && !translateBusy
         translateButton.isEnabled = ready
         translateButton.alpha = ready ? 1 : 0.5
@@ -1182,7 +1442,9 @@ final class KeyboardViewController: UIInputViewController {
     @objc private func translateSendTapped() {
         guard let result = translateResult, !result.isEmpty else { return }
         tapHaptic()
-        if transport.sendText(result) {
+        // v1.9.0: in iPhone mode the result is inserted into the
+        // local field ("Sisipkan"); in Mac mode it goes to the Mac.
+        if deliverText(result) {
             sentPreview += result
             currentWord = ""
             refreshPreview()
@@ -1200,12 +1462,15 @@ final class KeyboardViewController: UIInputViewController {
 
     @objc private func escTapped() {
         tapHaptic()
-        _ = transport.sendKey(code: 53)
+        // v1.9.0: Esc has no local equivalent — in iPhone mode it
+        // dismisses the keyboard instead.
+        if inputMode == .local { dismissKeyboard(); return }
+        _ = deliverKey(code: 53)
     }
 
     @objc private func tabTapped() {
         tapHaptic()
-        _ = transport.sendKey(code: 48)
+        _ = deliverKey(code: 48)
     }
 
     @objc private func arrowTapped(_ sender: UIButton) {
@@ -1217,28 +1482,39 @@ final class KeyboardViewController: UIInputViewController {
         case "↑": code = 126
         default: code = 125
         }
-        _ = transport.sendKey(code: code)
+        _ = deliverKey(code: code)
     }
 
     @objc private func undoTapped() {
         tapHaptic()
-        _ = transport.sendKey(code: 6, mods: ["cmd"])
+        // v1.9.0: in iPhone mode Cmd+Z reverses the last edit this
+        // keyboard made locally; in Mac mode it goes to the Mac.
+        if inputMode == .local { undoLocally(); return }
+        _ = deliverKey(code: 6, mods: ["cmd"])
     }
 
     @objc private func copyTapped() {
         tapHaptic()
-        _ = transport.sendKey(code: 8, mods: ["cmd"])
+        // v1.9.0: in iPhone mode this copies the local selection
+        // (or current word) to the iPhone clipboard.
+        if inputMode == .local { copyLocally(); return }
+        _ = deliverKey(code: 8, mods: ["cmd"])
     }
 
     @objc private func selectAllLongPress(_ gesture: UILongPressGestureRecognizer) {
         guard gesture.state == .began else { return }
         tapHaptic()
-        _ = transport.sendKey(code: 0, mods: ["cmd"])
+        // v1.9.0: no select-all API for the local field — long-press
+        // Copy copies the whole local field instead.
+        if inputMode == .local { copyAllLocally(); return }
+        _ = deliverKey(code: 0, mods: ["cmd"])
     }
 
     @objc private func pasteShortcutTapped() {
         tapHaptic()
-        _ = transport.sendKey(code: 9, mods: ["cmd"])
+        // v1.9.0: in iPhone mode this pastes the iPhone clipboard.
+        if inputMode == .local { pasteLocally(); return }
+        _ = deliverKey(code: 9, mods: ["cmd"])
     }
 
     @objc private func pasteMacClipboard() {
@@ -1246,6 +1522,10 @@ final class KeyboardViewController: UIInputViewController {
         // arrives via transport.onClipboardText (set in viewDidLoad)
         // and is sent with the same text-field gate as typing.
         tapHaptic()
+        // v1.9.0: in iPhone mode the "Mac" key pastes the iPhone
+        // clipboard instead — the Mac clipboard is unreachable
+        // without a Mac connection anyway.
+        if inputMode == .local { pasteLocally(); return }
         guard transport.canTypeIntoMac else { return }
         transport.requestClipboard()
     }
@@ -1267,12 +1547,13 @@ final class KeyboardViewController: UIInputViewController {
             while spacePanAccum >= 28 {
                 spacePanAccum -= 28
                 spacePanUsed = true
-                _ = transport.sendKey(code: 124)
+                // v1.9.0: in iPhone mode this moves the LOCAL cursor.
+                _ = deliverKey(code: 124)
             }
             while spacePanAccum <= -28 {
                 spacePanAccum += 28
                 spacePanUsed = true
-                _ = transport.sendKey(code: 123)
+                _ = deliverKey(code: 123)
             }
         default:
             spacePanAccum = 0
@@ -1286,7 +1567,9 @@ final class KeyboardViewController: UIInputViewController {
     /// the sensitivity slider; the keyboard keeps a fixed factor).
     /// Unlike typing, mouse movement is NOT gated by the text-field
     /// filter — the cursor works anywhere on the Mac.
+    /// v1.9.0: Mac-only — in iPhone mode there is no Mac mouse to move.
     @objc private func trackpadPan(_ gesture: UIPanGestureRecognizer) {
+        guard inputMode == .mac else { return }
         switch gesture.state {
         case .began:
             trackpadPanLast = gesture.location(in: view)
@@ -1365,7 +1648,7 @@ final class KeyboardViewController: UIInputViewController {
                 refreshTranslateBar()
                 return
             }
-            if transport.sendText(variant) {
+            if deliverText(variant) {
                 sentPreview += variant
                 currentWord += variant
                 refreshPreview()
@@ -1382,7 +1665,9 @@ final class KeyboardViewController: UIInputViewController {
     // MARK: - Suggestions
 
     private func refreshSuggestions() {
-        let word = currentWord.lowercased()
+        // v1.9.0: in iPhone mode the word comes from the local field
+        // (the user may have moved the cursor or typed elsewhere).
+        let word = (inputMode == .local ? currentLocalWord() : currentWord).lowercased()
         // v1.6.22: completions come from the active wordlist —
         // Indonesian by default, English when picked in Setup.
         let list = (suggestLanguage == "en") ? Self.wordListEN : Self.wordList
@@ -1394,7 +1679,7 @@ final class KeyboardViewController: UIInputViewController {
             }
         }
         // Slot 0 = current word (tap = accept + space); slots 1-2 = completions.
-        suggestionButtons[0].setTitle(currentWord.isEmpty ? "" : currentWord, for: .normal)
+        suggestionButtons[0].setTitle(word.isEmpty ? "" : word, for: .normal)
         suggestionButtons[1].setTitle(completions.count > 0 ? completions[0] : "", for: .normal)
         suggestionButtons[2].setTitle(completions.count > 1 ? completions[1] : "", for: .normal)
     }
@@ -1403,17 +1688,29 @@ final class KeyboardViewController: UIInputViewController {
         guard let title = sender.currentTitle, !title.isEmpty else { return }
         hideAccentPopup()
         tapHaptic()
+        // v1.9.0: in iPhone mode the current word lives in the local
+        // field — delete it there first, then insert the completion.
+        let word = inputMode == .local ? currentLocalWord() : currentWord
         if sender.tag == 0 {
             // Accept the word as-is + space.
-            if transport.sendText(" ") {
+            if deliverText(" ") {
                 sentPreview += " "
                 currentWord = ""
             }
         } else {
             // Send the remaining letters of the completion + space.
-            let suffix = String(title.dropFirst(currentWord.count))
-            if !suffix.isEmpty { _ = transport.sendText(suffix); sentPreview += suffix }
-            if transport.sendText(" ") { sentPreview += " " }
+            // In Mac mode the Mac already holds the typed word, so
+            // only the suffix is sent. In iPhone mode the word was
+            // just deleted from the local field, so the FULL
+            // completion is inserted instead.
+            let suffix = String(title.dropFirst(word.count))
+            if inputMode == .local {
+                for _ in word { _ = deliverKey(code: 51) }
+                if deliverText(title) { sentPreview += title }
+            } else if !suffix.isEmpty {
+                _ = deliverText(suffix); sentPreview += suffix
+            }
+            if deliverText(" ") { sentPreview += " " }
             currentWord = ""
         }
         refreshPreview()
@@ -1469,7 +1766,7 @@ final class KeyboardViewController: UIInputViewController {
     private func sendEmoji(_ emoji: String) {
         hideAccentPopup()
         tapHaptic()
-        if transport.sendText(emoji) {
+        if deliverText(emoji) {
             sentPreview += emoji
             currentWord = ""
             var recents = recentEmojis
@@ -1509,6 +1806,13 @@ final class KeyboardViewController: UIInputViewController {
     }
 
     private func refreshStatus() {
+        // v1.9.0: iPhone mode types locally — no Mac connection or
+        // Full Access needed, so the Mac status chain does not apply.
+        if inputMode == .local {
+            statusDot.backgroundColor = .kbSuccess
+            statusLabel.text = "iPhone — ketik lokal"
+            return
+        }
         if !hasFullAccess {
             statusDot.backgroundColor = .kbDanger
             statusLabel.text = "Nyalakan Allow Full Access di Settings"
@@ -1539,12 +1843,37 @@ final class KeyboardViewController: UIInputViewController {
     }
 }
 
-/// Liquid Glass v2 — satu aksen + warna status, sisanya abu-abu sistem.
+/// v1.9.0 — Liquid Glass iOS 27 palette, follows the phone theme.
+///
+/// Light: the system keyboard look — light-gray background, white
+/// keys with a soft shadow, gray function keys. Dark: the v1.7.0
+/// flat dark palette, unchanged. The four theme colors are dynamic
+/// (UIColor { traitCollection in ... }), so UIKit re-resolves them
+/// automatically when the phone switches light/dark — only the key
+/// shadows need manual work (see traitCollectionDidChange).
+/// Accent + status hues are the iOS system hues and read fine on
+/// both themes, so they stay fixed.
 private extension UIColor {
-    static let kbBackground = UIColor(red: 0x1C / 255, green: 0x1C / 255, blue: 0x1E / 255, alpha: 1)
-    static let kbKey = UIColor(red: 0x2C / 255, green: 0x2C / 255, blue: 0x2E / 255, alpha: 1)
-    static let kbSpecial = UIColor(red: 0x3A / 255, green: 0x3A / 255, blue: 0x3C / 255, alpha: 1)
-    static let kbSpecialActive = UIColor(red: 0x48 / 255, green: 0x48 / 255, blue: 0x4A / 255, alpha: 1)
+    static let kbBackground = UIColor { tc in
+        tc.userInterfaceStyle == .dark
+            ? UIColor(red: 0x1C / 255, green: 0x1C / 255, blue: 0x1E / 255, alpha: 1)
+            : UIColor(red: 0xD1 / 255, green: 0xD1 / 255, blue: 0xD6 / 255, alpha: 1)
+    }
+    static let kbKey = UIColor { tc in
+        tc.userInterfaceStyle == .dark
+            ? UIColor(red: 0x2C / 255, green: 0x2C / 255, blue: 0x2E / 255, alpha: 1)
+            : .white
+    }
+    static let kbSpecial = UIColor { tc in
+        tc.userInterfaceStyle == .dark
+            ? UIColor(red: 0x3A / 255, green: 0x3A / 255, blue: 0x3C / 255, alpha: 1)
+            : UIColor(red: 0xAB / 255, green: 0xAD / 255, blue: 0xB3 / 255, alpha: 1)
+    }
+    static let kbSpecialActive = UIColor { tc in
+        tc.userInterfaceStyle == .dark
+            ? UIColor(red: 0x48 / 255, green: 0x48 / 255, blue: 0x4A / 255, alpha: 1)
+            : UIColor(red: 0x8E / 255, green: 0x8E / 255, blue: 0x93 / 255, alpha: 1)
+    }
     static let kbAccent = UIColor(red: 0x0A / 255, green: 0x84 / 255, blue: 0xFF / 255, alpha: 1)
     static let kbSuccess = UIColor(red: 0x30 / 255, green: 0xD1 / 255, blue: 0x58 / 255, alpha: 1)
     static let kbSearching = UIColor(red: 0xFF / 255, green: 0xD6 / 255, blue: 0x0A / 255, alpha: 1)

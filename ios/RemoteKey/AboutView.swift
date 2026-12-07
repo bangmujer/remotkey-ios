@@ -71,9 +71,12 @@ struct AboutView: View {
                             HStack(spacing: 10) {
                                 Image(systemName: "link")
                                     .font(.system(size: 16, weight: .semibold))
-                                    .foregroundColor(.white)
+                                    // v1.9.0: tile adaptif — hitam+ikon
+                                    // putih di mode terang, putih+ikon
+                                    // hitam di mode gelap.
+                                    .foregroundColor(Color(uiColor: .systemBackground))
                                     .frame(width: 36, height: 36)
-                                    .background(Color.black)
+                                    .background(Color.primary)
                                     .cornerRadius(9)
                                 VStack(alignment: .leading, spacing: 2) {
                                     Text("GitHub")
