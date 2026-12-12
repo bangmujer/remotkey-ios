@@ -143,14 +143,16 @@ function fromMac(raw) {
   for (const c of webClients) {
     // v1.13.0: Mac system audio is broadcast like the screen —
     // read-only viewers hear it too (owner's choice).
-    if (type === 'screenshot' || type === 'mac_audio' || c.authed) {
+    if (type === 'screenshot' || type === 'mac_audio' ||
+        type === 'mac_mic' || c.authed) {
       if (c.ws.readyState !== 1) continue;
       // Live stream backpressure: a slow viewer drops frames
       // instead of lagging further and further behind realtime.
       if (type === 'screenshot' && c.ws.bufferedAmount > 1024 * 1024) {
         continue;
       }
-      if (type === 'mac_audio' && c.ws.bufferedAmount > 256 * 1024) {
+      if ((type === 'mac_audio' || type === 'mac_mic') &&
+          c.ws.bufferedAmount > 256 * 1024) {
         continue;
       }
       c.ws.send(raw);

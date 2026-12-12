@@ -243,7 +243,8 @@ Itulah yang membuat shortcut, tombol F, dan kolom password bisa jalan.
   read-only, keputusan pemilik) dan ke Mac, yang memainkannya di
   speaker. `mac_audio` (v1.13.0, Mac -> relay -> semua web):
   format sama, audio sistem Mac dari ScreenCaptureKit; broadcast
-  seperti `screenshot`.
+  seperti `screenshot`. `mac_mic` (v1.13.1): format sama, mic
+  Mac (AirPods/headset/built-in, AVAudioEngine input tap).
 - `screen_stream` (v1.12.0, klien -> server Mac):
   `{"type":"screen_stream","on":true,"fps":10}` — server mem-push
   frame `{"type":"screenshot","data":<jpeg b64>,"live":true}`

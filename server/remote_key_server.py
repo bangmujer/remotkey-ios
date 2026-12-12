@@ -1024,6 +1024,117 @@ def set_mac_audio_enabled(client_key, enabled, send_json):
     elif not senders and _MAC_AUDIO["capture"] is not None:
         _MAC_AUDIO["capture"].stop()
         _MAC_AUDIO["capture"] = None
+    _sync_mac_mic()
+
+
+class _MacMicCapture:
+    """v1.13.1: mic Mac (termasuk AirPods/headset yang tersambung
+    ke Mac) -> PCM int16 mono 16 kHz untuk penonton web.
+
+    AVAudioEngine input tap. Butuh izin Microphone untuk proses
+    Python ini; kalau ditolak, log menjelaskan dan fitur lain
+    tetap jalan.
+    """
+
+    def __init__(self, on_pcm):
+        self.on_pcm = on_pcm
+        self.engine = None
+        self.failed = False
+
+    def start(self):
+        if self.engine is not None or self.failed:
+            return
+        try:
+            from AVFoundation import AVAudioEngine
+            engine = AVAudioEngine.alloc().init()
+            input_node = engine.inputNode()
+            capture = self
+
+            def tap(buffer, when):
+                try:
+                    capture._handle(buffer)
+                except Exception:  # noqa: BLE001
+                    pass
+
+            input_node.installTapOnBus_bufferSize_format_block_(
+                0, 4096, None, tap)
+            engine.prepare()
+            ok, err = engine.startAndReturnError_(None)
+            if not ok:
+                raise RuntimeError(str(err))
+            self.engine = engine
+            print("[mac-mic] mic Mac jalan (suara ke penonton)",
+                  flush=True)
+        except Exception as exc:  # noqa: BLE001
+            print(f"[mac-mic] mic Mac gagal: {exc} "
+                  "(cek izin Microphone untuk Python di System "
+                  "Settings > Privacy & Security)", flush=True)
+            self.failed = True
+
+    def stop(self):
+        if self.engine is not None:
+            try:
+                self.engine.inputNode().removeTapOnBus_(0)
+                self.engine.stop()
+            except Exception:  # noqa: BLE001
+                pass
+            self.engine = None
+
+    def _handle(self, buffer):
+        import array
+        fmt = buffer.format()
+        rate = float(fmt.sampleRate())
+        channels = int(fmt.channelCount())
+        frames = int(buffer.frameLength())
+        if frames <= 0 or rate <= 0 or channels <= 0:
+            return
+        channel_data = buffer.floatChannelData()
+        if channel_data is None:
+            return
+        # Non-interleaved float32: satu pointer per kanal.
+        mono = [0.0] * frames
+        for ch in range(channels):
+            data = channel_data[ch]
+            for i in range(frames):
+                mono[i] += data[i] / channels
+        ratio = rate / 16000.0
+        out_len = int(frames / ratio)
+        out = array.array("h")
+        for i in range(out_len):
+            start = int(i * ratio)
+            end = min(frames, int((i + 1) * ratio))
+            if end <= start:
+                end = start + 1
+            v = sum(mono[start:end]) / (end - start)
+            out.append(max(-32768, min(32767, int(v * 32767))))
+        if out:
+            self.on_pcm(out.tobytes())
+
+
+_MAC_MIC = {"capture": None}
+
+
+def _sync_mac_mic():
+    """Mic Mac mengikuti ada/tidaknya penonton (senders audio)."""
+    import base64
+    if _MAC_AUDIO["senders"] and _MAC_MIC["capture"] is None:
+        def on_pcm(pcm):
+            if time.time() - _VOICE_PLAYER["last_play"] < 0.35:
+                return
+            payload = {"type": "mac_mic",
+                       "data": base64.b64encode(pcm).decode("ascii")}
+            for _key, sender in list(_MAC_AUDIO["senders"]):
+                try:
+                    sender(payload)
+                except Exception:  # noqa: BLE001
+                    pass
+
+        capture = _MacMicCapture(on_pcm)
+        _MAC_MIC["capture"] = capture
+        capture.start()
+    elif not _MAC_AUDIO["senders"] and _MAC_MIC["capture"] is not None:
+        _MAC_MIC["capture"].stop()
+        _MAC_MIC["capture"] = None
 
 
 def do_power(action):
