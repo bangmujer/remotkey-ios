@@ -224,6 +224,17 @@ Itulah yang membuat shortcut, tombol F, dan kolom password bisa jalan.
   diisi item provider per file (tekan lama → Tempel di Files).
   Loop sync teks melewati pasteboard yang berisi file (v1.10.0)
   supaya path file tidak menimpa file yang baru diterima.
+- Relay web (v1.11.0): server Mac juga bisa menyambung **keluar**
+  ke relay di VPS (`relay/server.js`, path `/rk/`, folder/service
+  terpisah dari CamMonitor) dan menjembatani relay ke soket
+  lokalnya sendiri — pesan protokolnya sama persis, yang berubah
+  cuma jalurnya. Di relay: pengunjung web yang **belum login =
+  read-only** (hanya menerima `screenshot`, semua pesan kontrolnya
+  dibuang di relay); yang sudah login = controller penuh.
+  Handshake relay: `{"type":"relay_hello","role":"mac","token":...}`
+  dari Mac, `{"type":"relay_hello","role":"web","token":...}` dari
+  browser (token sesi login, boleh kosong = viewer). Relay meminta
+  `screenshot` ke Mac tiap 2 detik selama ada penonton.
 - `text_focus` (v1.6.17): `{"type":"text_focus"}` — app menanyakan
   apakah Mac sedang di kolom teks yang bisa diedit. Server mengecek
   elemen fokus via Accessibility API (role `AXTextField`/`AXTextArea`

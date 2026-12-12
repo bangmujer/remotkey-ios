@@ -1,0 +1,1 @@
+{"dependencies":{"ws":"^8.17.0"},"description":"RemoteKey web relay — view the Mac screen read-only, log in to control it. Separate from CamMonitor.","license":"UNLICENSED","main":"server.js","name":"remotekey-relay","private":true,"version":"1.0.0"}

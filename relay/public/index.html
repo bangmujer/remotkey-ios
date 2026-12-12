@@ -1,0 +1,334 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RemoteKey — Kontrol Mac via Web</title>
+<style>
+  :root { color-scheme: dark; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: -apple-system, system-ui, sans-serif;
+         background: #111; color: #eee; }
+  header { display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+           padding: 10px 14px; background: #1c1c1e; }
+  header h1 { font-size: 17px; margin: 0; }
+  .badge { font-size: 12px; padding: 3px 9px; border-radius: 999px;
+           background: #2c2c2e; }
+  .badge.on { background: #14532d; }
+  .badge.ro { background: #713f12; }
+  .badge.ctl { background: #0a4d8f; }
+  main { padding: 12px 14px; max-width: 1100px; margin: 0 auto; }
+  #screenWrap { position: relative; background: #000; border-radius: 12px;
+                overflow: hidden; min-height: 200px;
+                display: flex; align-items: center; justify-content: center; }
+  #screen { width: 100%; display: block; }
+  #screenEmpty { color: #888; padding: 60px 20px; text-align: center; }
+  .row { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 12px; }
+  .card { background: #1c1c1e; border-radius: 12px; padding: 12px;
+          flex: 1 1 300px; }
+  .card h2 { font-size: 14px; margin: 0 0 8px; color: #bbb; }
+  button { background: #2c2c2e; color: #eee; border: 0; border-radius: 9px;
+           padding: 9px 13px; font-size: 14px; cursor: pointer; }
+  button:active { background: #3a3a3c; }
+  button.primary { background: #0a84ff; color: #fff; }
+  button:disabled { opacity: .4; cursor: default; }
+  input[type=password], input[type=text], textarea {
+    background: #2c2c2e; color: #eee; border: 1px solid #3a3a3c;
+    border-radius: 9px; padding: 9px 11px; font-size: 15px; width: 100%; }
+  #pad { height: 190px; background: #242426; border-radius: 12px;
+         touch-action: none; display: flex; align-items: center;
+         justify-content: center; color: #777; user-select: none;
+         -webkit-user-select: none; }
+  #keyCapture { outline: 2px dashed #3a3a3c; border-radius: 9px;
+                padding: 12px; text-align: center; color: #999;
+                cursor: text; }
+  #keyCapture:focus { outline-color: #0a84ff; color: #eee; }
+  .hint { font-size: 12px; color: #888; margin-top: 6px; }
+  .keys { display: flex; gap: 6px; flex-wrap: wrap; }
+  #notice { min-height: 18px; font-size: 13px; color: #9ecbff;
+            margin-top: 8px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>RemoteKey Web</h1>
+  <span class="badge" id="macBadge">Mac: …</span>
+  <span class="badge ro" id="modeBadge">Read-only (belum login)</span>
+  <span style="flex:1"></span>
+  <span id="loginBox">
+    <input type="password" id="password" placeholder="Password"
+           style="width:170px" autocomplete="current-password">
+    <button class="primary" id="loginBtn">Login</button>
+  </span>
+  <span id="logoutBox" style="display:none">
+    <button id="changePwBtn">Ganti password</button>
+    <button id="logoutBtn">Logout</button>
+  </span>
+</header>
+<main>
+  <div id="screenWrap">
+    <div id="screenEmpty">Menunggu layar Mac…<br>
+      <span class="hint">Belum login pun layar tetap bisa dilihat (read-only).</span>
+    </div>
+    <img id="screen" alt="Layar Mac" style="display:none">
+  </div>
+  <div id="notice"></div>
+
+  <div class="row">
+    <div class="card">
+      <h2>Trackpad</h2>
+      <div id="pad">geser = gerak kursor · tap = klik · tap 2 jari / klik kanan = klik kanan</div>
+      <div class="row" style="margin-top:8px">
+        <button data-ctl id="clickL">Klik kiri</button>
+        <button data-ctl id="clickR">Klik kanan</button>
+        <button data-ctl id="scrollUp">Scroll ↑</button>
+        <button data-ctl id="scrollDown">Scroll ↓</button>
+      </div>
+      <div class="hint">Klik langsung di gambar layar juga bisa (setelah login).</div>
+    </div>
+    <div class="card">
+      <h2>Keyboard</h2>
+      <div id="keyCapture" tabindex="0">Klik di sini, lalu ketik — ketikan masuk ke Mac</div>
+      <div class="keys" style="margin-top:8px">
+        <button data-ctl data-key="53">esc</button>
+        <button data-ctl data-key="48">tab</button>
+        <button data-ctl data-key="36">return</button>
+        <button data-ctl data-key="51">⌫</button>
+        <button data-ctl data-key="123">←</button>
+        <button data-ctl data-key="124">→</button>
+        <button data-ctl data-key="125">↓</button>
+        <button data-ctl data-key="126">↑</button>
+        <button data-ctl data-combo="cmd,z">⌘Z</button>
+        <button data-ctl data-combo="cmd,c">⌘C</button>
+        <button data-ctl data-combo="cmd,v">⌘V</button>
+        <button data-ctl data-combo="cmd,a">⌘A</button>
+        <button data-ctl data-media="volumeup">Vol +</button>
+        <button data-ctl data-media="volumedown">Vol −</button>
+        <button data-ctl data-media="play">⏯</button>
+      </div>
+      <textarea id="textBox" rows="2" style="margin-top:10px"
+        placeholder="Atau tulis teks di sini lalu Kirim (diketik ke Mac)"></textarea>
+      <div class="row" style="margin-top:8px">
+        <button data-ctl class="primary" id="sendTextBtn">Kirim teks</button>
+        <button data-ctl id="clipGetBtn">Ambil clipboard Mac</button>
+        <button data-ctl id="clipSetBtn">Set clipboard Mac</button>
+      </div>
+    </div>
+  </div>
+  <p class="hint">Read-only = hanya lihat layar, tidak bisa kontrol.
+    Login untuk kontrol penuh. Sesi login berlaku 12 jam.</p>
+</main>
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+let ws = null, authed = false, macOnline = false;
+let token = localStorage.getItem('rk_token') || '';
+
+function notice(t) { $('notice').textContent = t || ''; }
+function send(obj) {
+  if (!authed) { notice('Read-only — login dulu untuk kontrol.'); return; }
+  if (ws && ws.readyState === 1) ws.send(JSON.stringify(obj));
+}
+function refreshBadges() {
+  $('macBadge').textContent = 'Mac: ' + (macOnline ? 'online' : 'offline');
+  $('macBadge').className = 'badge' + (macOnline ? ' on' : '');
+  $('modeBadge').textContent = authed ? 'Kontrol penuh' : 'Read-only (belum login)';
+  $('modeBadge').className = 'badge ' + (authed ? 'ctl' : 'ro');
+  $('loginBox').style.display = authed ? 'none' : '';
+  $('logoutBox').style.display = authed ? '' : 'none';
+  document.querySelectorAll('[data-ctl]').forEach(b => b.disabled = !authed);
+}
+
+function connect() {
+  const proto = location.protocol === 'https:' ? 'wss:' : 'ws:';
+  ws = new WebSocket(`${proto}//${location.host}/rk/ws`);
+  ws.onopen = () => ws.send(JSON.stringify(
+    { type: 'relay_hello', role: 'web', token }));
+  ws.onmessage = ev => {
+    let m; try { m = JSON.parse(ev.data); } catch (_) { return; }
+    if (m.type === 'relay_welcome' || m.type === 'relay_status') {
+      if (typeof m.authed === 'boolean') authed = m.authed;
+      if (typeof m.macOnline === 'boolean') macOnline = m.macOnline;
+      refreshBadges();
+    } else if (m.type === 'screenshot' && m.data) {
+      const img = $('screen');
+      img.src = 'data:image/jpeg;base64,' + m.data;
+      img.style.display = '';
+      $('screenEmpty').style.display = 'none';
+    } else if (m.type === 'clipboard') {
+      $('textBox').value = m.text || '';
+      notice(m.text ? 'Clipboard Mac diambil ke kotak teks.' : 'Clipboard Mac kosong.');
+    } else if (m.type === 'error') {
+      notice(m.message || 'Error');
+    }
+  };
+  ws.onclose = () => { macOnline = false; refreshBadges();
+                       setTimeout(connect, 3000); };
+}
+connect();
+refreshBadges();
+
+$('loginBtn').onclick = async () => {
+  const r = await fetch('/rk/api/login', { method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ password: $('password').value }) });
+  const d = await r.json().catch(() => ({}));
+  if (r.ok && d.token) {
+    token = d.token;
+    localStorage.setItem('rk_token', token);
+    $('password').value = '';
+    notice('Login berhasil — kontrol penuh aktif.');
+    if (ws) ws.close(); else connect();
+  } else notice(d.error || 'Login gagal');
+};
+$('password').addEventListener('keydown', e => {
+  if (e.key === 'Enter') $('loginBtn').click();
+});
+$('logoutBtn').onclick = () => {
+  token = ''; localStorage.removeItem('rk_token');
+  authed = false; refreshBadges();
+  if (ws) ws.close();
+  notice('Logout — kembali read-only.');
+};
+$('changePwBtn').onclick = async () => {
+  const next = prompt('Password baru (minimal 8 karakter):');
+  if (!next) return;
+  const r = await fetch('/rk/api/change-password', { method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ token, password: next }) });
+  const d = await r.json().catch(() => ({}));
+  if (r.ok) { notice('Password diganti — login lagi dengan password baru.');
+              $('logoutBtn').click(); }
+  else notice(d.error || 'Gagal ganti password');
+};
+
+// --- screen click (controller only; relay also enforces) ---
+$('screen').addEventListener('click', e => {
+  const r = e.target.getBoundingClientRect();
+  send({ type: 'screen_tap',
+         x: (e.clientX - r.left) / r.width,
+         y: (e.clientY - r.top) / r.height, button: 'left' });
+});
+$('screen').addEventListener('contextmenu', e => {
+  e.preventDefault();
+  const r = e.target.getBoundingClientRect();
+  send({ type: 'screen_tap',
+         x: (e.clientX - r.left) / r.width,
+         y: (e.clientY - r.top) / r.height, button: 'right' });
+});
+
+// --- trackpad ---
+const pad = $('pad');
+let last = null, downAt = 0, moved = 0, pointers = new Map();
+pad.addEventListener('pointerdown', e => {
+  pad.setPointerCapture(e.pointerId);
+  pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  last = { x: e.clientX, y: e.clientY }; downAt = Date.now(); moved = 0;
+});
+pad.addEventListener('pointermove', e => {
+  if (!last || !pointers.has(e.pointerId)) return;
+  const dx = e.clientX - last.x, dy = e.clientY - last.y;
+  last = { x: e.clientX, y: e.clientY };
+  moved += Math.abs(dx) + Math.abs(dy);
+  if (pointers.size === 2) {
+    send({ type: 'scroll', dx: Math.round(dx), dy: Math.round(dy * 2) });
+  } else if (dx || dy) {
+    send({ type: 'mouse_move', dx: Math.round(dx * 1.6),
+           dy: Math.round(dy * 1.6) });
+  }
+});
+pad.addEventListener('pointerup', e => {
+  const twoFinger = pointers.size >= 2;
+  pointers.delete(e.pointerId);
+  if (pointers.size === 0) {
+    if (Date.now() - downAt < 300 && moved < 8) {
+      send({ type: 'click', button: twoFinger ? 'right' : 'left',
+             action: 'tap' });
+    }
+    last = null;
+  }
+});
+pad.addEventListener('contextmenu', e => {
+  e.preventDefault();
+  send({ type: 'click', button: 'right', action: 'tap' });
+});
+pad.addEventListener('wheel', e => {
+  e.preventDefault();
+  send({ type: 'scroll', dx: Math.round(e.deltaX / 4),
+         dy: Math.round(e.deltaY / 4) });
+}, { passive: false });
+
+$('clickL').onclick = () => send({ type: 'click', button: 'left', action: 'tap' });
+$('clickR').onclick = () => send({ type: 'click', button: 'right', action: 'tap' });
+$('scrollUp').onclick = () => send({ type: 'scroll', dx: 0, dy: -6 });
+$('scrollDown').onclick = () => send({ type: 'scroll', dx: 0, dy: 6 });
+
+// --- keyboard ---
+// Browser e.code -> macOS keycode (same table as the server).
+const KEYMAP = {
+  Escape: 53, Tab: 48, Enter: 36, NumpadEnter: 76, Backspace: 51,
+  Space: 49, ArrowLeft: 123, ArrowRight: 124, ArrowDown: 125,
+  ArrowUp: 126, Home: 115, End: 119, PageUp: 116, PageDown: 121,
+  Delete: 117,
+  KeyA: 0, KeyS: 1, KeyD: 2, KeyF: 3, KeyH: 4, KeyG: 5, KeyZ: 6,
+  KeyX: 7, KeyC: 8, KeyV: 9, KeyB: 11, KeyQ: 12, KeyW: 13, KeyE: 14,
+  KeyR: 15, KeyY: 16, KeyT: 17, KeyO: 31, KeyU: 32, KeyI: 34,
+  KeyP: 35, KeyL: 37, KeyJ: 38, KeyK: 40, KeyN: 45, KeyM: 46,
+  Digit1: 18, Digit2: 19, Digit3: 20, Digit4: 21, Digit5: 23,
+  Digit6: 22, Digit7: 26, Digit8: 28, Digit9: 25, Digit0: 29,
+  Minus: 27, Equal: 24, BracketLeft: 33, BracketRight: 30,
+  Backslash: 42, Semicolon: 41, Quote: 39, Comma: 43, Period: 47,
+  Slash: 44, Backquote: 50,
+  F1: 122, F2: 120, F3: 99, F4: 118, F5: 96, F6: 97, F7: 98,
+  F8: 100, F9: 101, F10: 109, F11: 103, F12: 111,
+};
+function modsOf(e) {
+  const m = [];
+  if (e.shiftKey) m.push('shift');
+  if (e.ctrlKey) m.push('ctrl');
+  if (e.altKey) m.push('alt');
+  if (e.metaKey) m.push('cmd');
+  return m;
+}
+$('keyCapture').addEventListener('keydown', e => {
+  e.preventDefault();
+  const code = KEYMAP[e.code];
+  if (code === undefined) return;
+  send({ type: 'key', code, down: true, mods: modsOf(e) });
+});
+$('keyCapture').addEventListener('keyup', e => {
+  e.preventDefault();
+  const code = KEYMAP[e.code];
+  if (code === undefined) return;
+  send({ type: 'key', code, down: false, mods: modsOf(e) });
+});
+document.querySelectorAll('[data-key]').forEach(b => {
+  b.onclick = () => {
+    const code = parseInt(b.dataset.key, 10);
+    send({ type: 'key', code, down: true, mods: [] });
+    send({ type: 'key', code, down: false, mods: [] });
+  };
+});
+const COMBO_KEYS = { z: 6, c: 8, v: 9, a: 0 };
+document.querySelectorAll('[data-combo]').forEach(b => {
+  b.onclick = () => {
+    const [mod, key] = b.dataset.combo.split(',');
+    send({ type: 'key', code: COMBO_KEYS[key], down: true, mods: [mod] });
+    send({ type: 'key', code: COMBO_KEYS[key], down: false, mods: [mod] });
+  };
+});
+document.querySelectorAll('[data-media]').forEach(b => {
+  b.onclick = () => send({ type: 'media', name: b.dataset.media });
+});
+$('sendTextBtn').onclick = () => {
+  const t = $('textBox').value;
+  if (t) { send({ type: 'text', text: t }); notice('Teks dikirim ke Mac.'); }
+};
+$('clipGetBtn').onclick = () => send({ type: 'clipboard_get' });
+$('clipSetBtn').onclick = () => {
+  send({ type: 'clipboard_set', text: $('textBox').value });
+  notice('Clipboard Mac di-set dari kotak teks.');
+};
+</script>
+</body>
+</html>

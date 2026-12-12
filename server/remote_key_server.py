@@ -1533,6 +1533,105 @@ def load_or_create_pair_code():
     return code
 
 
+# --- v1.11.0: web relay bridge (kontrol Mac via browser/VPS) -----------
+# The Mac dials OUT to the relay (relay/server.js on the VPS, path
+# /rk/, separate from CamMonitor) and bridges it to this server's
+# own local protocol socket — so the web UI gets every feature the
+# app has, with zero dispatch changes, and no port forwarding.
+# Config: ~/.remote-key-relay.json {"url": "wss://.../rk/ws",
+# "token": "<Mac token from the relay's CREDENTIALS.txt>"}.
+# No config file = relay off, WiFi/USB behaviour unchanged.
+# Access model lives in the relay: not logged in = read-only
+# (screen only, control messages dropped there); logged in = full
+# control. This bridge just carries lines both ways.
+
+RELAY_CONFIG_PATH = os.path.expanduser("~/.remote-key-relay.json")
+
+
+def _relay_bridge_once(url, token):
+    """One relay session: WSS to the relay <-> TCP to ourselves."""
+    import websocket  # websocket-client (requirements.txt)
+    ws = websocket.create_connection(url, timeout=15)
+    ws.send(json.dumps({"type": "relay_hello", "role": "mac",
+                        "token": token}))
+    local = socket.create_connection(("127.0.0.1", PORT), timeout=10)
+    # Authenticate to our own server with the saved pairing token,
+    # exactly like the app does after pairing.
+    saved = load_token()
+    hello = {"type": "hello"}
+    if saved:
+        hello["token"] = saved
+    local.sendall((json.dumps(hello) + "\n").encode())
+    print("[relay] tersambung ke relay web", flush=True)
+    stop = threading.Event()
+
+    def local_to_ws():
+        buf = b""
+        try:
+            while not stop.is_set():
+                data = local.recv(65536)
+                if not data:
+                    break
+                buf += data
+                while b"\n" in buf:
+                    line, buf = buf.split(b"\n", 1)
+                    if line.strip():
+                        ws.send(line.decode("utf-8", errors="replace"))
+        except Exception:  # noqa: BLE001
+            pass
+        stop.set()
+
+    threading.Thread(target=local_to_ws, daemon=True).start()
+    try:
+        ws.settimeout(30)
+        while not stop.is_set():
+            try:
+                msg = ws.recv()
+            except websocket.WebSocketTimeoutException:
+                ws.ping()
+                continue
+            if not msg:
+                break
+            if isinstance(msg, bytes):
+                msg = msg.decode("utf-8", errors="replace")
+            # Relay bookkeeping stays here; protocol lines go to
+            # the local server untouched.
+            try:
+                if json.loads(msg).get("type") == "relay_welcome":
+                    continue
+            except (json.JSONDecodeError, AttributeError):
+                continue
+            local.sendall((msg.strip() + "\n").encode())
+    finally:
+        stop.set()
+        for closer in (ws.close, local.close):
+            try:
+                closer()
+            except Exception:  # noqa: BLE001
+                pass
+
+
+def relay_bridge_loop():
+    """Keep the relay connection up (reconnect with backoff).
+    Silent no-op when there is no relay config."""
+    try:
+        with open(RELAY_CONFIG_PATH) as fh:
+            cfg = json.load(fh)
+        url, token = cfg["url"], cfg["token"]
+    except (OSError, ValueError, KeyError, TypeError):
+        return
+    print(f"[relay] config ketemu, menyambung ke {url}", flush=True)
+    delay = 5
+    while True:
+        try:
+            _relay_bridge_once(url, token)
+            delay = 5
+        except Exception as exc:  # noqa: BLE001
+            print(f"[relay] putus/gagal: {exc}", flush=True)
+        time.sleep(delay)
+        delay = min(delay * 2, 60)
+
+
 def main():
     injector = Injector()
     saved_token = load_token()
@@ -1571,6 +1670,8 @@ def main():
     srv.setsockopt(socket.IPPROTO_TCP, socket.TCP_NODELAY, 1)
     srv.bind((HOST, PORT))
     srv.listen(5)
+    # v1.11.0: web relay bridge (no-op without ~/.remote-key-relay.json).
+    threading.Thread(target=relay_bridge_loop, daemon=True).start()
     try:
         while True:
             conn, addr = srv.accept()
