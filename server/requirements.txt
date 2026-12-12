@@ -1,3 +1,5 @@
 pyobjc-framework-Quartz
 pyobjc-framework-Cocoa
+pyobjc-framework-ScreenCaptureKit
+pyobjc-framework-AVFoundation
 websocket-client

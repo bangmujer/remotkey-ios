@@ -775,6 +775,257 @@ def screen_stream_loop(conn, send_lock, stop_event, stream_state):
         time.sleep(max(0.01, 1.0 / fps - elapsed))
 
 
+# --- v1.13.0: suara dua arah -------------------------------------
+# Web -> Mac: potongan voice PCM int16 mono 16 kHz dari halaman
+# web dimainkan di speaker Mac (AVAudioEngine; fallback afplay).
+# Mac -> web: audio sistem Mac ditangkap ScreenCaptureKit dan
+# dikirim sebagai mac_audio PCM int16 mono 16 kHz ke penonton.
+# Semua degradasi anggun: kalau framework/izin tidak ada, fitur
+# lain tetap jalan dan log menjelaskan sebabnya.
+
+_VOICE_PLAYER = {"engine": None, "node": None, "format": None,
+                 "failed": False, "last_play": 0.0}
+_VOICE_LOCK = threading.Lock()
+
+
+def play_voice_chunk(b64_data):
+    """Mainkan satu potongan voice dari web di speaker Mac."""
+    import array
+    import base64
+    try:
+        raw = base64.b64decode(b64_data)
+    except Exception:  # noqa: BLE001
+        return
+    if len(raw) < 2:
+        return
+    samples = array.array("h")
+    samples.frombytes(raw[:len(raw) - (len(raw) % 2)])
+    with _VOICE_LOCK:
+        _VOICE_PLAYER["last_play"] = time.time()
+        if _VOICE_PLAYER["failed"]:
+            _play_voice_afplay(raw)
+            return
+        try:
+            if _VOICE_PLAYER["engine"] is None:
+                from AVFoundation import (AVAudioEngine,
+                                          AVAudioFormat,
+                                          AVAudioPlayerNode)
+                engine = AVAudioEngine.alloc().init()
+                node = AVAudioPlayerNode.alloc().init()
+                fmt = AVAudioFormat.alloc().initWithCommonFormat_sampleRate_channels_interleaved_(
+                    1, 16000.0, 1, False)  # float32, 16 kHz, mono
+                engine.attachNode_(node)
+                engine.connect_to_format_(node, engine.mainMixerNode(), fmt)
+                engine.prepare()
+                ok, err = engine.startAndReturnError_(None)
+                if not ok:
+                    raise RuntimeError(str(err))
+                node.play()
+                _VOICE_PLAYER.update(engine=engine, node=node, format=fmt)
+                print("[voice] speaker Mac siap (AVAudioEngine)", flush=True)
+            from AVFoundation import AVAudioPCMBuffer
+            fmt = _VOICE_PLAYER["format"]
+            buf = AVAudioPCMBuffer.alloc().initWithPCMFormat_frameCapacity_(
+                fmt, len(samples))
+            buf.setFrameLength_(len(samples))
+            channel = buf.floatChannelData()[0]
+            for i, s in enumerate(samples):
+                channel[i] = s / 32768.0
+            _VOICE_PLAYER["node"].scheduleBuffer_completionHandler_(
+                buf, None)
+        except Exception as exc:  # noqa: BLE001
+            print(f"[voice] AVAudioEngine gagal ({exc}), pakai afplay",
+                  flush=True)
+            _VOICE_PLAYER["failed"] = True
+            _play_voice_afplay(raw)
+
+
+def _play_voice_afplay(raw_pcm):
+    """Fallback: tulis WAV kecil lalu afplay (ada jeda antar potongan)."""
+    import struct
+    import tempfile
+    try:
+        header = (b"RIFF" + struct.pack("<I", 36 + len(raw_pcm)) +
+                  b"WAVEfmt " + struct.pack("<IHHIIHH", 16, 1, 1,
+                                            16000, 32000, 2, 16) +
+                  b"data" + struct.pack("<I", len(raw_pcm)))
+        fd, path = tempfile.mkstemp(suffix=".wav", prefix="rk-voice-")
+        with os.fdopen(fd, "wb") as fh:
+            fh.write(header + raw_pcm)
+        subprocess.Popen(
+            ["afplay", path],
+            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    except Exception:  # noqa: BLE001
+        pass
+
+
+class _MacAudioCapture:
+    """ScreenCaptureKit audio sistem -> callback PCM int16 16 kHz."""
+
+    def __init__(self, on_pcm):
+        self.on_pcm = on_pcm
+        self.stream = None
+        self.delegate = None
+        self.failed = False
+
+    def start(self):
+        if self.stream is not None or self.failed:
+            return
+        try:
+            import ScreenCaptureKit as SCK
+            from Foundation import NSObject
+
+            capture = self
+
+            class Delegate(NSObject):
+                def stream_didOutputSampleBuffer_ofType_(
+                        self, stream, sample_buffer, output_type):
+                    try:
+                        capture._handle(sample_buffer)
+                    except Exception:  # noqa: BLE001
+                        pass
+
+                def stream_didStopWithError_(self, stream, error):
+                    print(f"[mac-audio] stream berhenti: {error}",
+                          flush=True)
+                    capture.stream = None
+
+            self.delegate = Delegate.alloc().init()
+
+            def content_ready(content, error):
+                if error is not None or content is None:
+                    print(f"[mac-audio] konten gagal: {error}", flush=True)
+                    capture.failed = True
+                    return
+                try:
+                    displays = content.displays()
+                    if not displays:
+                        capture.failed = True
+                        return
+                    config = SCK.SCStreamConfiguration.alloc().init()
+                    config.setCapturesAudio_(True)
+                    config.setSampleRate_(48000)
+                    config.setChannelCount_(2)
+                    config.setWidth_(2)
+                    config.setHeight_(2)
+                    config.setMinimumFrameInterval_(
+                        __import__("Quartz").CMTimeMake(1, 1))
+                    filt = SCK.SCContentFilter.alloc(
+                    ).initWithDisplay_excludingWindows_(displays[0], [])
+                    stream = SCK.SCStream.alloc(
+                    ).initWithFilter_configuration_delegate_(
+                        filt, config, capture.delegate)
+                    from Foundation import NSOperationQueue
+                    queue = NSOperationQueue.alloc().init()
+                    ok, err = stream.addStreamOutput_type_sampleHandlerQueue_error_(
+                        capture.delegate,
+                        SCK.SCStreamOutputTypeAudio, queue, None)
+                    if not ok:
+                        print(f"[mac-audio] addStreamOutput gagal: {err}",
+                              flush=True)
+                        capture.failed = True
+                        return
+                    capture.stream = stream
+
+                    def started(error):
+                        if error is not None:
+                            print(f"[mac-audio] start gagal: {error}",
+                                  flush=True)
+                            capture.failed = True
+                            capture.stream = None
+                        else:
+                            print("[mac-audio] audio sistem Mac jalan",
+                                  flush=True)
+                    stream.startCaptureWithCompletionHandler_(started)
+                except Exception as exc:  # noqa: BLE001
+                    print(f"[mac-audio] setup gagal: {exc}", flush=True)
+                    capture.failed = True
+
+            SCK.SCShareableContent.getShareableContentWithCompletionHandler_(
+                content_ready)
+        except Exception as exc:  # noqa: BLE001
+            print(f"[mac-audio] ScreenCaptureKit tidak tersedia: {exc}",
+                  flush=True)
+            self.failed = True
+
+    def stop(self):
+        if self.stream is not None:
+            try:
+                self.stream.stopCaptureWithCompletionHandler_(
+                    lambda error: None)
+            except Exception:  # noqa: BLE001
+                pass
+            self.stream = None
+
+    def _handle(self, sample_buffer):
+        """CMSampleBuffer float32 stereo 48 kHz -> int16 mono 16 kHz."""
+        import array
+        import Quartz
+        block = Quartz.CMSampleBufferGetDataBuffer(sample_buffer)
+        if block is None:
+            return
+        length = Quartz.CMBlockBufferGetDataLength(block)
+        if length < 8:
+            return
+        status, _total, data_ptr = Quartz.CMBlockBufferGetDataPointer(
+            block, 0, None, None)
+        if status != 0 or data_ptr is None:
+            return
+        raw = bytes(data_ptr[:length]) if not isinstance(
+            data_ptr, (bytes, bytearray)) else bytes(data_ptr)
+        floats = array.array("f")
+        floats.frombytes(raw[:len(raw) - (len(raw) % 4)])
+        # SCK mengirim float32; layout umum: interleaved stereo.
+        # Downmix pasangan L/R lalu desimasi 48k -> 16k (rata-rata 3).
+        frames = len(floats) // 2
+        if frames < 3:
+            return
+        mono = [(floats[i * 2] + floats[i * 2 + 1]) * 0.5
+                for i in range(frames)]
+        out = array.array("h")
+        for i in range(0, frames - 2, 3):
+            v = (mono[i] + mono[i + 1] + mono[i + 2]) / 3.0
+            out.append(max(-32768, min(32767, int(v * 32767))))
+        if out:
+            self.on_pcm(out.tobytes())
+
+
+_MAC_AUDIO = {"capture": None, "senders": set()}
+
+
+def set_mac_audio_enabled(client_key, enabled, send_json):
+    """Nyalakan/matikan kiriman audio Mac untuk satu klien stream."""
+    senders = _MAC_AUDIO["senders"]
+    if enabled:
+        senders.add((client_key, send_json))
+    else:
+        _MAC_AUDIO["senders"] = {(k, s) for (k, s) in senders
+                                 if k != client_key}
+        senders = _MAC_AUDIO["senders"]
+    if senders and _MAC_AUDIO["capture"] is None:
+        import base64
+
+        def on_pcm(pcm):
+            # Anti-feedback: jangan kirim balik suara voice yang
+            # baru saja dimainkan di speaker Mac.
+            if time.time() - _VOICE_PLAYER["last_play"] < 0.35:
+                return
+            payload = {"type": "mac_audio",
+                       "data": base64.b64encode(pcm).decode("ascii")}
+            for _key, sender in list(_MAC_AUDIO["senders"]):
+                try:
+                    sender(payload)
+                except Exception:  # noqa: BLE001
+                    pass
+
+        capture = _MacAudioCapture(on_pcm)
+        _MAC_AUDIO["capture"] = capture
+        capture.start()
+    elif not senders and _MAC_AUDIO["capture"] is not None:
+        _MAC_AUDIO["capture"].stop()
+        _MAC_AUDIO["capture"] = None
+
+
 def do_power(action):
     """lock / sleep / restart / shutdown. Returns error string or None."""
     try:
@@ -1378,7 +1629,8 @@ def handle_client(conn, addr, injector, saved_token, pair_code):
                 SERVER_STATS["messages"] += 1
                 SERVER_STATS["last_message"] = (
                     f"{mtype} {time.strftime('%H:%M:%S')}")
-            if mtype not in ("mouse_move", "scroll", "ping", "file_chunk"):
+            if mtype not in ("mouse_move", "scroll", "ping", "file_chunk",
+                             "voice"):
                 print(f"[msg] {mtype} from {addr[0]}", flush=True)
 
             if mtype == "key":
@@ -1496,6 +1748,14 @@ def handle_client(conn, addr, injector, saved_token, pair_code):
                     stream_state["fps"] = msg["fps"]
                 print(f"[stream] {'ON' if stream_state['enabled'] else 'OFF'}"
                       f" fps={stream_state['fps']}", flush=True)
+                # v1.13.0: audio sistem Mac mengikuti penonton.
+                set_mac_audio_enabled(id(conn),
+                                      stream_state["enabled"],
+                                      send_json)
+            elif mtype == "voice":
+                # v1.13.0: suara dari halaman web -> speaker Mac.
+                if isinstance(msg.get("data"), str):
+                    play_voice_chunk(msg["data"])
             elif mtype == "power":
                 # v1.6.0: lock / sleep / restart / shutdown the Mac.
                 err = do_power(str(msg.get("action", "")))
@@ -1642,6 +1902,7 @@ def handle_client(conn, addr, injector, saved_token, pair_code):
         pass
     finally:
         stop_event.set()
+        set_mac_audio_enabled(id(conn), False, send_json)
         for entry in incoming_files.values():
             try:
                 entry["fh"].close()
