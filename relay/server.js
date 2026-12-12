@@ -302,6 +302,27 @@ const server = http.createServer(async (req, res) => {
     log('password web diganti');
     return json(res, 200, { ok: true });
   }
+  if (p === PREFIX + '/api/set-password' && req.method === 'POST') {
+    // v1.14.1: link sekali pakai untuk pemilik mengatur password
+    // web pilihannya sendiri. Token hanya disimpan sebagai hash +
+    // kedaluwarsa di config; sekali dipakai langsung hangus.
+    const body = await readBody(req);
+    const ok = config.setPasswordTokenHash &&
+      Date.now() < (config.setPasswordExpires || 0) &&
+      sha256(String(body.token || '')) ===
+        config.setPasswordTokenHash;
+    if (!ok) return json(res, 401, { error: 'Link tidak berlaku / kedaluwarsa' });
+    const next = String(body.password || '');
+    if (next.length < 8) return json(res, 400, { error: 'Password minimal 8 karakter' });
+    config.passwordHash = scryptHash(next);
+    delete config.setPasswordTokenHash;
+    delete config.setPasswordExpires;
+    fs.writeFileSync(CONFIG_PATH, JSON.stringify(config, null, 2),
+      { mode: 0o600 });
+    sessions.clear();
+    log('password web diatur via link sekali pakai');
+    return json(res, 200, { ok: true });
+  }
   if (p === PREFIX + '/api/status') {
     return json(res, 200, { macOnline: !!macSocket,
                             viewers: webClients.size });
