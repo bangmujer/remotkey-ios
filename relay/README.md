@@ -6,7 +6,9 @@ service `remotekey-relay`, `https://mjr-dev.my.id/rk/`).
 
 ## Model akses (pilihan pemilik)
 
-- **Belum login = read-only.** Hanya bisa melihat layar Mac.
+- **Belum login = read-only.** Hanya bisa melihat layar Mac —
+  sejak v1.12.0 sebagai **stream live realtime** (maks 10 fps,
+  badge LIVE di halaman), bukan foto tiap 2 detik.
   Semua pesan kontrol dari pengunjung belum login **dibuang di
   relay**, bukan cuma disembunyikan di halaman.
 - **Login = kontrol penuh.** Trackpad, keyboard, klik layar,

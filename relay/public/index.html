@@ -54,6 +54,7 @@
   <h1>RemoteKey Web</h1>
   <span class="badge" id="macBadge">Mac: …</span>
   <span class="badge ro" id="modeBadge">Read-only (belum login)</span>
+  <span class="badge" id="liveBadge">LIVE …</span>
   <span style="flex:1"></span>
   <span id="loginBox">
     <input type="password" id="password" placeholder="Password"
@@ -122,6 +123,7 @@
 'use strict';
 const $ = id => document.getElementById(id);
 let ws = null, authed = false, macOnline = false;
+let frameCount = 0, frameWindowStart = Date.now();
 let token = localStorage.getItem('rk_token') || '';
 
 function notice(t) { $('notice').textContent = t || ''; }
@@ -155,6 +157,16 @@ function connect() {
       img.src = 'data:image/jpeg;base64,' + m.data;
       img.style.display = '';
       $('screenEmpty').style.display = 'none';
+      // v1.12.0: live stream frame counter -> fps badge.
+      frameCount++;
+      const now = Date.now();
+      if (now - frameWindowStart >= 2000) {
+        const fps = Math.round(frameCount * 1000 / (now - frameWindowStart));
+        $('liveBadge').textContent = 'LIVE ' + fps + ' fps';
+        $('liveBadge').className = 'badge' + (fps >= 3 ? ' on' : '');
+        frameCount = 0;
+        frameWindowStart = now;
+      }
     } else if (m.type === 'clipboard') {
       $('textBox').value = m.text || '';
       notice(m.text ? 'Clipboard Mac diambil ke kotak teks.' : 'Clipboard Mac kosong.');
