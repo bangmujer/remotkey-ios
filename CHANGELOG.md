@@ -1,6 +1,13 @@
 # RemoteKey — Changelog
 
-Version history, newest first. The current version is **v1.14.2** (build 66).
+Version history, newest first. The current version is **v1.15.0** (build 67).
+
+## v1.15.0 — Owner Voice / Live Stream switches (2026-12-13)
+
+- After logging in, the owner gets **Voice: ON/OFF** and **Stream: ON/OFF** switches. They are enforced by the **relay** (persisted in `config.json`), not just hidden in the UI:
+  - **Voice OFF** — Mac system audio, Mac microphone, and viewer voice chat are all dropped at the relay; the sound button is disabled for viewers with an explanation.
+  - **Stream OFF** — the Mac is told there are zero viewers so it stops capturing entirely (privacy + bandwidth), frames are dropped at the relay, and viewers see a `STREAM OFF` badge.
+- Read-only viewers cannot change the switches. Relay/page update only; Mac server and iPhone app unchanged.
 
 ## v1.14.2 — System audio and mic in separate child processes (2026-12-13)
 

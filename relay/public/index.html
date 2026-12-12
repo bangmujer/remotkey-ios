@@ -93,6 +93,10 @@
   <span class="badge" id="liveBadge">LIVE …</span>
   <button id="fsBtn" title="Layar penuh + landscape">⛶ Fullscreen</button>
   <button id="soundBtn" title="Suara Mac + mic untuk ngobrol">🔇 Suara</button>
+  <span id="ownerToggles" style="display:none">
+    <button id="voiceToggle" title="Saklar voice dari server">Voice: ON</button>
+    <button id="streamToggle" title="Saklar live stream dari server">Stream: ON</button>
+  </span>
   <span style="flex:1"></span>
   <span id="loginBox">
     <input type="password" id="password" placeholder="Password"
@@ -174,6 +178,7 @@
 'use strict';
 const $ = id => document.getElementById(id);
 let ws = null, authed = false, macOnline = false;
+let voiceEnabled = true, streamEnabled = true;  // v1.15.0
 let frameCount = 0, frameWindowStart = Date.now();
 let token = localStorage.getItem('rk_token') || '';
 
@@ -198,6 +203,18 @@ $('overlayInput').addEventListener('input', () => {
   clearTimeout(overlayTimer);
   overlayTimer = setTimeout(sendOverlay, 150);
 });
+$('voiceToggle').onclick = () => {
+  if (ws && ws.readyState === 1) {
+    ws.send(JSON.stringify({ type: 'relay_settings',
+                             voice: !voiceEnabled }));
+  }
+};
+$('streamToggle').onclick = () => {
+  if (ws && ws.readyState === 1) {
+    ws.send(JSON.stringify({ type: 'relay_settings',
+                             stream: !streamEnabled }));
+  }
+};
 $('overlayClear').onclick = () => {
   $('overlayInput').value = '';
   sendOverlay();
@@ -213,6 +230,16 @@ function refreshBadges() {
   $('modeBadge').className = 'badge ' + (authed ? 'ctl' : 'ro');
   $('loginBox').style.display = authed ? 'none' : '';
   $('overlayCard').style.display = authed ? '' : 'none';
+  $('ownerToggles').style.display = authed ? '' : 'none';
+  $('voiceToggle').textContent = 'Voice: ' + (voiceEnabled ? 'ON' : 'OFF');
+  $('streamToggle').textContent =
+    'Stream: ' + (streamEnabled ? 'ON' : 'OFF');
+  $('soundBtn').disabled = !voiceEnabled;
+  if (!voiceEnabled) $('soundBtn').textContent = '🔇 Suara (dimatikan pemilik)';
+  if (!streamEnabled) {
+    $('liveBadge').textContent = 'STREAM OFF';
+    $('liveBadge').className = 'badge ro';
+  }
   $('logoutBox').style.display = authed ? '' : 'none';
   document.querySelectorAll('[data-ctl]').forEach(b => b.disabled = !authed);
 }
@@ -227,6 +254,8 @@ function connect() {
     if (m.type === 'relay_welcome' || m.type === 'relay_status') {
       if (typeof m.authed === 'boolean') authed = m.authed;
       if (typeof m.macOnline === 'boolean') macOnline = m.macOnline;
+      if (typeof m.voice === 'boolean') voiceEnabled = m.voice;
+      if (typeof m.stream === 'boolean') streamEnabled = m.stream;
       refreshBadges();
       if (typeof m.overlay === 'string') showOverlay(m.overlay);
     } else if (m.type === 'overlay_text') {
