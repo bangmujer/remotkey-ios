@@ -1,6 +1,12 @@
 # RemoteKey — Changelog
 
-Version history, newest first. The current version is **v1.14.1** (build 65).
+Version history, newest first. The current version is **v1.14.2** (build 66).
+
+## v1.14.2 — System audio and mic in separate child processes (2026-12-13)
+
+- The owner's full crash report (02:42 WIT) pinpointed it: the crash was already contained in the audio helper (parent = the server, which survived), on the **replayd** queue inside ScreenCaptureKit's `startRemoteAudioReceiveQueue`, while the main thread was simultaneously initializing the **AirPods AVAudioEngine input node** (resampler setup). Starting ScreenCaptureKit system-audio capture and the Bluetooth mic engine in the same process races on the audio device.
+- Fix: **two child processes** — `--audio-helper audio` (ScreenCaptureKit) and `--audio-helper mic` (AVAudioEngine) — each with its own restart budget. A crash in one path no longer takes the other (or the server) with it.
+- Mac server update required; relay/page unchanged.
 
 ## v1.14.1 — One-time set-password link (2026-12-13)
 
