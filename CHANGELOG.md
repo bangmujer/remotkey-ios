@@ -1,6 +1,14 @@
 # RemoteKey — Changelog
 
-Version history, newest first. The current version is **v1.11.0** (build 54).
+Version history, newest first. The current version is **v1.12.0** (build 55).
+
+## v1.12.0 — Realtime live screen stream on the web relay (2026-12-13)
+
+- **The web page is now a live video-like stream, not a photo every 2 seconds.** The owner tested v1.11.0, saw the screen refresh as stills, and asked for realtime. The Mac server now captures frames **in-process** (`CGDisplayCreateImage` + `NSBitmapImageRep` JPEG, cursor drawn manually, max 1280 px wide, quality 0.55) instead of forking `screencapture`+`sips` per frame, and pushes them at up to **10 fps** while anyone is watching. Identical consecutive frames are skipped (a static desktop costs ~nothing; one frame/second always goes out as a heartbeat), so motion is smooth and idle is cheap.
+- **Stream follows the audience.** The relay tells the Mac how many viewers are connected (`relay_viewers`); the bridge turns that into `screen_stream on/off` on the local protocol. Nobody watching = the Mac captures nothing. Slow viewers drop frames at the relay (bufferedAmount backpressure) instead of lagging behind realtime. The page shows a **LIVE fps badge**.
+- **Keep-alive fixed.** Idle relay sockets were dropping every ~30 s on the first live test (VPS log); relay and Mac bridge now ping every 15 s.
+- **Compatibility:** an older Mac server that cannot stream still works — the relay's fallback pump asks for a screenshot the old way when no frame has arrived for 3 s. The iPhone app is unchanged; the Layar tab keeps its request/response screenshots.
+- **Update required on both ends for live:** redeploy the relay (`relay/deploy.sh`) and re-run the Mac server install one-liner, then restart the server.
 
 ## v1.11.0 — Web control via VPS relay, read-only until login (2026-12-13)
 

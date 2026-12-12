@@ -233,8 +233,17 @@ Itulah yang membuat shortcut, tombol F, dan kolom password bisa jalan.
   dibuang di relay); yang sudah login = controller penuh.
   Handshake relay: `{"type":"relay_hello","role":"mac","token":...}`
   dari Mac, `{"type":"relay_hello","role":"web","token":...}` dari
-  browser (token sesi login, boleh kosong = viewer). Relay meminta
-  `screenshot` ke Mac tiap 2 detik selama ada penonton.
+  browser (token sesi login, boleh kosong = viewer).
+- `relay_viewers` (v1.12.0, relay -> Mac):
+  `{"type":"relay_viewers","count":n}` — jumlah penonton web;
+  bridge Mac menerjemahkannya jadi `screen_stream` lokal.
+- `screen_stream` (v1.12.0, klien -> server Mac):
+  `{"type":"screen_stream","on":true,"fps":10}` — server mem-push
+  frame `{"type":"screenshot","data":<jpeg b64>,"live":true}`
+  terus-menerus (capture in-process, frame identik di-skip,
+  heartbeat 1 frame/detik). `on:false` menghentikan stream.
+  Relay lama/server lama: relay meminta `screenshot` biasa bila
+  tidak ada frame masuk selama 3 detik selama ada penonton.
 - `text_focus` (v1.6.17): `{"type":"text_focus"}` — app menanyakan
   apakah Mac sedang di kolom teks yang bisa diedit. Server mengecek
   elemen fokus via Accessibility API (role `AXTextField`/`AXTextArea`
