@@ -111,6 +111,7 @@ function loginRateLimited(ip) {
 let macSocket = null;              // the one Mac connection
 const webClients = new Set();      // {ws, authed}
 let screenshotAwaitingSince = 0;
+let lastFrameAt = 0;               // v1.12.0 live-stream watchdog
 
 function send(ws, obj) {
   if (ws && ws.readyState === 1) ws.send(JSON.stringify(obj));
@@ -121,16 +122,33 @@ function broadcastStatus() {
                  authed: c.authed });
   }
 }
+// v1.12.0: tell the Mac how many people are watching so it can
+// start/stop the live screen stream (nobody watching = the Mac
+// captures nothing).
+function notifyMacViewers() {
+  if (macSocket && macSocket.readyState === 1) {
+    send(macSocket, { type: 'relay_viewers', count: webClients.size });
+  }
+}
 // Mac -> web: screenshots go to everyone (read-only viewers exist
 // for exactly this); everything else (clipboard, file data, acks,
 // now playing, debug) goes to logged-in controllers only.
 function fromMac(raw) {
   let type = '';
   try { type = JSON.parse(raw).type || ''; } catch (_) { return; }
-  if (type === 'screenshot') screenshotAwaitingSince = 0;
+  if (type === 'screenshot') {
+    screenshotAwaitingSince = 0;
+    lastFrameAt = Date.now();
+  }
   for (const c of webClients) {
     if (type === 'screenshot' || c.authed) {
-      if (c.ws.readyState === 1) c.ws.send(raw);
+      if (c.ws.readyState !== 1) continue;
+      // Live stream backpressure: a slow viewer drops frames
+      // instead of lagging further and further behind realtime.
+      if (type === 'screenshot' && c.ws.bufferedAmount > 1024 * 1024) {
+        continue;
+      }
+      c.ws.send(raw);
     }
   }
 }
@@ -153,17 +171,33 @@ function fromWeb(client, raw) {
   else send(client.ws, { type: 'error', message: 'Mac belum tersambung ke relay' });
 }
 
-// Screenshot pump: while anyone is watching and the Mac is online,
-// ask for a fresh frame every 2s (the Mac bridge forwards it like
-// any app screenshot request).
+// v1.12.0: the Mac streams live frames by itself while viewers
+// exist (relay_viewers). This pump is only the fallback for an
+// older Mac server that does not stream yet: if no frame has
+// arrived for 3s while someone watches, ask for one screenshot
+// the old way. On a streaming Mac it never fires.
 setInterval(() => {
   if (!macSocket || macSocket.readyState !== 1) return;
   if (webClients.size === 0) return;
+  if (Date.now() - lastFrameAt < 3000) return;
   if (screenshotAwaitingSince &&
       Date.now() - screenshotAwaitingSince < 4000) return;
   screenshotAwaitingSince = Date.now();
   macSocket.send(JSON.stringify({ type: 'screenshot' }));
-}, 2000);
+}, 1000);
+
+// v1.12.0: keep-alive pings — idle relay sockets were dropping
+// every ~30s on the first live test.
+setInterval(() => {
+  if (macSocket && macSocket.readyState === 1) {
+    try { macSocket.ping(); } catch (_) { /* ignore */ }
+  }
+  for (const c of webClients) {
+    if (c.ws.readyState === 1) {
+      try { c.ws.ping(); } catch (_) { /* ignore */ }
+    }
+  }
+}, 15000);
 
 // --- HTTP ------------------------------------------------------------
 function readBody(req) {
@@ -273,6 +307,7 @@ wss.on('connection', (ws, req) => {
         log(`mac tersambung ip=${ip}`);
         send(ws, { type: 'relay_welcome', role: 'mac' });
         broadcastStatus();
+        notifyMacViewers();
         return;
       }
       if (msg.role === 'web') {
@@ -283,6 +318,7 @@ wss.on('connection', (ws, req) => {
             `(${webClients.size} penonton)`);
         send(ws, { type: 'relay_welcome', role: 'web',
                    authed: client.authed, macOnline: !!macSocket });
+        notifyMacViewers();
         return;
       }
       ws.close(4002, 'bad role');
@@ -302,6 +338,7 @@ wss.on('connection', (ws, req) => {
     if (client) {
       webClients.delete(client);
       log(`web terputus ip=${ip} (${webClients.size} penonton)`);
+      notifyMacViewers();
     }
   });
   ws.on('error', () => { /* close handler cleans up */ });
