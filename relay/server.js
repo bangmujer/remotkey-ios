@@ -111,6 +111,15 @@ function loginRateLimited(ip) {
 let macSocket = null;              // the one Mac connection
 const webClients = new Set();      // {ws, authed}
 let overlayText = '';               // v1.14.0 teks untuk penonton
+// v1.15.0: saklar pemilik (login) — Voice dan Live Stream bisa
+// dimatikan dari sisi server; relay yang menegakkan, bukan UI.
+// Persisten di config.json.
+function voiceOn() { return config.voiceEnabled !== false; }
+function streamOn() { return config.streamEnabled !== false; }
+function saveConfig() {
+  fs.writeFileSync(CONFIG_PATH, JSON.stringify(config, null, 2),
+    { mode: 0o600 });
+}
 let screenshotAwaitingSince = 0;
 let lastFrameAt = 0;               // v1.12.0 live-stream watchdog
 
@@ -120,7 +129,8 @@ function send(ws, obj) {
 function broadcastStatus() {
   for (const c of webClients) {
     send(c.ws, { type: 'relay_status', macOnline: !!macSocket,
-                 authed: c.authed });
+                 authed: c.authed, voice: voiceOn(),
+                 stream: streamOn() });
   }
 }
 // v1.12.0: tell the Mac how many people are watching so it can
@@ -128,7 +138,9 @@ function broadcastStatus() {
 // captures nothing).
 function notifyMacViewers() {
   if (macSocket && macSocket.readyState === 1) {
-    send(macSocket, { type: 'relay_viewers', count: webClients.size });
+    // Stream OFF = Mac diberi tahu 0 penonton -> berhenti capture.
+    send(macSocket, { type: 'relay_viewers',
+                      count: streamOn() ? webClients.size : 0 });
   }
 }
 // Mac -> web: screenshots go to everyone (read-only viewers exist
@@ -140,6 +152,10 @@ function fromMac(raw) {
   if (type === 'screenshot') {
     screenshotAwaitingSince = 0;
     lastFrameAt = Date.now();
+    if (!streamOn()) return;      // v1.15.0 stream dimatikan
+  }
+  if ((type === 'mac_audio' || type === 'mac_mic') && !voiceOn()) {
+    return;                       // v1.15.0 voice dimatikan
   }
   for (const c of webClients) {
     // v1.13.0: Mac system audio is broadcast like the screen —
@@ -173,7 +189,21 @@ function fromWeb(client, raw) {
   let msg;
   try { msg = JSON.parse(raw); } catch (_) { return; }
   if (msg.type === 'ping') { send(client.ws, { type: 'pong' }); return; }
+  if (msg.type === 'relay_settings') {
+    // v1.15.0: hanya pemilik login yang bisa mengubah saklar.
+    if (!client.authed) return;
+    if (typeof msg.voice === 'boolean') config.voiceEnabled = msg.voice;
+    if (typeof msg.stream === 'boolean') {
+      config.streamEnabled = msg.stream;
+    }
+    saveConfig();
+    log(`saklar voice=${voiceOn()} stream=${streamOn()}`);
+    broadcastStatus();
+    notifyMacViewers();
+    return;
+  }
   if (msg.type === 'voice') {
+    if (!voiceOn()) return;       // v1.15.0 voice dimatikan
     // v1.13.0: voice chat. Everyone on the page (read-only
     // included, owner's choice) can talk: chunks go to the
     // other web clients AND to the Mac, whose server plays
@@ -218,7 +248,7 @@ function fromWeb(client, raw) {
 // the old way. On a streaming Mac it never fires.
 setInterval(() => {
   if (!macSocket || macSocket.readyState !== 1) return;
-  if (webClients.size === 0) return;
+  if (webClients.size === 0 || !streamOn()) return;
   if (Date.now() - lastFrameAt < 3000) return;
   if (screenshotAwaitingSince &&
       Date.now() - screenshotAwaitingSince < 4000) return;
@@ -379,7 +409,8 @@ wss.on('connection', (ws, req) => {
             `(${webClients.size} penonton)`);
         send(ws, { type: 'relay_welcome', role: 'web',
                    authed: client.authed, macOnline: !!macSocket,
-                   overlay: overlayText });
+                   overlay: overlayText, voice: voiceOn(),
+                   stream: streamOn() });
         notifyMacViewers();
         return;
       }
