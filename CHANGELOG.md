@@ -1,6 +1,11 @@
 # RemoteKey — Changelog
 
-Version history, newest first. The current version is **v1.13.0** (build 58).
+Version history, newest first. The current version is **v1.13.1** (build 59).
+
+## v1.13.1 — Mac microphone (AirPods/headset) to web viewers (2026-12-13)
+
+- **Talking into AirPods connected to the Mac is now heard by web viewers.** v1.13.0 carried Mac *system* audio and web mics, but not the Mac's own microphone — the owner spoke through AirPods paired to the Mac and viewers heard nothing. The server now taps the Mac input device (AVAudioEngine input tap; whatever mic macOS has selected — AirPods, headset, built-in) and streams it as `mac_mic` PCM int16 mono 16 kHz to all viewers, following the same audience on/off and anti-feedback rules as Mac audio. Needs Microphone permission for the server's Python; failure logs the reason and nothing else breaks.
+- Mac server update required; relay page already plays `mac_mic` after a refresh.
 
 ## v1.13.0 — Two-way sound: Mac audio, voice chat, mic to Mac speakers (2026-12-13)
 
