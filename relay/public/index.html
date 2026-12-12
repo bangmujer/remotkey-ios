@@ -196,7 +196,7 @@ function connect() {
         frameCount = 0;
         frameWindowStart = now;
       }
-    } else if (m.type === 'mac_audio' || m.type === 'voice') {
+    } else if (m.type === 'mac_audio' || m.type === 'mac_mic' || m.type === 'voice') {
       playPcmChunk(m.data);
     } else if (m.type === 'clipboard') {
       $('textBox').value = m.text || '';
