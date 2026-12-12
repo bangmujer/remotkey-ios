@@ -49,6 +49,16 @@
   #screenWrap:fullscreen #fsExit, body.pseudo-fs #fsExit {
     display: block; }
   #screenEmpty { color: #888; padding: 60px 20px; text-align: center; }
+  /* v1.14.0: teks pemilik sebagai overlay di atas layar. */
+  #overlayText { position: absolute; left: 50%; bottom: 18px;
+                 transform: translateX(-50%); z-index: 3;
+                 max-width: 92%; background: rgba(0,0,0,.72);
+                 color: #fff; font-size: clamp(16px, 3.2vw, 30px);
+                 font-weight: 600; line-height: 1.35;
+                 padding: 10px 18px; border-radius: 14px;
+                 text-align: center; white-space: pre-wrap;
+                 word-break: break-word; display: none;
+                 pointer-events: none; }
   .row { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 12px; }
   .card { background: #1c1c1e; border-radius: 12px; padding: 12px;
           flex: 1 1 300px; }
@@ -100,9 +110,21 @@
       <span class="hint">Belum login pun layar tetap bisa dilihat (read-only).</span>
     </div>
     <img id="screen" alt="Layar Mac" style="display:none">
+    <div id="overlayText"></div>
     <button id="fsExit" title="Keluar layar penuh">✕</button>
   </div>
   <div id="notice"></div>
+
+  <div class="card" id="overlayCard" style="display:none;margin-top:12px">
+    <h2>Teks untuk penonton</h2>
+    <textarea id="overlayInput" rows="2" maxlength="2000"
+      placeholder="Ketik di sini — langsung muncul di layar semua penonton…"
+      style="width:100%;box-sizing:border-box;background:#2c2c2e;color:#eee;border:0;border-radius:9px;padding:10px;font-size:15px"></textarea>
+    <div class="row" style="margin-top:8px">
+      <button id="overlayClear">Hapus teks</button>
+    </div>
+    <div class="hint">Hanya yang login yang bisa mengubah teks ini.</div>
+  </div>
 
   <div class="row">
     <div class="card">
@@ -156,6 +178,30 @@ let frameCount = 0, frameWindowStart = Date.now();
 let token = localStorage.getItem('rk_token') || '';
 
 function notice(t) { $('notice').textContent = t || ''; }
+function showOverlay(t) {
+  const el = $('overlayText');
+  el.textContent = t;
+  el.style.display = t ? 'block' : 'none';
+  // Pemilik melihat teks yang sama di kolomnya (sinkron antar
+  // perangkat login), tanpa mengganggu saat sedang mengetik.
+  if (document.activeElement !== $('overlayInput')) {
+    $('overlayInput').value = t;
+  }
+}
+let overlayTimer = null;
+function sendOverlay() {
+  if (!ws || ws.readyState !== 1 || !authed) return;
+  ws.send(JSON.stringify({ type: 'overlay_text',
+                           text: $('overlayInput').value }));
+}
+$('overlayInput').addEventListener('input', () => {
+  clearTimeout(overlayTimer);
+  overlayTimer = setTimeout(sendOverlay, 150);
+});
+$('overlayClear').onclick = () => {
+  $('overlayInput').value = '';
+  sendOverlay();
+};
 function send(obj) {
   if (!authed) { notice('Read-only — login dulu untuk kontrol.'); return; }
   if (ws && ws.readyState === 1) ws.send(JSON.stringify(obj));
@@ -166,6 +212,7 @@ function refreshBadges() {
   $('modeBadge').textContent = authed ? 'Kontrol penuh' : 'Read-only (belum login)';
   $('modeBadge').className = 'badge ' + (authed ? 'ctl' : 'ro');
   $('loginBox').style.display = authed ? 'none' : '';
+  $('overlayCard').style.display = authed ? '' : 'none';
   $('logoutBox').style.display = authed ? '' : 'none';
   document.querySelectorAll('[data-ctl]').forEach(b => b.disabled = !authed);
 }
@@ -181,6 +228,9 @@ function connect() {
       if (typeof m.authed === 'boolean') authed = m.authed;
       if (typeof m.macOnline === 'boolean') macOnline = m.macOnline;
       refreshBadges();
+      if (typeof m.overlay === 'string') showOverlay(m.overlay);
+    } else if (m.type === 'overlay_text') {
+      showOverlay(m.text || '');
     } else if (m.type === 'screenshot' && m.data) {
       const img = $('screen');
       img.src = 'data:image/jpeg;base64,' + m.data;
