@@ -82,6 +82,7 @@
   <span class="badge ro" id="modeBadge">Read-only (belum login)</span>
   <span class="badge" id="liveBadge">LIVE …</span>
   <button id="fsBtn" title="Layar penuh + landscape">⛶ Fullscreen</button>
+  <button id="soundBtn" title="Suara Mac + mic untuk ngobrol">🔇 Suara</button>
   <span style="flex:1"></span>
   <span id="loginBox">
     <input type="password" id="password" placeholder="Password"
@@ -195,6 +196,8 @@ function connect() {
         frameCount = 0;
         frameWindowStart = now;
       }
+    } else if (m.type === 'mac_audio' || m.type === 'voice') {
+      playPcmChunk(m.data);
     } else if (m.type === 'clipboard') {
       $('textBox').value = m.text || '';
       notice(m.text ? 'Clipboard Mac diambil ke kotak teks.' : 'Clipboard Mac kosong.');
@@ -422,6 +425,97 @@ $('clipSetBtn').onclick = () => {
   send({ type: 'clipboard_set', text: $('textBox').value });
   notice('Clipboard Mac di-set dari kotak teks.');
 };
+
+// --- suara dua arah (v1.13.0) ---
+// Satu tombol: dengar audio Mac + suara penonton lain, dan mic
+// sendiri terkirim ke penonton lain + speaker Mac. Format di
+// kabel: PCM int16 mono 16 kHz, base64 per potongan ~256 ms.
+let audioCtx = null, micStream = null, micNode = null;
+let playAt = 0;
+function ensureAudio() {
+  if (!audioCtx) {
+    audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    playAt = 0;
+  }
+  if (audioCtx.state === 'suspended') audioCtx.resume();
+  return audioCtx;
+}
+function playPcmChunk(b64) {
+  if (!audioCtx || !b64) return;   // suara belum diaktifkan
+  try {
+    const bin = atob(b64);
+    const n = bin.length >> 1;
+    if (!n) return;
+    const buf = audioCtx.createBuffer(1, n, 16000);
+    const ch = buf.getChannelData(0);
+    for (let i = 0; i < n; i++) {
+      let v = bin.charCodeAt(i * 2) | (bin.charCodeAt(i * 2 + 1) << 8);
+      if (v > 32767) v -= 65536;
+      ch[i] = v / 32768;
+    }
+    const src = audioCtx.createBufferSource();
+    src.buffer = buf;
+    src.connect(audioCtx.destination);
+    const now = audioCtx.currentTime;
+    if (playAt < now + 0.05) playAt = now + 0.05;
+    // Kalau antrean kepanjangan (>1,5 dtk), lompat ke live lagi.
+    if (playAt > now + 1.5) playAt = now + 0.05;
+    src.start(playAt);
+    playAt += buf.duration;
+  } catch (_) { /* potongan rusak, lewati */ }
+}
+async function toggleSound() {
+  const btn = $('soundBtn');
+  if (micStream) {
+    micStream.getTracks().forEach(t => t.stop());
+    micStream = null;
+    if (micNode) { micNode.disconnect(); micNode = null; }
+    btn.textContent = '🔇 Suara';
+    notice('Mic mati. Audio Mac tetap terdengar selama halaman ini terbuka.');
+    return;
+  }
+  ensureAudio();
+  try {
+    micStream = await navigator.mediaDevices.getUserMedia({
+      audio: { echoCancellation: true, noiseSuppression: true } });
+  } catch (_) {
+    btn.textContent = '🔊 Suara (tanpa mic)';
+    notice('Izin mic ditolak — kamu tetap bisa dengar audio Mac & suara orang lain.');
+    return;
+  }
+  const src = audioCtx.createMediaStreamSource(micStream);
+  micNode = audioCtx.createScriptProcessor(4096, 1, 1);
+  const ratio = audioCtx.sampleRate / 16000;
+  micNode.onaudioprocess = ev => {
+    const input = ev.inputBuffer.getChannelData(0);
+    const outLen = Math.floor(input.length / ratio);
+    const bytes = new Uint8Array(outLen * 2);
+    for (let i = 0; i < outLen; i++) {
+      const start = Math.floor(i * ratio);
+      const end = Math.min(input.length, Math.floor((i + 1) * ratio));
+      let sum = 0;
+      for (let j = start; j < end; j++) sum += input[j];
+      let v = Math.max(-1, Math.min(1, sum / Math.max(1, end - start)));
+      const s = Math.round(v * 32767);
+      bytes[i * 2] = s & 0xff;
+      bytes[i * 2 + 1] = (s >> 8) & 0xff;
+    }
+    let bin = '';
+    for (let i = 0; i < bytes.length; i += 8192) {
+      bin += String.fromCharCode.apply(null, bytes.subarray(i, i + 8192));
+    }
+    // Voice boleh dari read-only juga (keputusan pemilik),
+    // jadi kirim langsung tanpa cek login di send().
+    if (ws && ws.readyState === 1) {
+      ws.send(JSON.stringify({ type: 'voice', data: btoa(bin) }));
+    }
+  };
+  src.connect(micNode);
+  micNode.connect(audioCtx.destination);
+  btn.textContent = '🎙 Suara ON';
+  notice('Suara aktif: kamu dengar Mac + penonton lain, mic kamu terdengar di Mac & penonton lain.');
+}
+$('soundBtn').onclick = toggleSound;
 </script>
 </body>
 </html>
