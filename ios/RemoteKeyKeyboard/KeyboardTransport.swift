@@ -20,6 +20,10 @@ final class KeyboardTransport {
     private var buffer = Data()
     private(set) var isConnected = false
     private(set) var hasPairedHost = false
+    /// v1.9.4: true while the USB subnet scan is running, so the
+    /// status pill can say "Mencari Mac via USB…" instead of the
+    /// red no-server text while it is still looking.
+    private(set) var isScanning = false
 
     /// Last known Mac text-field state (from text_focus polls).
     /// nil = unknown yet — treated as allowed (fail-open, v1.6.17).
@@ -45,6 +49,7 @@ final class KeyboardTransport {
     /// tether subnet directly (v1.6.20): the server trusts any hello
     /// from 172.20.10.x, cable = trust, no token needed.
     func connect() {
+        guard !isConnected, connection == nil else { return }
         if let host = savedHost, !host.isEmpty {
             hasPairedHost = true
             startConnection(host: host, usbScan: false)
@@ -53,14 +58,32 @@ final class KeyboardTransport {
         startUSBScan()
     }
 
-    /// USB fallback: try 172.20.10.2/.3/.4 in order, 1.5s each.
+    /// USB fallback: try 172.20.10.2/.3/.4 in order, 2s each.
     private var usbScanIndex = 0
     private var usbScanWorkItem: DispatchWorkItem?
+    /// v1.9.4: when a scan finds nothing (cable plugged in after the
+    /// keyboard opened, server still starting, a stale attempt ate
+    /// the round), retry the whole connect cycle every 3s while the
+    /// keyboard stays open instead of sitting on the red status
+    /// until the next key press. Cancelled on connect/disconnect.
+    private var retryWorkItem: DispatchWorkItem?
+
+    private func scheduleRetry() {
+        retryWorkItem?.cancel()
+        let work = DispatchWorkItem { [weak self] in
+            guard let self = self, !self.isConnected else { return }
+            self.connect()
+        }
+        retryWorkItem = work
+        DispatchQueue.main.asyncAfter(deadline: .now() + 3, execute: work)
+    }
 
     private func startUSBScan() {
         guard connection == nil else { return }
         hasPairedHost = false
+        isScanning = true
         usbScanIndex = 0
+        onStateChange?()
         tryNextUSBHost()
     }
 
@@ -68,7 +91,9 @@ final class KeyboardTransport {
         let candidates = ["172.20.10.2", "172.20.10.3", "172.20.10.4"]
         guard usbScanIndex < candidates.count else {
             connection = nil
+            isScanning = false
             onStateChange?()
+            scheduleRetry()
             return
         }
         let host = candidates[usbScanIndex]
@@ -87,7 +112,7 @@ final class KeyboardTransport {
         }
         usbScanWorkItem?.cancel()
         usbScanWorkItem = work
-        DispatchQueue.main.asyncAfter(deadline: .now() + 1.5, execute: work)
+        DispatchQueue.main.asyncAfter(deadline: .now() + 2, execute: work)
     }
 
     private func startConnection(host: String, usbScan: Bool) {
@@ -97,22 +122,41 @@ final class KeyboardTransport {
         let params = NWParameters(tls: nil, tcp: tcp)
         let conn = NWConnection(host: NWEndpoint.Host(host), port: Self.port, using: params)
         connection = conn
-        conn.stateUpdateHandler = { [weak self] state in
-            guard let self = self else { return }
+        // v1.9.4: identity guard — a cancelled/failed handler from a
+        // PREVIOUS attempt must not touch the current one. Without
+        // it, the stale handler nil-ed `connection` (killing the new
+        // attempt's only strong reference) and advanced the scan a
+        // second time, so candidates after the first — and the
+        // first candidate of the NEXT scan — died instantly. That
+        // is how the keyboard could sit on the red status while the
+        // app was connected to the same Mac over the same cable.
+        conn.stateUpdateHandler = { [weak self, weak conn] state in
+            guard let self = self, let conn = conn,
+                  self.connection === conn else { return }
             switch state {
             case .ready:
                 self.usbScanWorkItem?.cancel()
+                self.retryWorkItem?.cancel()
+                self.isScanning = false
                 self.isConnected = true
                 self.hasPairedHost = true
                 self.sendRaw(self.jsonLine(["type": "hello", "token": self.savedToken ?? ""]))
-                self.receiveLoop()
+                self.receiveLoop(on: conn)
                 self.pollTextFocus()
                 self.onStateChange?()
             case .failed, .cancelled:
                 self.isConnected = false
                 self.connection = nil
+                if usbScan {
+                    self.tryNextUSBHost()
+                } else {
+                    // v1.9.4: the saved host is unreachable (stale
+                    // WiFi IP, Mac moved networks) — fall back to
+                    // the USB scan instead of giving up. The scan's
+                    // own retry cycle re-tries the saved host too.
+                    self.startUSBScan()
+                }
                 self.onStateChange?()
-                if usbScan { self.tryNextUSBHost() }
             default:
                 break
             }
@@ -122,6 +166,8 @@ final class KeyboardTransport {
 
     func disconnect() {
         usbScanWorkItem?.cancel()
+        retryWorkItem?.cancel()
+        isScanning = false
         connection?.cancel()
         connection = nil
         isConnected = false
@@ -195,9 +241,12 @@ final class KeyboardTransport {
 
     /// v1.6.4 pattern (same as the main app): accumulate raw bytes,
     /// split on newline BYTES, decode each complete line.
-    private func receiveLoop() {
-        connection?.receive(minimumIncompleteLength: 1, maximumLength: 65536) { [weak self] data, _, isComplete, error in
-            guard let self = self else { return }
+    /// v1.9.4: bound to its connection — a late completion from a
+    /// dead connection must not nil out a newer one.
+    private func receiveLoop(on conn: NWConnection) {
+        conn.receive(minimumIncompleteLength: 1, maximumLength: 65536) { [weak self, weak conn] data, _, isComplete, error in
+            guard let self = self, let conn = conn,
+                  self.connection === conn else { return }
             if let data = data, !data.isEmpty {
                 self.buffer.append(data)
                 while let nl = self.buffer.firstIndex(of: 0x0A) {
@@ -212,9 +261,10 @@ final class KeyboardTransport {
                 self.isConnected = false
                 self.connection = nil
                 self.onStateChange?()
+                self.scheduleRetry()
                 return
             }
-            self.receiveLoop()
+            self.receiveLoop(on: conn)
         }
     }
 
