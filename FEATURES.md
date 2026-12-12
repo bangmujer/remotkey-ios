@@ -92,6 +92,13 @@ Every feature below is implemented in the code in this repository (current versi
 - **Tetap jalan di latar belakang (Background keep-alive, v1.6.16):** a toggle in Setup — once on, the app stays alive in the background with silent audio (a 1-second silent WAV looped at volume 0), so the connection stays up and clipboard sync keeps working while other apps are in use. Costs battery; iOS can still kill the app under memory pressure — a periodic background refresh (~15 min earliest, system-decided) re-arms the keep-alive and syncs any missed copy. Silent-audio keep-alive would be rejected in App Store review; it is acceptable here because RemoteKey is sideloaded for personal use only, not distributed on the App Store. Off by default.
 - Emoji pasting needs the current server — `type_text` sends Unicode by UTF-16 length, so astral-plane emoji arrive intact.
 
+## Web control via VPS relay (v1.11.0)
+
+- **Relay terpisah:** folder `/opt/remotekey-relay`, service systemd `remotekey-relay`, path `/rk/` di domain pemilik — tidak menyentuh CamMonitor (`/cam`). Deploy satu perintah dari `relay/deploy.sh` (idempotent; password web + token Mac dibuat otomatis, hash saja yang disimpan).
+- **Belum login = read-only:** hanya lihat layar Mac (frame segar tiap ~2 detik). Pesan kontrol dari pengunjung belum login dibuang **di relay**, bukan cuma disembunyikan di halaman. Clipboard/file/ack hanya dikirim ke yang sudah login; screenshot satu-satunya broadcast.
+- **Login = kontrol penuh:** trackpad (geser/tap/klik kanan/scroll), klik langsung di gambar layar, keyboard capture (keycode Mac asli + modifier), tombol shortcut/media, kirim teks, ambil/set clipboard Mac. Login dibatasi 5x gagal/15 menit per IP, sesi 12 jam, ganti password dari halaman.
+- **Mac dial-out:** server Mac menyambung keluar ke relay (WSS) dan menjembatani relay ke soket protokol lokalnya (127.0.0.1:8899) — tanpa port forwarding, NAT/mesh WiFi tidak masalah, semua fitur server langsung berlaku. Config `~/.remote-key-relay.json` di Mac; tanpa file itu relay nonaktif. App iPhone tidak berubah di rilis ini.
+
 ## Debug
 
 - A dedicated tab that shows whether a problem is the network or the Mac: connection status, ping latency (from `pong`), messages sent vs acks received, last ack, and the server's own status (Accessibility granted or not, uptime, message/key/text/click/mouse counters, connected clients, last message).

@@ -1,6 +1,13 @@
 # RemoteKey — Changelog
 
-Version history, newest first. The current version is **v1.10.0** (build 53).
+Version history, newest first. The current version is **v1.11.0** (build 54).
+
+## v1.11.0 — Web control via VPS relay, read-only until login (2026-12-13)
+
+- **Control the Mac from a browser, anywhere.** A new relay lives on the owner's VPS in its **own folder, service, and URL path** (`/opt/remotekey-relay`, systemd `remotekey-relay`, `https://mjr-dev.my.id/rk/`) — completely separate from CamMonitor's `/cam`. The Mac server dials **out** to the relay over WSS and bridges it to its own local protocol socket, so no port forwarding is needed and NAT / mesh WiFi do not matter; every existing server feature works for the web unchanged.
+- **Access model (owner's explicit choice): not logged in = read-only.** Anyone opening the page can watch the Mac screen (fresh frame every ~2 s) and nothing else — control messages from unauthenticated clients are **dropped in the relay**, not merely hidden in the page. Logging in (password, 5-fail/15-min rate limit, 12-hour session) unlocks full control: trackpad, keyboard capture, screen clicks, shortcuts, media keys, text clipboard. Clipboard/file/ack traffic goes to logged-in controllers only; screenshots are the only broadcast.
+- **Setup:** deploy the relay on the VPS with one command (`relay/deploy.sh`, idempotent; first run generates the web password + Mac token into `CREDENTIALS.txt`, mode 600, hashes only in `config.json`), put the Mac token in `~/.remote-key-relay.json` on the Mac, update the Mac server (one-liner; adds `websocket-client`). No relay config file = relay off, WiFi/USB behaviour unchanged. The iPhone app itself is unchanged in this release.
+- **Verified locally before shipping:** relay test suite 14/14 (viewer control dropped, controller forwarded, screenshot broadcast, clipboard controller-only, bad Mac token rejected, login flow) plus an end-to-end bridge test (web controller → relay → Mac bridge → local server → debug_status/clipboard replies back).
 
 ## v1.10.0 — Manual file & photo clipboard, both ways (2026-12-13)
 
