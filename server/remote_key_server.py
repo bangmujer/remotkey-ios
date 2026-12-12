@@ -1024,29 +1024,15 @@ def set_mac_audio_enabled(client_key, enabled, send_json):
         _MAC_AUDIO["senders"] = {(k, s) for (k, s) in senders
                                  if k != client_key}
         senders = _MAC_AUDIO["senders"]
-    if senders and _MAC_AUDIO["capture"] is None:
-        import base64
-
-        def on_pcm(pcm):
-            # Anti-feedback: jangan kirim balik suara voice yang
-            # baru saja dimainkan di speaker Mac.
-            if time.time() - _VOICE_PLAYER["last_play"] < 0.35:
-                return
-            payload = {"type": "mac_audio",
-                       "data": base64.b64encode(pcm).decode("ascii")}
-            for _key, sender in list(_MAC_AUDIO["senders"]):
-                try:
-                    sender(payload)
-                except Exception:  # noqa: BLE001
-                    pass
-
-        capture = _MacAudioCapture(on_pcm)
-        _MAC_AUDIO["capture"] = capture
-        capture.start()
-    elif not senders and _MAC_AUDIO["capture"] is not None:
-        _MAC_AUDIO["capture"].stop()
-        _MAC_AUDIO["capture"] = None
-    _sync_mac_mic()
+    # v1.13.3: capture audio+mic jalan di PROSES ANAK terpisah.
+    # Di Mac pemilik, capture in-process membuat Python crash
+    # ("Python quit unexpectedly" berulang, server ikut mati).
+    # Proses anak yang crash hanya mematikan suaranya, server
+    # utama (keyboard/mouse/layar) tetap hidup.
+    if senders:
+        _start_audio_helper()
+    else:
+        _stop_audio_helper()
 
 
 class _MacMicCapture:
@@ -1157,6 +1143,118 @@ def _sync_mac_mic():
     elif not _MAC_AUDIO["senders"] and _MAC_MIC["capture"] is not None:
         _MAC_MIC["capture"].stop()
         _MAC_MIC["capture"] = None
+
+
+# --- v1.13.3: helper proses anak untuk capture audio+mic --------
+_AUDIO_HELPER = {"proc": None, "restarts": 0}
+_AUDIO_HELPER_LOCK = threading.Lock()
+
+
+def _start_audio_helper():
+    with _AUDIO_HELPER_LOCK:
+        proc = _AUDIO_HELPER["proc"]
+        if proc is not None and proc.poll() is None:
+            return
+        try:
+            proc = subprocess.Popen(
+                [sys.executable, os.path.abspath(__file__),
+                 "--audio-helper"],
+                stdout=subprocess.PIPE, stderr=None)
+        except Exception as exc:  # noqa: BLE001
+            print(f"[audio-helper] gagal start: {exc}", flush=True)
+            return
+        _AUDIO_HELPER["proc"] = proc
+        print("[audio-helper] proses capture suara start", flush=True)
+        threading.Thread(target=_audio_helper_reader, args=(proc,),
+                         daemon=True).start()
+
+
+def _stop_audio_helper():
+    with _AUDIO_HELPER_LOCK:
+        proc = _AUDIO_HELPER["proc"]
+        _AUDIO_HELPER["proc"] = None
+        _AUDIO_HELPER["restarts"] = 0
+    if proc is not None and proc.poll() is None:
+        try:
+            proc.terminate()
+        except Exception:  # noqa: BLE001
+            pass
+
+
+def _audio_helper_reader(proc):
+    """Baca frame PCM dari helper: tag 1 byte + panjang 4 byte."""
+    import base64
+    import struct
+    stream = proc.stdout
+    try:
+        while True:
+            header = stream.read(5)
+            if not header or len(header) < 5:
+                break
+            tag = header[:1]
+            (length,) = struct.unpack(">I", header[1:5])
+            if length > 1024 * 1024:
+                break
+            pcm = stream.read(length)
+            if len(pcm) < length:
+                break
+            if time.time() - _VOICE_PLAYER["last_play"] < 0.35:
+                continue  # anti-feedback
+            mtype = "mac_audio" if tag == b"A" else "mac_mic"
+            payload = {"type": mtype,
+                       "data": base64.b64encode(pcm).decode("ascii")}
+            for _key, sender in list(_MAC_AUDIO["senders"]):
+                try:
+                    sender(payload)
+                except Exception:  # noqa: BLE001
+                    pass
+    except Exception:  # noqa: BLE001
+        pass
+    code = proc.poll()
+    print(f"[audio-helper] proses capture berhenti (code={code})",
+          flush=True)
+    with _AUDIO_HELPER_LOCK:
+        if _AUDIO_HELPER["proc"] is proc:
+            _AUDIO_HELPER["proc"] = None
+    if _MAC_AUDIO["senders"] and _AUDIO_HELPER["restarts"] < 3:
+        _AUDIO_HELPER["restarts"] += 1
+        print("[audio-helper] restart capture "
+              f"({_AUDIO_HELPER['restarts']}/3)…", flush=True)
+        time.sleep(2)
+        if _MAC_AUDIO["senders"]:
+            _start_audio_helper()
+
+
+def audio_helper_main():
+    """Mode --audio-helper: capture audio sistem + mic, tulis
+    frame PCM ke stdout. Log tetap ke stderr (masuk log server).
+    Crash di sini tidak membunuh server utama."""
+    import struct
+    write_lock = threading.Lock()
+    out = sys.stdout.buffer
+
+    def make_writer(tag):
+        def write(pcm):
+            with write_lock:
+                try:
+                    out.write(tag + struct.pack(">I", len(pcm)) + pcm)
+                    out.flush()
+                except (BrokenPipeError, OSError):
+                    os._exit(0)
+        return write
+
+    audio = _MacAudioCapture(make_writer(b"A"))
+    mic = _MacMicCapture(make_writer(b"M"))
+    audio.start()
+    mic.start()
+    try:
+        from Foundation import NSDate, NSRunLoop
+        run_loop = NSRunLoop.currentRunLoop()
+        while True:
+            run_loop.runUntilDate_(
+                NSDate.dateWithTimeIntervalSinceNow_(0.5))
+    except KeyboardInterrupt:
+        pass
 
 
 def do_power(action):
@@ -2275,4 +2373,7 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    if "--audio-helper" in sys.argv:
+        audio_helper_main()
+    else:
+        main()
