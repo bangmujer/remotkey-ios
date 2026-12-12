@@ -1,6 +1,13 @@
 # RemoteKey — Changelog
 
-Version history, newest first. The current version is **v1.9.3** (build 51).
+Version history, newest first. The current version is **v1.9.4** (build 52).
+
+## v1.9.4 — Keyboard finds the Mac again: USB scan race fixed, auto-retry (2026-12-12)
+
+- **The keyboard no longer sits on the red "Buka RemoteKey dulu / colok kabel USB" status while the app is connected to the same Mac over the same cable.** Reported 2026-12-12: app "Tersambung via USB", keyboard red. Root cause in `KeyboardTransport`: the connection state handler had no identity guard, so a cancelled/failed callback from a PREVIOUS attempt nil-ed the current attempt's only strong reference (killing it) and advanced the USB scan a second time — candidates after the first, and the first candidate of the next scan, died instantly. The receive loop had the same flaw. Both are now bound to their own connection (`self.connection === conn`).
+- **The keyboard keeps looking until it connects.** A scan that finds nothing (cable plugged in after the keyboard opened, server still starting) now retries the whole connect cycle every 3 seconds while the keyboard is open, instead of waiting for the next key press. A saved host that turns out unreachable (stale WiFi IP) now falls back to the USB scan instead of giving up; the retry cycle re-tries the saved host too. Per-candidate scan timeout 1.5s → 2s.
+- **Honest status while searching.** During the USB scan the pill shows orange "Mencari Mac via USB…" instead of the red no-server text. The keyboard also disconnects when it disappears, so each appearance starts from a clean state rather than a stale half-open socket.
+- **Server unchanged** — no Mac update needed for v1.9.4 alone.
 
 ## v1.9.3 — Keys are iOS-sized (42pt), keyboard height follows content (2026-12-07)
 
