@@ -1,6 +1,11 @@
 # RemoteKey — Changelog
 
-Version history, newest first. The current version is **v1.13.2** (build 60).
+Version history, newest first. The current version is **v1.13.3** (build 61).
+
+## v1.13.3 — Audio capture isolated in a child process (2026-12-13)
+
+- **The server no longer dies with the sound.** After updating, the owner's Mac showed "Python quit unexpectedly" repeatedly and the relay went offline — the in-process ScreenCaptureKit/AVAudioEngine capture was crashing the whole server. Capture (system audio + microphone) now runs in a **child process** (`--audio-helper`, framed PCM over a pipe); if it crashes, only the sound stops, it auto-restarts up to 3 times, and keyboard/mouse/screen/relay keep working.
+- Mac server update required; relay/page unchanged.
 
 ## v1.13.2 — Mac system audio capture fixed (2026-12-13)
 
