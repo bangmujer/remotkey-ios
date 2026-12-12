@@ -141,11 +141,16 @@ function fromMac(raw) {
     lastFrameAt = Date.now();
   }
   for (const c of webClients) {
-    if (type === 'screenshot' || c.authed) {
+    // v1.13.0: Mac system audio is broadcast like the screen —
+    // read-only viewers hear it too (owner's choice).
+    if (type === 'screenshot' || type === 'mac_audio' || c.authed) {
       if (c.ws.readyState !== 1) continue;
       // Live stream backpressure: a slow viewer drops frames
       // instead of lagging further and further behind realtime.
       if (type === 'screenshot' && c.ws.bufferedAmount > 1024 * 1024) {
+        continue;
+      }
+      if (type === 'mac_audio' && c.ws.bufferedAmount > 256 * 1024) {
         continue;
       }
       c.ws.send(raw);
@@ -165,6 +170,22 @@ function fromWeb(client, raw) {
   let msg;
   try { msg = JSON.parse(raw); } catch (_) { return; }
   if (msg.type === 'ping') { send(client.ws, { type: 'pong' }); return; }
+  if (msg.type === 'voice') {
+    // v1.13.0: voice chat. Everyone on the page (read-only
+    // included, owner's choice) can talk: chunks go to the
+    // other web clients AND to the Mac, whose server plays
+    // them on its speakers. Mic only runs after the visitor
+    // taps the sound button and grants browser permission.
+    if (typeof msg.data !== 'string' || msg.data.length > 65536) return;
+    for (const c of webClients) {
+      if (c !== client && c.ws.readyState === 1 &&
+          c.ws.bufferedAmount < 256 * 1024) {
+        c.ws.send(raw);
+      }
+    }
+    if (macSocket && macSocket.readyState === 1) macSocket.send(raw);
+    return;
+  }
   if (!client.authed) return;                    // read-only viewer
   if (!CONTROL_TYPES.has(msg.type)) return;
   if (macSocket && macSocket.readyState === 1) macSocket.send(raw);

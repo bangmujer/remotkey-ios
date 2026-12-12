@@ -1,6 +1,13 @@
 # RemoteKey — Changelog
 
-Version history, newest first. The current version is **v1.12.2** (build 57).
+Version history, newest first. The current version is **v1.13.0** (build 58).
+
+## v1.13.0 — Two-way sound: Mac audio, voice chat, mic to Mac speakers (2026-12-13)
+
+- **The owner asked for both directions of sound, and got both.** A new **🔇 Suara** button on the web page turns sound on: you hear the **Mac's system audio** (music, video, notifications — captured with ScreenCaptureKit, streamed as PCM int16 mono 16 kHz) and **other viewers' voices**, and your **microphone** is heard by the other viewers **and played on the Mac's speakers** (AVAudioEngine, `afplay` fallback). Read-only viewers can listen and talk too (owner's choice); control stays login-only. The mic only runs after tapping the button and granting browser permission.
+- **Anti-feedback:** while a voice chunk is playing on the Mac speakers, Mac-audio capture sending is briefly suppressed so the Mac does not echo voices back; the browser side uses echo cancellation.
+- **Graceful degradation:** if ScreenCaptureKit/AVFoundation or permissions are unavailable on the Mac, the server logs why and everything else keeps working. New pip deps: `pyobjc-framework-ScreenCaptureKit`, `pyobjc-framework-AVFoundation` (installed by the usual one-liner).
+- Relay test verified locally: voice from one viewer reaches the other viewer and the Mac, not the sender; Mac audio broadcasts to all viewers. Mac-side capture/playback needs the owner's device test.
 
 ## v1.12.2 — No more recursive mirror tunnel (2026-12-13)
 
