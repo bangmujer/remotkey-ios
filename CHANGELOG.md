@@ -1,6 +1,12 @@
 # RemoteKey — Changelog
 
-Version history, newest first. The current version is **v1.13.3** (build 61).
+Version history, newest first. The current version is **v1.13.4** (build 62).
+
+## v1.13.4 — Capture objects kept alive (2026-12-13)
+
+- The owner's crash report named it exactly: **"API MISUSE: Resurrection of an object"** on the `com.apple.replayd` queue, SIGILL. The ScreenCaptureKit config/filter/queue/content objects were locals that could be released while the stream still used them. The capture now holds strong references to all of them for the stream's lifetime. Together with v1.13.3's child-process isolation, a capture failure can neither kill the server nor (expected) crash at all.
+- Goal state: the owner's voice from the Mac's active microphone (AirPods/headset) reaches every viewer's speakers, alongside Mac system audio; viewers refresh and tap **Suara**.
+- Mac server update required; relay/page unchanged.
 
 ## v1.13.3 — Audio capture isolated in a child process (2026-12-13)
 
