@@ -1,6 +1,12 @@
 # RemoteKey — Changelog
 
-Version history, newest first. The current version is **v1.12.0** (build 55).
+Version history, newest first. The current version is **v1.12.1** (build 56).
+
+## v1.12.1 — Fullscreen button with auto-landscape on mobile (2026-12-13)
+
+- **⛶ Fullscreen button on the web page.** The owner asked for a fullscreen button that auto-rotates to landscape, specifically for mobile. Android/desktop use the real Fullscreen API plus `screen.orientation.lock('landscape')`. iPhone Safari has neither element fullscreen nor orientation lock for web pages, so there the page does it manually: the screen wrapper covers the whole viewport and, while the phone is still portrait, rotates 90° so the Mac screen fills the phone in landscape — turn the phone and it sits upright. An ✕ button exits.
+- **Clicks stay accurate in every mode:** screen-tap fractions now account for `object-fit: contain` letterboxing and for the 90° rotation, so tapping the fullscreen picture clicks the right spot on the Mac.
+- Relay page only — no Mac server or app change.
 
 ## v1.12.0 — Realtime live screen stream on the web relay (2026-12-13)
 

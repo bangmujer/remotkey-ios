@@ -22,6 +22,32 @@
                 overflow: hidden; min-height: 200px;
                 display: flex; align-items: center; justify-content: center; }
   #screen { width: 100%; display: block; }
+  /* v1.12.1: fullscreen = layar Mac memenuhi seluruh layar,
+     tanpa header/kartu kontrol. */
+  #screenWrap:fullscreen { border-radius: 0; background: #000; }
+  #screenWrap:fullscreen #screen { width: 100%; height: 100%;
+                                   object-fit: contain; }
+  /* iPhone Safari tidak punya Fullscreen API untuk elemen dan
+     tidak bisa mengunci orientasi dari web — jadi mode penuh di
+     mobile dibuat manual: wrapper menutupi seluruh viewport dan,
+     saat HP masih portrait, diputar 90 derajat supaya layar Mac
+     tampil landscape memenuhi layar. Putar HP-nya, gambar ikut
+     tegak landscape. */
+  body.pseudo-fs #screenWrap { position: fixed; inset: 0; z-index: 999;
+                               border-radius: 0; background: #000; }
+  body.pseudo-fs #screen { width: 100%; height: 100%;
+                           object-fit: contain; }
+  @media (orientation: portrait) {
+    body.pseudo-fs #screenWrap {
+      width: 100dvh; height: 100dvw; left: 50%; top: 50%;
+      right: auto; bottom: auto;
+      transform: translate(-50%, -50%) rotate(90deg);
+    }
+  }
+  #fsExit { position: absolute; top: 10px; right: 10px; z-index: 2;
+            display: none; background: rgba(44,44,46,.85); }
+  #screenWrap:fullscreen #fsExit, body.pseudo-fs #fsExit {
+    display: block; }
   #screenEmpty { color: #888; padding: 60px 20px; text-align: center; }
   .row { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 12px; }
   .card { background: #1c1c1e; border-radius: 12px; padding: 12px;
@@ -55,6 +81,7 @@
   <span class="badge" id="macBadge">Mac: …</span>
   <span class="badge ro" id="modeBadge">Read-only (belum login)</span>
   <span class="badge" id="liveBadge">LIVE …</span>
+  <button id="fsBtn" title="Layar penuh + landscape">⛶ Fullscreen</button>
   <span style="flex:1"></span>
   <span id="loginBox">
     <input type="password" id="password" placeholder="Password"
@@ -72,6 +99,7 @@
       <span class="hint">Belum login pun layar tetap bisa dilihat (read-only).</span>
     </div>
     <img id="screen" alt="Layar Mac" style="display:none">
+    <button id="fsExit" title="Keluar layar penuh">✕</button>
   </div>
   <div id="notice"></div>
 
@@ -214,19 +242,72 @@ $('changePwBtn').onclick = async () => {
   else notice(d.error || 'Gagal ganti password');
 };
 
+// --- fullscreen + auto landscape (v1.12.1, untuk mobile) ---
+// Android/desktop: Fullscreen API asli + kunci orientasi
+// landscape. iPhone Safari: tidak ada API itu, jadi pakai mode
+// manual (body.pseudo-fs) yang memutar gambar 90 derajat saat
+// portrait — hasilnya sama: layar Mac landscape memenuhi HP.
+async function enterFullscreen() {
+  const wrap = $('screenWrap');
+  if (wrap.requestFullscreen) {
+    try {
+      await wrap.requestFullscreen();
+      if (screen.orientation && screen.orientation.lock) {
+        try { await screen.orientation.lock('landscape'); }
+        catch (_) { /* orientasi tidak bisa dikunci, abaikan */ }
+      }
+      return;
+    } catch (_) { /* jatuh ke mode manual di bawah */ }
+  }
+  document.body.classList.add('pseudo-fs');
+}
+function exitFullscreen() {
+  document.body.classList.remove('pseudo-fs');
+  if (document.fullscreenElement) document.exitFullscreen();
+  if (screen.orientation && screen.orientation.unlock) {
+    try { screen.orientation.unlock(); } catch (_) { /* abaikan */ }
+  }
+}
+$('fsBtn').onclick = enterFullscreen;
+$('fsExit').onclick = exitFullscreen;
+
 // --- screen click (controller only; relay also enforces) ---
+// Fraksi posisi klik di gambar Mac, memperhitungkan letterbox
+// object-fit:contain dan putaran 90 derajat mode manual.
+function screenFractions(e) {
+  const img = $('screen');
+  const r = img.getBoundingClientRect();
+  const rotated = document.body.classList.contains('pseudo-fs') &&
+    window.matchMedia('(orientation: portrait)').matches;
+  let fx, fy, boxW, boxH;
+  if (rotated) {
+    fx = (e.clientY - r.top) / r.height;
+    fy = 1 - (e.clientX - r.left) / r.width;
+    boxW = r.height; boxH = r.width;
+  } else {
+    fx = (e.clientX - r.left) / r.width;
+    fy = (e.clientY - r.top) / r.height;
+    boxW = r.width; boxH = r.height;
+  }
+  if (img.naturalWidth && img.naturalHeight) {
+    const scale = Math.min(boxW / img.naturalWidth,
+                           boxH / img.naturalHeight);
+    const dw = img.naturalWidth * scale / boxW;
+    const dh = img.naturalHeight * scale / boxH;
+    fx = (fx - (1 - dw) / 2) / dw;
+    fy = (fy - (1 - dh) / 2) / dh;
+  }
+  return { x: Math.min(1, Math.max(0, fx)),
+           y: Math.min(1, Math.max(0, fy)) };
+}
 $('screen').addEventListener('click', e => {
-  const r = e.target.getBoundingClientRect();
-  send({ type: 'screen_tap',
-         x: (e.clientX - r.left) / r.width,
-         y: (e.clientY - r.top) / r.height, button: 'left' });
+  const f = screenFractions(e);
+  send({ type: 'screen_tap', x: f.x, y: f.y, button: 'left' });
 });
 $('screen').addEventListener('contextmenu', e => {
   e.preventDefault();
-  const r = e.target.getBoundingClientRect();
-  send({ type: 'screen_tap',
-         x: (e.clientX - r.left) / r.width,
-         y: (e.clientY - r.top) / r.height, button: 'right' });
+  const f = screenFractions(e);
+  send({ type: 'screen_tap', x: f.x, y: f.y, button: 'right' });
 });
 
 // --- trackpad ---
