@@ -237,6 +237,13 @@ Itulah yang membuat shortcut, tombol F, dan kolom password bisa jalan.
 - `relay_viewers` (v1.12.0, relay -> Mac):
   `{"type":"relay_viewers","count":n}` — jumlah penonton web;
   bridge Mac menerjemahkannya jadi `screen_stream` lokal.
+- `voice` (v1.13.0, web -> relay -> web lain + Mac):
+  `{"type":"voice","data":<pcm int16 mono 16kHz b64>}` — potongan
+  mic ±256 ms; relay meneruskannya ke penonton web lain (termasuk
+  read-only, keputusan pemilik) dan ke Mac, yang memainkannya di
+  speaker. `mac_audio` (v1.13.0, Mac -> relay -> semua web):
+  format sama, audio sistem Mac dari ScreenCaptureKit; broadcast
+  seperti `screenshot`.
 - `screen_stream` (v1.12.0, klien -> server Mac):
   `{"type":"screen_stream","on":true,"fps":10}` — server mem-push
   frame `{"type":"screenshot","data":<jpeg b64>,"live":true}`
