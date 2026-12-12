@@ -97,6 +97,10 @@ Itulah yang membuat shortcut, tombol F, dan kolom password bisa jalan.
 {"type":"clipboard_get"}
 {"type":"clipboard_sync","enabled":true}
 {"type":"clipboard_set","text":"halo dari iPhone"}
+{"type":"file_get"}
+{"type":"file_begin","id":"<uuid>","name":"foto.jpg","size":123456,"uti":"public.jpeg","sha256":"<hex>","index":0,"count":1}
+{"type":"file_chunk","id":"<uuid>","data":"<base64 192 KB>"}
+{"type":"file_end","id":"<uuid>"}
 {"type":"text_focus"}
 {"type":"ping"}
 {"type":"debug","cmd":"status"}
@@ -202,6 +206,24 @@ Itulah yang membuat shortcut, tombol F, dan kolom password bisa jalan.
   atau error; teks di atas 256 KB ditolak. Server juga mencatat
   teksnya sebagai `state["last"]` supaya loop sync tidak
   mengembalikannya ke iPhone yang sama.
+- File/foto manual (v1.10.0): tombol **Kirim File** / **Ambil File**
+  di tab Remote — bukan auto-sync (pilihan user, supaya file besar
+  tidak terkirim tanpa sengaja). `{"type":"file_get"}` meminta
+  server mengirim file/gambar di pasteboard Mac; arah sebaliknya
+  app mengirim file/foto di pasteboard iPhone. Format transfer
+  sama dua arah: `file_begin {id,name,size,uti,sha256,index,count}`
+  → `file_chunk {id,data}` (base64, 192 KB mentah per baris) →
+  `file_end {id}`; penerima membalas `file_ack`/`file_error`
+  setelah ukuran + SHA-256 cocok dan pasteboard ditulis. Maks
+  100 MB per file; copy banyak file = satu batch berurutan,
+  pasteboard ditulis sekali setelah semua sampai. Di Mac file
+  mendarat di `~/Downloads/RemoteKey/` lalu pasteboard diisi file
+  URL (+ data gambar untuk file gambar, jadi ⌘V di Finder jadi
+  file dan di app chat/dokumen jadi gambar). Di iPhone file
+  mendarat di Application Support/RemoteKeyInbox dan pasteboard
+  diisi item provider per file (tekan lama → Tempel di Files).
+  Loop sync teks melewati pasteboard yang berisi file (v1.10.0)
+  supaya path file tidak menimpa file yang baru diterima.
 - `text_focus` (v1.6.17): `{"type":"text_focus"}` — app menanyakan
   apakah Mac sedang di kolom teks yang bisa diedit. Server mengecek
   elemen fokus via Accessibility API (role `AXTextField`/`AXTextArea`
@@ -235,6 +257,11 @@ Itulah yang membuat shortcut, tombol F, dan kolom password bisa jalan.
 {"type":"now_playing","source":"Music","state":"playing","title":"...","artist":"...","album":"...","lyrics":"..."}
 {"type":"screenshot","data":"<base64 JPEG>"}
 {"type":"clipboard","text":"..."}
+{"type":"file_begin","id":"<uuid>","name":"foto.jpg","size":123456,"uti":"public.jpeg","sha256":"<hex>","index":0,"count":1}
+{"type":"file_chunk","id":"<uuid>","data":"<base64 192 KB>"}
+{"type":"file_end","id":"<uuid>"}
+{"type":"file_ack","id":"<uuid>","name":"foto.jpg"}
+{"type":"file_error","message":"Clipboard Mac tidak ada file/foto"}
 {"type":"pong"}
 {"type":"ack","for":"key","code":0,"down":true}
 {"type":"debug_status","accessibility":true,"quartz":true,"pid":1234,"uptime":123,"messages":42,"keys":10,"texts":2,"clicks":5,"mouse":300,"clients":1,"last_message":"key 23:44:10"}

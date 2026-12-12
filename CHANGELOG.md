@@ -1,6 +1,13 @@
 # RemoteKey — Changelog
 
-Version history, newest first. The current version is **v1.9.4** (build 52).
+Version history, newest first. The current version is **v1.10.0** (build 53).
+
+## v1.10.0 — Manual file & photo clipboard, both ways (2026-12-13)
+
+- **Copy a file/photo on the iPhone, paste it on the Mac — and back.** The user asked for files and photos copied in iOS Files to paste on the Mac and vice versa, and chose MANUAL over auto-sync (text auto-sync is unchanged). Two new buttons in the Remote tab: **Kirim File** pushes whatever file/photo is on the iPhone pasteboard (copied in Files/Photos/…) to the Mac pasteboard — Cmd+V in Finder pastes the file, in chat/document apps it pastes the picture; **Ambil File** pulls the Mac pasteboard's files (Finder copy) or raw image (screenshot/Preview copy) onto the iPhone pasteboard — long-press → Paste in Files/Messages/….
+- **Transfer format:** `file_begin`/`file_chunk`/`file_end` JSON lines both directions, 192 KB raw per chunk (base64), paced sends so a huge file never buffers whole in memory, SHA-256 verified before the pasteboard is set, 100 MB cap per file, multi-file copies travel as one sequential batch and the pasteboard is written once when the whole batch lands. Progress + result show under the buttons; a watchdog reports an old server that does not answer instead of spinning forever.
+- **Where files land:** on the Mac in `~/Downloads/RemoteKey/` (pasteboard gets file URLs, plus image data for image files); on the iPhone in Application Support/RemoteKeyInbox (pasteboard gets one item provider per file; inbox pruned after a week). The text auto-sync loop now skips a Mac pasteboard holding files, so a file path can never overwrite a just-received file on the iPhone.
+- **Server update required** — re-run the install one-liner on the Mac once after updating the app.
 
 ## v1.9.4 — Keyboard finds the Mac again: USB scan race fixed, auto-retry (2026-12-12)
 

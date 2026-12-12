@@ -183,6 +183,17 @@ struct SetupView: View {
             }
             .padding(.horizontal)
 
+            // MARK: v1.10.0 — manual file/photo clipboard
+            VStack(alignment: .leading, spacing: 4) {
+                Text("File & Foto (manual)")
+                    .font(.subheadline)
+                    .fontWeight(.semibold)
+                Text("Copy file/foto di Files atau Photos, buka RemoteKey, tap Kirim File di tab Remote — lalu ⌘V di Mac (di Finder jadi file, di app chat/dokumen jadi gambar). Sebaliknya: copy file di Finder Mac, tap Ambil File, lalu tekan lama → Tempel di iPhone. Maks 100 MB per file. Server Mac harus versi terbaru (jalankan ulang one-liner install sekali).")
+                    .font(.caption)
+                    .foregroundColor(.secondary)
+            }
+            .padding(.horizontal)
+
             // MARK: v1.6.16 — background keep-alive
             VStack(alignment: .leading, spacing: 4) {
                 Toggle("Tetap jalan di latar belakang", isOn: $backgroundKeepAlive)

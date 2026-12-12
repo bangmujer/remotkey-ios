@@ -854,6 +854,16 @@ def clipboard_sync_loop(conn, send_lock, stop_event, state):
     echoed straight back to that same iPhone."""
     while not stop_event.is_set():
         if state.get("enabled"):
+            # v1.10.0: a file copy on the Mac is not text — pbpaste
+            # can return the file path, and pushing that would wipe
+            # a file the iPhone just received. Skip while files are
+            # on the pasteboard (manual Ambil File handles those).
+            if mac_pasteboard_has_files():
+                text, err = read_mac_clipboard()
+                if err is None:
+                    state["last"] = text
+                stop_event.wait(2)
+                continue
             text, err = read_mac_clipboard()
             if err is None and text and text != state.get("last"):
                 if len(text.encode("utf-8")) <= 256 * 1024:
@@ -886,6 +896,211 @@ def set_mac_clipboard(text):
         return str(exc)
 
 
+# --- v1.10.0: manual file/photo clipboard (both directions) ---------------
+# The app's "Kirim File" / "Ambil File" buttons move files and photos
+# between the iPhone pasteboard and the Mac pasteboard, one explicit
+# tap at a time (the user chose manual over auto-sync for files, so a
+# huge copy never floods the socket by surprise). Wire format, both
+# directions: file_begin {id,name,size,uti,sha256,index,count} then
+# file_chunk {id,data:base64} lines (192 KB raw each), then
+# file_end {id}; the receiver answers file_ack / file_error.
+# 100 MB cap per file, SHA-256 verified before the pasteboard is set.
+
+FILE_MAX_BYTES = 100 * 1024 * 1024
+FILE_CHUNK_BYTES = 192 * 1024
+FILE_INBOX_DIR = os.path.expanduser("~/Downloads/RemoteKey")
+
+# Extension -> UTI for files the Mac sends to the iPhone. Anything
+# unknown travels as public.data; the filename (with extension) is
+# what Files on iOS mostly cares about.
+EXT_TO_UTI = {
+    "png": "public.png", "jpg": "public.jpeg", "jpeg": "public.jpeg",
+    "heic": "public.heic", "heif": "public.heif", "gif": "com.compuserve.gif",
+    "tiff": "public.tiff", "tif": "public.tiff", "webp": "org.webmproject.webp",
+    "mp4": "public.mpeg-4", "mov": "com.apple.quicktime-movie",
+    "m4v": "com.apple.m4v-video", "mp3": "public.mp3", "m4a": "com.apple.m4a-audio",
+    "wav": "com.microsoft.waveform-audio", "pdf": "com.adobe.pdf",
+    "txt": "public.plain-text", "md": "net.daringfireball.markdown",
+    "zip": "public.zip-archive", "doc": "com.microsoft.word.doc",
+    "docx": "org.openxmlformats.wordprocessingml.document",
+    "xls": "com.microsoft.excel.xls",
+    "xlsx": "org.openxmlformats.spreadsheetml.sheet",
+    "ppt": "com.microsoft.powerpoint.ppt",
+    "pptx": "org.openxmlformats.presentationml.presentation",
+}
+IMAGE_EXTS = {"png", "jpg", "jpeg", "heic", "heif", "gif", "tiff", "tif", "webp"}
+
+
+def _pasteboard():
+    from AppKit import NSPasteboard
+    return NSPasteboard.generalPasteboard()
+
+
+def mac_pasteboard_has_files():
+    """True when the Mac pasteboard holds file URLs (Finder copy).
+    The text auto-sync loop checks this: pbpaste on a file copy can
+    return the file path as text, and pushing that to the iPhone
+    would overwrite a just-received file on its pasteboard."""
+    if not HAS_APPKIT:
+        return False
+    try:
+        types = _pasteboard().types() or []
+        return "public.file-url" in types or "NSFilenamesPboardType" in types
+    except Exception:  # noqa: BLE001
+        return False
+
+
+def read_mac_pasteboard_files():
+    """Files/images on the Mac pasteboard as [(name, path_or_None,
+    data_or_None, uti)]. File URLs win; otherwise a raw image
+    (screenshot copy, Preview copy) becomes one foto.* entry.
+    Returns (entries, error)."""
+    if not HAS_APPKIT:
+        return [], "AppKit tidak tersedia di server (update server dulu)"
+    try:
+        import urllib.parse
+        pb = _pasteboard()
+        entries = []
+        for item in pb.pasteboardItems() or []:
+            url_str = item.stringForType_("public.file-url")
+            if not url_str:
+                continue
+            path = urllib.parse.unquote(
+                urllib.parse.urlparse(str(url_str)).path)
+            if path and os.path.isfile(path):
+                ext = os.path.splitext(path)[1].lstrip(".").lower()
+                entries.append((os.path.basename(path), path, None,
+                                EXT_TO_UTI.get(ext, "public.data")))
+        if entries:
+            return entries, None
+        # No files — maybe a raw image on the pasteboard.
+        for uti, name in (("public.png", "foto.png"),
+                          ("public.jpeg", "foto.jpg"),
+                          ("public.tiff", "foto.png")):
+            data = pb.dataForType_(uti)
+            if data is None or len(data) == 0:
+                continue
+            raw = bytes(data)
+            if uti == "public.tiff":
+                # iOS apps paste PNG far more reliably than TIFF.
+                from AppKit import NSBitmapImageRep
+                rep = NSBitmapImageRep.imageRepWithData_(data)
+                png = rep.representationUsingType_properties_(4, None) \
+                    if rep is not None else None
+                if png is None:
+                    continue
+                raw = bytes(png)
+                uti = "public.png"
+            return [(name, None, raw, uti)], None
+        return [], None
+    except Exception as exc:  # noqa: BLE001
+        return [], str(exc)
+
+
+def set_mac_pasteboard_files(paths):
+    """Put received files on the Mac pasteboard so Cmd+V pastes them
+    (Finder gets real files; image files also carry their image
+    data, so chat/document apps paste the picture). Returns an
+    error string or None."""
+    if not HAS_APPKIT:
+        return "AppKit tidak tersedia di server (update server dulu)"
+    try:
+        from AppKit import NSPasteboardItem
+        from Foundation import NSURL, NSData
+        items = []
+        for path in paths:
+            item = NSPasteboardItem.alloc().init()
+            url = NSURL.fileURLWithPath_(path)
+            item.setString_forType_(str(url.absoluteString()),
+                                    "public.file-url")
+            ext = os.path.splitext(path)[1].lstrip(".").lower()
+            if ext in IMAGE_EXTS:
+                with open(path, "rb") as fh:
+                    raw = fh.read()
+                item.setData_forType_(
+                    NSData.dataWithBytes_length_(raw, len(raw)),
+                    EXT_TO_UTI.get(ext, "public.data"))
+            items.append(item)
+        pb = _pasteboard()
+        pb.clearContents()
+        if not pb.writeObjects_(items):
+            return "gagal menulis pasteboard Mac"
+        return None
+    except Exception as exc:  # noqa: BLE001
+        return str(exc)
+
+
+def send_mac_files(send_json):
+    """Answer file_get: stream every file/image on the Mac
+    pasteboard to the iPhone. Runs in its own thread so the
+    client's message loop (ping, keys) stays responsive."""
+    import base64
+    import hashlib
+    import uuid
+    entries, err = read_mac_pasteboard_files()
+    if err:
+        send_json({"type": "file_error", "message": err})
+        return
+    if not entries:
+        send_json({"type": "file_error",
+                   "message": "Clipboard Mac tidak ada file/foto — "
+                              "copy dulu di Finder"})
+        return
+    sendable = []
+    for name, path, data, uti in entries:
+        size = len(data) if data is not None else os.path.getsize(path)
+        if size > FILE_MAX_BYTES:
+            send_json({"type": "file_error",
+                       "message": f"{name} terlalu besar "
+                                  f"({size // (1024 * 1024)} MB, "
+                                  f"maks 100 MB)"})
+            continue
+        sendable.append((name, path, data, uti, size))
+    for index, (name, path, data, uti, size) in enumerate(sendable):
+        fid = uuid.uuid4().hex
+        digest = hashlib.sha256()
+        if data is not None:
+            digest.update(data)
+        else:
+            with open(path, "rb") as fh:
+                for block in iter(lambda: fh.read(1024 * 1024), b""):
+                    digest.update(block)
+        send_json({"type": "file_begin", "id": fid, "name": name,
+                   "size": size, "uti": uti,
+                   "sha256": digest.hexdigest(),
+                   "index": index, "count": len(sendable)})
+        if data is not None:
+            blocks = [data[i:i + FILE_CHUNK_BYTES]
+                      for i in range(0, len(data), FILE_CHUNK_BYTES)]
+            for block in blocks:
+                send_json({"type": "file_chunk", "id": fid,
+                           "data": base64.b64encode(block).decode()})
+        else:
+            with open(path, "rb") as fh:
+                for block in iter(lambda: fh.read(FILE_CHUNK_BYTES), b""):
+                    send_json({"type": "file_chunk", "id": fid,
+                               "data": base64.b64encode(block).decode()})
+        send_json({"type": "file_end", "id": fid})
+        print(f"[file] sent {name} ({size} bytes) to iPhone", flush=True)
+
+
+def _safe_inbox_path(name):
+    """Destination for a received file: ~/Downloads/RemoteKey with
+    the sender's basename (never a path), de-duplicated."""
+    base = os.path.basename(str(name)).strip() or "file"
+    base = base.replace("/", "_").replace("\\", "_")
+    if base in (".", ".."):
+        base = "file"
+    os.makedirs(FILE_INBOX_DIR, exist_ok=True)
+    stem, ext = os.path.splitext(base)
+    candidate = os.path.join(FILE_INBOX_DIR, base)
+    n = 1
+    while os.path.exists(candidate):
+        candidate = os.path.join(FILE_INBOX_DIR, f"{stem}-{n}{ext}")
+        n += 1
+    return candidate
+
+
 def handle_client(conn, addr, injector, saved_token, pair_code):
     print(f"[+] client {addr}")
     # v1.6.7: disable Nagle — small trackpad moves must not wait for
@@ -906,6 +1121,11 @@ def handle_client(conn, addr, injector, saved_token, pair_code):
     # v1.6.15: "last" is the last Mac clipboard text pushed to this
     # client (or set by it via clipboard_set) — the echo guard.
     clipboard_state = {"enabled": False, "last": None}
+    # v1.10.0: incoming file transfers from the iPhone, by id.
+    # "batch" collects finished paths until the last file of a
+    # multi-file copy lands, then the pasteboard is set once.
+    incoming_files = {}
+    file_batch = {"paths": [], "expected": 0}
     # v1.6.6: one-line JSON replies (ack / debug_status).
     def send_json(obj):
         with send_lock:
@@ -997,7 +1217,7 @@ def handle_client(conn, addr, injector, saved_token, pair_code):
                 SERVER_STATS["messages"] += 1
                 SERVER_STATS["last_message"] = (
                     f"{mtype} {time.strftime('%H:%M:%S')}")
-            if mtype not in ("mouse_move", "scroll", "ping"):
+            if mtype not in ("mouse_move", "scroll", "ping", "file_chunk"):
                 print(f"[msg] {mtype} from {addr[0]}", flush=True)
 
             if mtype == "key":
@@ -1175,10 +1395,90 @@ def handle_client(conn, addr, injector, saved_token, pair_code):
                            {"type": "clipboard", "text": "", "error": err})
                 with send_lock:
                     conn.sendall((json.dumps(payload) + "\n").encode())
+            elif mtype == "file_get":
+                # v1.10.0: "Ambil File" — stream the Mac pasteboard's
+                # files/image to the iPhone (own thread, see
+                # send_mac_files).
+                threading.Thread(target=send_mac_files,
+                                 args=(send_json,), daemon=True).start()
+            elif mtype == "file_begin":
+                # v1.10.0: "Kirim File" from the iPhone starts here.
+                import hashlib
+                fid = str(msg.get("id", ""))
+                size = int(msg.get("size", 0))
+                if size > FILE_MAX_BYTES:
+                    send_json({"type": "file_error", "id": fid,
+                               "message": "file terlalu besar "
+                                          "(maks 100 MB)"})
+                    continue
+                path = _safe_inbox_path(msg.get("name", "file"))
+                incoming_files[fid] = {
+                    "name": os.path.basename(path), "path": path,
+                    "size": size, "sha256": str(msg.get("sha256", "")),
+                    "received": 0, "hash": hashlib.sha256(),
+                    "fh": open(path, "wb"),
+                    "index": int(msg.get("index", 0)),
+                    "count": int(msg.get("count", 1)),
+                }
+                if incoming_files[fid]["index"] == 0:
+                    file_batch = {"paths": [],
+                                  "expected": incoming_files[fid]["count"]}
+            elif mtype == "file_chunk":
+                import base64
+                entry = incoming_files.get(str(msg.get("id", "")))
+                if entry is not None:
+                    try:
+                        raw = base64.b64decode(msg.get("data", ""))
+                    except Exception:  # noqa: BLE001
+                        raw = b""
+                    entry["fh"].write(raw)
+                    entry["hash"].update(raw)
+                    entry["received"] += len(raw)
+            elif mtype == "file_end":
+                fid = str(msg.get("id", ""))
+                entry = incoming_files.pop(fid, None)
+                if entry is None:
+                    continue
+                entry["fh"].close()
+                ok = (entry["received"] == entry["size"]
+                      and entry["hash"].hexdigest() == entry["sha256"])
+                if not ok:
+                    try:
+                        os.remove(entry["path"])
+                    except OSError:
+                        pass
+                    send_json({"type": "file_error", "id": fid,
+                               "message": f"{entry['name']} rusak di "
+                                          f"jalan (hash tidak cocok)"})
+                    continue
+                file_batch["paths"].append(entry["path"])
+                print(f"[file] received {entry['name']} "
+                      f"({entry['size']} bytes) from iPhone",
+                      flush=True)
+                if len(file_batch["paths"]) >= file_batch["expected"]:
+                    err = set_mac_pasteboard_files(file_batch["paths"])
+                    file_batch = {"paths": [], "expected": 0}
+                    if err:
+                        send_json({"type": "file_error", "id": fid,
+                                   "message": err})
+                        continue
+                send_json({"type": "file_ack", "id": fid,
+                           "name": entry["name"]})
+            elif mtype in ("file_ack", "file_error"):
+                # v1.10.0: the iPhone confirming a Mac -> iPhone file
+                # landed (or not). Nothing to do but log it.
+                print(f"[file] {mtype} from iPhone: "
+                      f"{msg.get('name') or msg.get('message') or ''}",
+                      flush=True)
     except (ConnectionResetError, BrokenPipeError, OSError):
         pass
     finally:
         stop_event.set()
+        for entry in incoming_files.values():
+            try:
+                entry["fh"].close()
+            except Exception:  # noqa: BLE001
+                pass
         with STATS_LOCK:
             SERVER_STATS["clients"] -= 1
         injector.release_all()

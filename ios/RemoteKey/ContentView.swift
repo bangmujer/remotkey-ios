@@ -177,6 +177,30 @@ struct ContentView: View {
                                 .foregroundColor(.secondary)
                         }
 
+                        // v1.10.0: manual file/photo clipboard — copy
+                        // a file/photo in Files/Photos, tap Kirim File,
+                        // then Cmd+V on the Mac; copy a file in Finder,
+                        // tap Ambil File, then long-press Paste here.
+                        HStack(spacing: 10) {
+                            MediaKeyButton(systemName: "arrow.up.doc", label: "Kirim File") {
+                                UIImpactFeedbackGenerator(style: .light).impactOccurred()
+                                transport.sendPasteboardFilesToMac()
+                            }
+                            MediaKeyButton(systemName: "arrow.down.doc.fill", label: "Ambil File") {
+                                UIImpactFeedbackGenerator(style: .light).impactOccurred()
+                                transport.requestMacFiles()
+                            }
+                        }
+                        .disabled(!transport.isConnected || transport.fileBusy)
+                        .padding(.horizontal)
+                        if !transport.fileStatus.isEmpty {
+                            Text(transport.fileStatus)
+                                .font(.caption)
+                                .foregroundColor(.secondary)
+                                .multilineTextAlignment(.center)
+                                .padding(.horizontal)
+                        }
+
                         // v1.6.1: chip geser, BUKAN segmented picker — 6 tab
                         // tidak muat di segmented picker iPhone, labelnya
                         // kepotong ("Trackp…", "Keybo…", "Shortc…").

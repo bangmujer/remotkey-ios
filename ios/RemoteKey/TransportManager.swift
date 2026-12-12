@@ -4,6 +4,8 @@ import Combine
 import UIKit
 import AVFoundation
 import BackgroundTasks
+import CryptoKit
+import UniformTypeIdentifiers
 
 /// Transport layer: ONE app, TWO paths, auto or manual.
 ///
@@ -62,6 +64,11 @@ final class TransportManager: NSObject, ObservableObject {
     @Published var screenshotError: String?
     /// v1.6.0: isi clipboard Mac (tombol Ambil di layar Remote).
     @Published var macClipboard: String?
+    /// v1.10.0: manual file/photo clipboard — progress + result line
+    /// shown under the Kirim File / Ambil File buttons, and whether
+    /// a transfer is running (buttons disabled meanwhile).
+    @Published var fileStatus = ""
+    @Published var fileBusy = false
 
     /// v1.6.17: apakah Mac sedang di kolom teks yang bisa diedit
     /// (dicek server tiap 2 detik via Accessibility API).
@@ -300,6 +307,354 @@ final class TransportManager: NSObject, ObservableObject {
         guard text != lastClipboardText else { return }
         lastClipboardText = text
         send(.clipboardSet(text: text))
+    }
+
+    // MARK: - v1.10.0 Manual file/photo clipboard
+    //
+    // The user chose MANUAL for files (auto stays text-only): tap
+    // "Kirim File" to push whatever file/photo is on the iPhone
+    // pasteboard (copied in Files/Photos/…) to the Mac pasteboard,
+    // tap "Ambil File" to pull the Mac pasteboard's files/image
+    // onto the iPhone pasteboard. Wire format (both directions):
+    // file_begin {id,name,size,uti,sha256,index,count}, then
+    // file_chunk {id,data:base64} lines (192 KB raw), then
+    // file_end {id}; the receiver answers file_ack / file_error.
+    // 100 MB cap per file, SHA-256 verified before the pasteboard
+    // is set. Multi-file copies travel sequentially as one batch;
+    // the pasteboard is written once the whole batch lands.
+
+    private static let fileMaxBytes = 100 * 1024 * 1024
+    private static let fileChunkBytes = 192 * 1024
+
+    private struct OutgoingFile {
+        let id: String
+        let name: String
+        let uti: String
+        let url: URL
+        let size: Int
+        let sha256: String
+    }
+
+    private struct IncomingFile {
+        let name: String
+        let uti: String
+        let size: Int
+        let sha256: String
+        let url: URL
+        var received = 0
+        var hasher = SHA256()
+        var handle: FileHandle?
+    }
+
+    private var pendingFileAcks: Set<String> = []
+    private var sentFileNames: [String] = []
+    private var incomingFiles: [String: IncomingFile] = [:]
+    private var incomingBatch: [(name: String, uti: String, url: URL)] = []
+    private var incomingExpected = 0
+    private var fileWatchdog: DispatchWorkItem?
+
+    private func sendJSON(_ dict: [String: Any]) {
+        guard let data = try? JSONSerialization.data(withJSONObject: dict),
+              let line = String(data: data, encoding: .utf8) else { return }
+        sendRaw(line + "\n")
+    }
+
+    /// Old servers ignore file messages entirely — if nothing comes
+    /// back, say so instead of spinning forever.
+    private func armFileWatchdog(seconds: TimeInterval = 8) {
+        fileWatchdog?.cancel()
+        let work = DispatchWorkItem { [weak self] in
+            guard let self = self, self.fileBusy else { return }
+            self.fileBusy = false
+            self.pendingFileAcks = []
+            self.fileStatus = "Tidak ada balasan — server belum mendukung file, update server via one-liner di README"
+        }
+        fileWatchdog = work
+        DispatchQueue.main.asyncAfter(deadline: .now() + seconds, execute: work)
+    }
+
+    private func finishFileTransfer(_ message: String) {
+        fileWatchdog?.cancel()
+        fileBusy = false
+        fileStatus = message
+    }
+
+    private static func sha256Hex(ofFileAt url: URL) -> String? {
+        guard let handle = try? FileHandle(forReadingFrom: url) else { return nil }
+        defer { try? handle.close() }
+        var hasher = SHA256()
+        while let block = try? handle.read(upToCount: 1024 * 1024),
+              !block.isEmpty {
+            hasher.update(data: block)
+        }
+        return hasher.finalize().map { String(format: "%02x", $0) }.joined()
+    }
+
+    /// "Kirim File": read file/photo items off the iPhone
+    /// pasteboard and stream them to the Mac.
+    func sendPasteboardFilesToMac() {
+        guard isConnected, !fileBusy else { return }
+        // One candidate per pasteboard item: the most specific
+        // registered type that is data/image/movie/audio — never
+        // plain text or a bare URL (those are the text sync's job).
+        var candidates: [(provider: NSItemProvider, typeID: String)] = []
+        for provider in UIPasteboard.general.itemProviders {
+            let chosen = provider.registeredTypeIdentifiers.first { id in
+                guard let ut = UTType(id) else { return false }
+                if ut.conforms(to: .plainText) || ut.conforms(to: .url) {
+                    return false
+                }
+                return ut.conforms(to: .data) || ut.conforms(to: .image)
+                    || ut.conforms(to: .movie) || ut.conforms(to: .audio)
+            }
+            if let chosen = chosen {
+                candidates.append((provider, chosen))
+            }
+        }
+        guard !candidates.isEmpty else {
+            fileStatus = "Clipboard iPhone tidak ada file/foto — copy dulu di Files atau Photos"
+            return
+        }
+        fileBusy = true
+        fileStatus = "Menyiapkan file…"
+        armFileWatchdog(seconds: 20)
+        // Materialize every item to a temp file first (the load
+        // completion's URL dies when the handler returns), then
+        // send the batch sequentially.
+        var prepared: [OutgoingFile] = []
+        var skipped: [String] = []
+        func prepareNext(_ index: Int) {
+            guard index < candidates.count else {
+                DispatchQueue.main.async { [weak self] in
+                    guard let self = self else { return }
+                    if prepared.isEmpty {
+                        self.finishFileTransfer(skipped.first
+                            ?? "Clipboard iPhone tidak ada file/foto")
+                        return
+                    }
+                    self.sentFileNames = prepared.map { $0.name }
+                    self.pendingFileAcks = Set(prepared.map { $0.id })
+                    self.sendOutgoing(prepared, at: 0)
+                }
+                return
+            }
+            let (provider, typeID) = candidates[index]
+            provider.loadFileRepresentation(forTypeIdentifier: typeID) { url, _ in
+                defer { prepareNext(index + 1) }
+                guard let url = url,
+                      let size = ((try? FileManager.default
+                        .attributesOfItem(atPath: url.path))?[.size]
+                        as? NSNumber)?.intValue
+                else { return }
+                // Filename: the provider's suggested name, with an
+                // extension from the type when it has none.
+                var name = provider.suggestedName ?? "file"
+                if (name as NSString).pathExtension.isEmpty,
+                   let ext = UTType(typeID)?.preferredFilenameExtension {
+                    name += "." + ext
+                }
+                guard size <= Self.fileMaxBytes else {
+                    skipped.append("\(name) terlalu besar (\(size / (1024 * 1024)) MB, maks 100 MB)")
+                    return
+                }
+                let tmp = FileManager.default.temporaryDirectory
+                    .appendingPathComponent("rk-out-\(UUID().uuidString)-\(name)")
+                guard (try? FileManager.default.copyItem(at: url, to: tmp)) != nil,
+                      let hash = Self.sha256Hex(ofFileAt: tmp) else { return }
+                prepared.append(OutgoingFile(
+                    id: UUID().uuidString, name: name, uti: typeID,
+                    url: tmp, size: size, sha256: hash))
+            }
+        }
+        prepareNext(0)
+    }
+
+    private func sendOutgoing(_ files: [OutgoingFile], at index: Int) {
+        guard index < files.count else {
+            armFileWatchdog()  // now waiting for the acks
+            return
+        }
+        let file = files[index]
+        fileStatus = "Mengirim \(file.name)…"
+        sendJSON(["type": "file_begin", "id": file.id, "name": file.name,
+                  "size": file.size, "uti": file.uti,
+                  "sha256": file.sha256,
+                  "index": index, "count": files.count])
+        guard let handle = try? FileHandle(forReadingFrom: file.url) else {
+            sendJSON(["type": "file_end", "id": file.id])
+            sendOutgoing(files, at: index + 1)
+            return
+        }
+        var sent = 0
+        func sendNextChunk() {
+            guard let block = try? handle.read(upToCount: Self.fileChunkBytes),
+                  !block.isEmpty else {
+                try? handle.close()
+                try? FileManager.default.removeItem(at: file.url)
+                sendJSON(["type": "file_end", "id": file.id])
+                sendOutgoing(files, at: index + 1)
+                return
+            }
+            sent += block.count
+            if file.size > 0 {
+                fileStatus = "Mengirim \(file.name) \(sent * 100 / file.size)%"
+            }
+            // Paced: wait for the socket to take each chunk before
+            // queueing the next, so a 100 MB file never buffers
+            // whole in memory.
+            sendRawPaced(JSONSerialization.line(
+                ["type": "file_chunk", "id": file.id,
+                 "data": block.base64EncodedString()])) {
+                DispatchQueue.main.async { sendNextChunk() }
+            }
+        }
+        sendNextChunk()
+    }
+
+    /// "Ambil File": ask the server for the Mac pasteboard's
+    /// files/image; they arrive as file_begin/chunk/end.
+    func requestMacFiles() {
+        guard isConnected, !fileBusy else { return }
+        fileBusy = true
+        fileStatus = "Meminta file dari Mac…"
+        incomingBatch = []
+        incomingExpected = 0
+        armFileWatchdog()
+        sendJSON(["type": "file_get"])
+    }
+
+    private func handleFileBegin(_ obj: [String: Any]) {
+        guard let id = obj["id"] as? String,
+              let name = obj["name"] as? String,
+              let size = obj["size"] as? Int else { return }
+        armFileWatchdog(seconds: 20)
+        fileBusy = true
+        let uti = obj["uti"] as? String ?? "public.data"
+        let count = obj["count"] as? Int ?? 1
+        if (obj["index"] as? Int ?? 0) == 0 {
+            incomingBatch = []
+            incomingExpected = count
+        }
+        // Received files live in Application Support (not tmp): the
+        // pasteboard provider reads the file lazily when the user
+        // pastes, possibly long after the transfer.
+        let dir = FileManager.default.urls(
+            for: .applicationSupportDirectory, in: .userDomainMask)[0]
+            .appendingPathComponent("RemoteKeyInbox", isDirectory: true)
+        try? FileManager.default.createDirectory(
+            at: dir, withIntermediateDirectories: true)
+        pruneFileInbox(dir)
+        var dest = dir.appendingPathComponent(
+            (name as NSString).lastPathComponent)
+        var n = 1
+        while FileManager.default.fileExists(atPath: dest.path) {
+            let stem = (name as NSString).deletingPathExtension
+            let ext = (name as NSString).pathExtension
+            dest = dir.appendingPathComponent(
+                ext.isEmpty ? "\(stem)-\(n)" : "\(stem)-\(n).\(ext)")
+            n += 1
+        }
+        FileManager.default.createFile(atPath: dest.path, contents: nil)
+        var entry = IncomingFile(
+            name: name, uti: uti, size: size,
+            sha256: obj["sha256"] as? String ?? "", url: dest)
+        entry.handle = try? FileHandle(forWritingTo: dest)
+        incomingFiles[id] = entry
+        fileStatus = "Menerima \(name)…"
+    }
+
+    private func handleFileChunk(_ obj: [String: Any]) {
+        guard let id = obj["id"] as? String,
+              var entry = incomingFiles[id],
+              let b64 = obj["data"] as? String,
+              let raw = Data(base64Encoded: b64) else { return }
+        entry.handle?.write(raw)
+        entry.hasher.update(data: raw)
+        entry.received += raw.count
+        incomingFiles[id] = entry
+        armFileWatchdog(seconds: 20)
+        if entry.size > 0 {
+            fileStatus = "Menerima \(entry.name) \(entry.received * 100 / entry.size)%"
+        }
+    }
+
+    private func handleFileEnd(_ obj: [String: Any]) {
+        guard let id = obj["id"] as? String,
+              var entry = incomingFiles.removeValue(forKey: id)
+        else { return }
+        try? entry.handle?.close()
+        entry.handle = nil
+        let hash = entry.hasher.finalize()
+            .map { String(format: "%02x", $0) }.joined()
+        guard entry.received == entry.size, hash == entry.sha256 else {
+            try? FileManager.default.removeItem(at: entry.url)
+            sendJSON(["type": "file_error", "id": id,
+                      "message": "\(entry.name) rusak di jalan"])
+            finishFileTransfer("\(entry.name) rusak di jalan (hash tidak cocok) — coba lagi")
+            return
+        }
+        incomingBatch.append((entry.name, entry.uti, entry.url))
+        sendJSON(["type": "file_ack", "id": id, "name": entry.name])
+        guard incomingBatch.count >= incomingExpected else { return }
+        // Whole batch landed: write the pasteboard once, one
+        // provider per file, so multi-file paste works in Files.
+        let providers = incomingBatch.map { file -> NSItemProvider in
+            let provider = NSItemProvider()
+            provider.suggestedName = file.name
+            let url = file.url
+            provider.registerFileRepresentation(
+                forTypeIdentifier: file.uti,
+                fileOptions: [], visibility: .all) { completion in
+                completion(url, false, nil)
+                return Progress(totalUnitCount: 1)
+            }
+            return provider
+        }
+        UIPasteboard.general.itemProviders = providers
+        let names = incomingBatch.map { $0.name }.joined(separator: ", ")
+        incomingBatch = []
+        incomingExpected = 0
+        finishFileTransfer("Diterima dari Mac: \(names) — tekan lama → Tempel")
+    }
+
+    private func handleFileAck(_ obj: [String: Any]) {
+        guard let id = obj["id"] as? String else { return }
+        pendingFileAcks.remove(id)
+        armFileWatchdog()
+        if pendingFileAcks.isEmpty, fileBusy {
+            finishFileTransfer(
+                "Terkirim ke Mac: \(sentFileNames.joined(separator: ", ")) — ⌘V di Mac")
+        }
+    }
+
+    private func handleFileError(_ obj: [String: Any]) {
+        let message = obj["message"] as? String ?? "Transfer file gagal"
+        if let id = obj["id"] as? String {
+            pendingFileAcks.remove(id)
+            if !pendingFileAcks.isEmpty {
+                fileStatus = message
+                armFileWatchdog()
+                return
+            }
+        }
+        finishFileTransfer(message)
+    }
+
+    /// Keep the inbox from growing forever: drop files older than
+    /// a week whenever a new one arrives.
+    private func pruneFileInbox(_ dir: URL) {
+        let cutoff = Date().addingTimeInterval(-7 * 24 * 3600)
+        let items = (try? FileManager.default.contentsOfDirectory(
+            at: dir, includingPropertiesForKeys: [.contentModificationDateKey]))
+            ?? []
+        for item in items {
+            let modified = (try? item.resourceValues(
+                forKeys: [.contentModificationDateKey]))?
+                .contentModificationDate
+            if let modified = modified, modified < cutoff {
+                try? FileManager.default.removeItem(at: item)
+            }
+        }
     }
 
     // MARK: - v1.6.16 Background operation
@@ -608,6 +963,19 @@ final class TransportManager: NSObject, ObservableObject {
     func disconnect(silent: Bool = false, manual: Bool = false) {
         if manual { autoReconnect = false } // user sengaja putus = berhenti mencari
         if isConnected { send(.releaseAll) }
+        // v1.10.0: a dropped socket kills any file transfer with it.
+        fileWatchdog?.cancel()
+        if fileBusy {
+            fileBusy = false
+            fileStatus = "Transfer file terputus — koneksi ke Mac hilang"
+        }
+        pendingFileAcks = []
+        for entry in incomingFiles.values {
+            try? entry.handle?.close()
+        }
+        incomingFiles = [:]
+        incomingBatch = []
+        incomingExpected = 0
         connection?.cancel()
         connection = nil
         for conn in parallelConnections { conn.cancel() }
@@ -630,10 +998,25 @@ final class TransportManager: NSObject, ObservableObject {
         messagesSent += 1
         // v1.6.6: log every send except the mouse/scroll firehose —
         // the Debug tab shows exactly what left the phone.
-        if !line.contains("\"mouse_move\"") && !line.contains("\"scroll\"") {
+        // v1.10.0: file chunks are a firehose too.
+        if !line.contains("\"mouse_move\"") && !line.contains("\"scroll\"")
+            && !line.contains("\"file_chunk\"") {
             log("→ " + String(line.trimmingCharacters(in: .whitespacesAndNewlines).prefix(100)))
         }
         conn.send(content: data, completion: .contentProcessed({ _ in }))
+    }
+
+    /// v1.10.0: paced send for file chunks — the completion fires
+    /// when the socket has taken the bytes, so the next chunk is
+    /// only queued then (bounded memory on huge files).
+    private func sendRawPaced(_ line: String,
+                              completion: @escaping () -> Void) {
+        guard let conn = connection, let data = line.data(using: .utf8)
+        else { completion(); return }
+        messagesSent += 1
+        conn.send(content: data, completion: .contentProcessed { _ in
+            completion()
+        })
     }
 
     // MARK: - v1.6.6 Debug
@@ -751,7 +1134,8 @@ final class TransportManager: NSObject, ObservableObject {
               let type = obj["type"] as? String else { return }
         // v1.6.6: log every reply except the chatty ones (pong every
         // 15s, now_playing every 4s) — screenshot lines are truncated.
-        if type != "pong" && type != "now_playing" {
+        // v1.10.0: file chunks are chatty too.
+        if type != "pong" && type != "now_playing" && type != "file_chunk" {
             log("← " + String(line.prefix(120)))
         }
         switch type {
@@ -857,6 +1241,26 @@ final class TransportManager: NSObject, ObservableObject {
                 self?.macFrontApp = app
                 self?.macFocusRole = role
             }
+        case "file_begin":
+            DispatchQueue.main.async { [weak self] in
+                self?.handleFileBegin(obj)
+            }
+        case "file_chunk":
+            DispatchQueue.main.async { [weak self] in
+                self?.handleFileChunk(obj)
+            }
+        case "file_end":
+            DispatchQueue.main.async { [weak self] in
+                self?.handleFileEnd(obj)
+            }
+        case "file_ack":
+            DispatchQueue.main.async { [weak self] in
+                self?.handleFileAck(obj)
+            }
+        case "file_error":
+            DispatchQueue.main.async { [weak self] in
+                self?.handleFileError(obj)
+            }
         default:
             break
         }
@@ -877,6 +1281,15 @@ final class TransportManager: NSObject, ObservableObject {
         browser?.stop()
         bonjourServices.removeAll()
         startBonjour()
+    }
+}
+
+extension JSONSerialization {
+    /// v1.10.0: one JSON object as a protocol line (see PROTOCOL.md).
+    static func line(_ dict: [String: Any]) -> String {
+        guard let data = try? JSONSerialization.data(withJSONObject: dict),
+              let line = String(data: data, encoding: .utf8) else { return "" }
+        return line + "\n"
     }
 }
 
