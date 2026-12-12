@@ -621,6 +621,113 @@ def take_screenshot():
         shutil.rmtree(tmpdir, ignore_errors=True)
 
 
+def capture_frame_fast(max_width=1280, quality=0.55):
+    """v1.12.0: one live-stream frame, captured in-process.
+
+    CGDisplayCreateImage + NSBitmapImageRep JPEG encode is far
+    faster than forking screencapture+sips per frame, which is
+    what makes a realtime (video-like) stream possible. The
+    cursor is drawn manually because CGDisplayCreateImage does
+    not composite it. Returns (base64, None) or (None, error).
+    """
+    import base64
+    try:
+        import Quartz
+        from AppKit import (NSBitmapImageRep, NSCursor, NSEvent,
+                            NSImage, NSJPEGFileType,
+                            NSImageCompressionFactor)
+        from Foundation import NSMakeRect, NSMakeSize
+        cg_image = Quartz.CGDisplayCreateImage(
+            Quartz.CGMainDisplayID())
+        if cg_image is None:
+            return None, "CGDisplayCreateImage gagal (izin Screen Recording?)"
+        rep = NSBitmapImageRep.alloc().initWithCGImage_(cg_image)
+        src_w, src_h = rep.pixelsWide(), rep.pixelsHigh()
+        if src_w <= 0 or src_h <= 0:
+            return None, "frame kosong"
+        scale = min(1.0, max_width / float(src_w))
+        dst_w = max(1, int(src_w * scale))
+        dst_h = max(1, int(src_h * scale))
+        img = NSImage.alloc().initWithSize_(NSMakeSize(dst_w, dst_h))
+        img.lockFocus()
+        try:
+            rep.drawInRect_(NSMakeRect(0, 0, dst_w, dst_h))
+            # Cursor: NSEvent.mouseLocation is in points with the
+            # origin at the BOTTOM-left of the main screen; the
+            # image we are drawing into uses the same convention,
+            # so scale points -> pixels and offset by the hot spot.
+            try:
+                from AppKit import NSScreen
+                frame = NSScreen.mainScreen().frame()
+                loc = NSEvent.mouseLocation()
+                cursor = NSCursor.currentSystemCursor()
+                cimg = cursor.image()
+                hot = cursor.hotSpot()
+                cx = (loc.x / frame.size.width) * dst_w - hot.x * scale
+                cy = (loc.y / frame.size.height) * dst_h - \
+                    (cimg.size().height - hot.y) * scale
+                cimg.drawInRect_(NSMakeRect(
+                    cx, cy, cimg.size().width * scale,
+                    cimg.size().height * scale))
+            except Exception:  # noqa: BLE001 - cursor is cosmetic
+                pass
+        finally:
+            img.unlockFocus()
+        tiff = img.TIFFRepresentation()
+        out_rep = NSBitmapImageRep.imageRepWithData_(tiff)
+        jpeg = out_rep.representationUsingType_properties_(
+            NSJPEGFileType, {NSImageCompressionFactor: quality})
+        if jpeg is None:
+            return None, "encode JPEG gagal"
+        return base64.b64encode(bytes(jpeg)).decode("ascii"), None
+    except Exception as exc:  # noqa: BLE001
+        return None, str(exc)
+
+
+def screen_stream_loop(conn, send_lock, stop_event, stream_state):
+    """v1.12.0: push live frames while stream_state['enabled'].
+
+    Change detection: identical consecutive frames are skipped
+    (a static desktop costs ~nothing), but one frame per second
+    is always sent so viewers can tell the stream is alive.
+    Falls back to the slow screencapture path if the fast
+    capture is unavailable on this Mac.
+    """
+    import hashlib
+    last_hash = None
+    last_sent = 0.0
+    fast_ok = True
+    while not stop_event.is_set():
+        if not stream_state.get("enabled"):
+            time.sleep(0.2)
+            last_hash = None
+            continue
+        fps = min(15.0, max(1.0, float(stream_state.get("fps", 10))))
+        started = time.time()
+        if fast_ok:
+            data, err = capture_frame_fast()
+            if data is None:
+                fast_ok = False
+                print(f"[stream] capture cepat gagal ({err}), "
+                      "pakai screencapture", flush=True)
+        if not fast_ok:
+            data, err = take_screenshot()
+        if data:
+            digest = hashlib.md5(data.encode()).hexdigest()
+            if digest != last_hash or started - last_sent >= 1.0:
+                try:
+                    with send_lock:
+                        conn.sendall((json.dumps(
+                            {"type": "screenshot", "data": data,
+                             "live": True}) + "\n").encode())
+                    last_hash = digest
+                    last_sent = started
+                except OSError:
+                    return
+        elapsed = time.time() - started
+        time.sleep(max(0.01, 1.0 / fps - elapsed))
+
+
 def do_power(action):
     """lock / sleep / restart / shutdown. Returns error string or None."""
     try:
@@ -1121,6 +1228,9 @@ def handle_client(conn, addr, injector, saved_token, pair_code):
     # v1.6.15: "last" is the last Mac clipboard text pushed to this
     # client (or set by it via clipboard_set) — the echo guard.
     clipboard_state = {"enabled": False, "last": None}
+    # v1.12.0: live screen stream for this client (web relay
+    # viewers); toggled with {"type":"screen_stream","on":...}.
+    stream_state = {"enabled": False, "fps": 10}
     # v1.10.0: incoming file transfers from the iPhone, by id.
     # "batch" collects finished paths until the last file of a
     # multi-file copy lands, then the pasteboard is set once.
@@ -1209,6 +1319,10 @@ def handle_client(conn, addr, injector, saved_token, pair_code):
                 threading.Thread(target=clipboard_sync_loop,
                                  args=(conn, send_lock, stop_event,
                                        clipboard_state),
+                                 daemon=True).start()
+                threading.Thread(target=screen_stream_loop,
+                                 args=(conn, send_lock, stop_event,
+                                       stream_state),
                                  daemon=True).start()
 
             # v1.6.6: count every message + log the interesting ones,
@@ -1328,6 +1442,13 @@ def handle_client(conn, addr, injector, saved_token, pair_code):
                             "error": err or "gagal ambil screenshot"})
                 with send_lock:
                     conn.sendall((json.dumps(payload) + "\n").encode())
+            elif mtype == "screen_stream":
+                # v1.12.0: live video-like screen stream (web relay).
+                stream_state["enabled"] = bool(msg.get("on"))
+                if msg.get("fps"):
+                    stream_state["fps"] = msg["fps"]
+                print(f"[stream] {'ON' if stream_state['enabled'] else 'OFF'}"
+                      f" fps={stream_state['fps']}", flush=True)
             elif mtype == "power":
                 # v1.6.0: lock / sleep / restart / shutdown the Mac.
                 err = do_power(str(msg.get("action", "")))
@@ -1582,8 +1703,22 @@ def _relay_bridge_once(url, token):
         stop.set()
 
     threading.Thread(target=local_to_ws, daemon=True).start()
+
+    def ping_loop():
+        # v1.12.0: proactive keep-alive. Without it the relay
+        # connection dropped every ~30s while idle (observed in
+        # the VPS log on the first live test).
+        while not stop.is_set():
+            time.sleep(15)
+            try:
+                ws.ping()
+            except Exception:  # noqa: BLE001
+                stop.set()
+                return
+
+    threading.Thread(target=ping_loop, daemon=True).start()
     try:
-        ws.settimeout(30)
+        ws.settimeout(45)
         while not stop.is_set():
             try:
                 msg = ws.recv()
@@ -1597,9 +1732,19 @@ def _relay_bridge_once(url, token):
             # Relay bookkeeping stays here; protocol lines go to
             # the local server untouched.
             try:
-                if json.loads(msg).get("type") == "relay_welcome":
+                parsed = json.loads(msg)
+                if parsed.get("type") == "relay_welcome":
                     continue
-            except (json.JSONDecodeError, AttributeError):
+                if parsed.get("type") == "relay_viewers":
+                    # v1.12.0: someone is watching the web page ->
+                    # start the live stream; nobody -> stop it, so
+                    # an unwatched Mac captures nothing.
+                    count = int(parsed.get("count", 0))
+                    local.sendall((json.dumps(
+                        {"type": "screen_stream", "on": count > 0,
+                         "fps": 10}) + "\n").encode())
+                    continue
+            except (json.JSONDecodeError, AttributeError, ValueError):
                 continue
             local.sendall((msg.strip() + "\n").encode())
     finally:
