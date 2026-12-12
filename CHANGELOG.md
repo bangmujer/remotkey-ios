@@ -1,6 +1,11 @@
 # RemoteKey — Changelog
 
-Version history, newest first. The current version is **v1.12.1** (build 56).
+Version history, newest first. The current version is **v1.12.2** (build 57).
+
+## v1.12.2 — No more recursive mirror tunnel (2026-12-13)
+
+- **Opening the relay page on the Mac itself no longer shows the page inside the page inside the page.** The owner opened `/rk/` on the Mac and asked for the tunnel of nested captures to go away. The live capture now detects a window titled like the relay page ("RemoteKey — Kontrol Mac…") and captures only the windows **below** it (`CGWindowListCreateImage` + `kCGWindowListOptionOnScreenBelowWindow`), so the relay window is excluded from its own stream; everything else on the desktop still shows. The window search is cached for 2 s. No relay window on the Mac = plain full-display capture, unchanged.
+- Mac server update required (install one-liner + restart); relay page and app unchanged.
 
 ## v1.12.1 — Fullscreen button with auto-landscape on mobile (2026-12-13)
 

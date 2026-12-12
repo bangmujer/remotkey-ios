@@ -621,6 +621,54 @@ def take_screenshot():
         shutil.rmtree(tmpdir, ignore_errors=True)
 
 
+# v1.12.2: anti-mirror. If the relay page itself is open on the
+# Mac, a plain display capture shows the page showing the page
+# showing the page… (recursive tunnel). So when a window whose
+# title contains the relay page title exists, capture only the
+# windows BELOW it — the relay window (and anything above it)
+# is excluded and the tunnel disappears. Window search is
+# cached for 2s so it does not run on every frame.
+_RELAY_WINDOW_CACHE = {"at": 0.0, "window_id": None}
+
+
+def _relay_window_id(Quartz):
+    now = time.time()
+    if now - _RELAY_WINDOW_CACHE["at"] < 2.0:
+        return _RELAY_WINDOW_CACHE["window_id"]
+    found = None
+    try:
+        windows = Quartz.CGWindowListCopyWindowInfo(
+            Quartz.kCGWindowListOptionOnScreenOnly,
+            Quartz.kCGNullWindowID) or []
+        for win in windows:
+            name = win.get("kCGWindowName") or ""
+            if "RemoteKey" in name and "Kontrol Mac" in name:
+                found = win.get("kCGWindowNumber")
+                break
+    except Exception:  # noqa: BLE001 - fall back to full capture
+        found = None
+    _RELAY_WINDOW_CACHE["at"] = now
+    _RELAY_WINDOW_CACHE["window_id"] = found
+    return found
+
+
+def _capture_display_image(Quartz):
+    window_id = _relay_window_id(Quartz)
+    if window_id:
+        try:
+            bounds = Quartz.CGDisplayBounds(Quartz.CGMainDisplayID())
+            image = Quartz.CGWindowListCreateImage(
+                bounds,
+                Quartz.kCGWindowListOptionOnScreenBelowWindow,
+                window_id,
+                Quartz.kCGWindowImageDefault)
+            if image is not None:
+                return image
+        except Exception:  # noqa: BLE001
+            pass
+    return Quartz.CGDisplayCreateImage(Quartz.CGMainDisplayID())
+
+
 def capture_frame_fast(max_width=1280, quality=0.55):
     """v1.12.0: one live-stream frame, captured in-process.
 
@@ -637,8 +685,7 @@ def capture_frame_fast(max_width=1280, quality=0.55):
                             NSImage, NSJPEGFileType,
                             NSImageCompressionFactor)
         from Foundation import NSMakeRect, NSMakeSize
-        cg_image = Quartz.CGDisplayCreateImage(
-            Quartz.CGMainDisplayID())
+        cg_image = _capture_display_image(Quartz)
         if cg_image is None:
             return None, "CGDisplayCreateImage gagal (izin Screen Recording?)"
         rep = NSBitmapImageRep.alloc().initWithCGImage_(cg_image)
