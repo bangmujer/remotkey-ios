@@ -1,6 +1,11 @@
 # RemoteKey — Changelog
 
-Version history, newest first. The current version is **v1.13.4** (build 62).
+Version history, newest first. The current version is **v1.13.5** (build 63).
+
+## v1.13.5 — AirPods microphone format handled (2026-12-13)
+
+- Owner's observation: the built-in Mac microphone is fine, the crash follows the **AirPods mic**. Bluetooth HFP microphones deliver **int16 interleaved** buffers, while the built-in mic delivers float non-interleaved — the tap handler assumed float and read `floatChannelData` regardless. It now branches on the actual `commonFormat`/interleaving (float32, int16, int32; interleaved or not), logs the real format once (`[mac-mic] format mic: …`), and silently skips unknown formats instead of crashing.
+- Mac server update required; relay/page unchanged.
 
 ## v1.13.4 — Capture objects kept alive (2026-12-13)
 
