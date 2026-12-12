@@ -859,6 +859,36 @@ def _play_voice_afplay(raw_pcm):
         pass
 
 
+_MAC_AUDIO_DELEGATE_CLASS = None
+
+
+def _mac_audio_delegate():
+    """Instance delegate ScreenCaptureKit; kelasnya dibuat sekali."""
+    global _MAC_AUDIO_DELEGATE_CLASS
+    if _MAC_AUDIO_DELEGATE_CLASS is None:
+        from Foundation import NSObject
+
+        class RemoteKeyMacAudioDelegate(NSObject):
+            capture = None
+
+            def stream_didOutputSampleBuffer_ofType_(
+                    self, stream, sample_buffer, output_type):
+                if self.capture is not None:
+                    try:
+                        self.capture._handle(sample_buffer)
+                    except Exception:  # noqa: BLE001
+                        pass
+
+            def stream_didStopWithError_(self, stream, error):
+                print(f"[mac-audio] stream berhenti: {error}",
+                      flush=True)
+                if self.capture is not None:
+                    self.capture.stream = None
+
+        _MAC_AUDIO_DELEGATE_CLASS = RemoteKeyMacAudioDelegate
+    return _MAC_AUDIO_DELEGATE_CLASS.alloc().init()
+
+
 class _MacAudioCapture:
     """ScreenCaptureKit audio sistem -> callback PCM int16 16 kHz."""
 
@@ -873,24 +903,14 @@ class _MacAudioCapture:
             return
         try:
             import ScreenCaptureKit as SCK
-            from Foundation import NSObject
 
             capture = self
-
-            class Delegate(NSObject):
-                def stream_didOutputSampleBuffer_ofType_(
-                        self, stream, sample_buffer, output_type):
-                    try:
-                        capture._handle(sample_buffer)
-                    except Exception:  # noqa: BLE001
-                        pass
-
-                def stream_didStopWithError_(self, stream, error):
-                    print(f"[mac-audio] stream berhenti: {error}",
-                          flush=True)
-                    capture.stream = None
-
-            self.delegate = Delegate.alloc().init()
+            # v1.13.2: kelas delegate didefinisikan SEKALI saja.
+            # Mendefinisikannya ulang tiap start melempar
+            # "Delegate is overriding existing Objective-C class"
+            # (terlihat di log Mac pemilik, 2026-12-13).
+            self.delegate = _mac_audio_delegate()
+            self.delegate.capture = capture
 
             def content_ready(content, error):
                 if error is not None or content is None:
@@ -908,8 +928,10 @@ class _MacAudioCapture:
                     config.setChannelCount_(2)
                     config.setWidth_(2)
                     config.setHeight_(2)
-                    config.setMinimumFrameInterval_(
-                        __import__("Quartz").CMTimeMake(1, 1))
+                    # v1.13.2: tanpa setMinimumFrameInterval —
+                    # Quartz.CMTimeMake tidak ada di pyobjc ini
+                    # ("setup gagal: CMTimeMake" di log pemilik);
+                    # default-nya cukup untuk stream audio saja.
                     filt = SCK.SCContentFilter.alloc(
                     ).initWithDisplay_excludingWindows_(displays[0], [])
                     stream = SCK.SCStream.alloc(
