@@ -261,6 +261,21 @@ function connect() {
 connect();
 refreshBadges();
 
+// v1.14.1: link sekali pakai ?setpass=TOKEN -> atur password.
+(async () => {
+  const sp = new URLSearchParams(location.search).get('setpass');
+  if (!sp) return;
+  history.replaceState(null, '', location.pathname);
+  const pw = prompt('Atur password web RemoteKey (minimal 8 karakter):');
+  if (!pw) return;
+  const r = await fetch('/rk/api/set-password', { method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ token: sp, password: pw }) });
+  const d = await r.json().catch(() => ({}));
+  notice(r.ok ? 'Password tersimpan — sekarang login pakai password itu.'
+              : (d.error || 'Gagal mengatur password'));
+})();
+
 $('loginBtn').onclick = async () => {
   const r = await fetch('/rk/api/login', { method: 'POST',
     headers: { 'Content-Type': 'application/json' },

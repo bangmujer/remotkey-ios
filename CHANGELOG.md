@@ -1,6 +1,11 @@
 # RemoteKey — Changelog
 
-Version history, newest first. The current version is **v1.14.0** (build 64).
+Version history, newest first. The current version is **v1.14.1** (build 65).
+
+## v1.14.1 — One-time set-password link (2026-12-13)
+
+- The owner did not know the generated web password, so the relay gained a **one-time set-password link**: a token (stored only as a hash with a 30-minute expiry in `config.json`) opens the page with a prompt to choose a new web password; the token burns after one use. Generated on the VPS by the maintainer when needed; no standing reset endpoint.
+- Relay/page update only, already live on the VPS.
 
 ## v1.14.0 — Owner text overlay for viewers (2026-12-13)
 
