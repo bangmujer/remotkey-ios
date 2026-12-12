@@ -1103,15 +1103,70 @@ class _MacMicCapture:
         frames = int(buffer.frameLength())
         if frames <= 0 or rate <= 0 or channels <= 0:
             return
-        channel_data = buffer.floatChannelData()
-        if channel_data is None:
-            return
-        # Non-interleaved float32: satu pointer per kanal.
+        # v1.13.5: mic AirPods/headset Bluetooth (profil HFP)
+        # memberi format int16 interleaved, BUKAN float
+        # non-interleaved seperti mic bawaan — membaca
+        # floatChannelData pada format itu yang diduga membuat
+        # crash (pemilik: mic bawaan normal, AirPods crash).
+        # Tangani semua format umum secara eksplisit.
+        common = int(fmt.commonFormat())  # 1=f32 2=f64 3=i16 4=i32
+        interleaved = bool(fmt.isInterleaved())
+        if not getattr(self, "_fmt_logged", False):
+            self._fmt_logged = True
+            print(f"[mac-mic] format mic: rate={rate:.0f} "
+                  f"kanal={channels} common={common} "
+                  f"interleaved={interleaved}", flush=True)
         mono = [0.0] * frames
-        for ch in range(channels):
-            data = channel_data[ch]
+        if common == 1 and not interleaved:
+            channel_data = buffer.floatChannelData()
+            if channel_data is None:
+                return
+            for ch in range(channels):
+                data = channel_data[ch]
+                for i in range(frames):
+                    mono[i] += data[i] / channels
+        elif common == 1 and interleaved:
+            data = buffer.floatChannelData()[0]
             for i in range(frames):
-                mono[i] += data[i] / channels
+                total = 0.0
+                for ch in range(channels):
+                    total += data[i * channels + ch]
+                mono[i] = total / channels
+        elif common == 3:  # int16 (AirPods HFP)
+            raw = buffer.int16ChannelData()
+            if raw is None:
+                return
+            if interleaved:
+                data = raw[0]
+                for i in range(frames):
+                    total = 0.0
+                    for ch in range(channels):
+                        total += data[i * channels + ch]
+                    mono[i] = total / channels / 32768.0
+            else:
+                for ch in range(channels):
+                    data = raw[ch]
+                    for i in range(frames):
+                        mono[i] += data[i] / channels / 32768.0
+        elif common == 4:  # int32
+            raw = buffer.int32ChannelData()
+            if raw is None:
+                return
+            if interleaved:
+                data = raw[0]
+                for i in range(frames):
+                    total = 0.0
+                    for ch in range(channels):
+                        total += data[i * channels + ch]
+                    mono[i] = total / channels / 2147483648.0
+            else:
+                for ch in range(channels):
+                    data = raw[ch]
+                    for i in range(frames):
+                        mono[i] += (data[i] / channels
+                                    / 2147483648.0)
+        else:
+            return  # format tak dikenal: diam, jangan crash
         ratio = rate / 16000.0
         out_len = int(frames / ratio)
         out = array.array("h")
