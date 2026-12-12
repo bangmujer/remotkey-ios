@@ -463,6 +463,12 @@ final class KeyboardViewController: UIInputViewController {
         super.viewWillDisappear(animated)
         backspaceTimer?.invalidate()
         backspaceTimer = nil
+        // v1.9.4: drop the connection (and its retry cycle) when the
+        // keyboard goes away, so the next appearance starts from a
+        // clean state instead of inheriting a stale half-open
+        // socket or a scan poisoned by an earlier attempt.
+        // viewDidAppear reconnects.
+        transport.disconnect()
     }
 
     override func viewDidLayoutSubviews() {
@@ -1939,6 +1945,12 @@ final class KeyboardViewController: UIInputViewController {
         if !hasFullAccess {
             statusDot.backgroundColor = .kbDanger
             statusLabel.text = "Nyalakan Allow Full Access di Settings"
+        } else if transport.isScanning {
+            // v1.9.4: honest in-progress state — the USB scan is
+            // running (and retries every few seconds), it has not
+            // given up yet.
+            statusDot.backgroundColor = .kbSearching
+            statusLabel.text = "Mencari Mac via USB…"
         } else if !transport.hasPairedHost {
             statusDot.backgroundColor = .kbDanger
             // v1.6.20: with no saved server the keyboard scans the USB
