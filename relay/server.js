@@ -110,6 +110,7 @@ function loginRateLimited(ip) {
 // --- relay state -----------------------------------------------------
 let macSocket = null;              // the one Mac connection
 const webClients = new Set();      // {ws, authed}
+let overlayText = '';               // v1.14.0 teks untuk penonton
 let screenshotAwaitingSince = 0;
 let lastFrameAt = 0;               // v1.12.0 live-stream watchdog
 
@@ -186,6 +187,22 @@ function fromWeb(client, raw) {
       }
     }
     if (macSocket && macSocket.readyState === 1) macSocket.send(raw);
+    return;
+  }
+  if (msg.type === 'overlay_text') {
+    // v1.14.0: teks yang diketik pemilik (login) muncul live
+    // sebagai overlay di layar SEMUA penonton. Read-only tidak
+    // bisa mengubahnya. Teks terakhir disimpan untuk penonton
+    // yang baru masuk.
+    if (!client.authed) return;
+    if (typeof msg.text !== 'string' || msg.text.length > 2000) return;
+    overlayText = msg.text;
+    for (const c of webClients) {
+      if (c.ws.readyState === 1) {
+        c.ws.send(JSON.stringify({ type: 'overlay_text',
+                                   text: overlayText }));
+      }
+    }
     return;
   }
   if (!client.authed) return;                    // read-only viewer
@@ -340,7 +357,8 @@ wss.on('connection', (ws, req) => {
         log(`web tersambung ip=${ip} authed=${client.authed} ` +
             `(${webClients.size} penonton)`);
         send(ws, { type: 'relay_welcome', role: 'web',
-                   authed: client.authed, macOnline: !!macSocket });
+                   authed: client.authed, macOnline: !!macSocket,
+                   overlay: overlayText });
         notifyMacViewers();
         return;
       }
