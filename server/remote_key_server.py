@@ -947,6 +947,13 @@ class _MacAudioCapture:
                               flush=True)
                         capture.failed = True
                         return
+                    # v1.13.4: pegang referensi KUAT ke semua objek
+                    # capture selama stream jalan. Laporan crash Mac
+                    # pemilik: "API MISUSE: Resurrection of an object"
+                    # di queue replayd — objek lokal (config/filter/
+                    # queue/content) terlepas lalu dipakai lagi.
+                    capture._keepalive = (content, config, filt, queue,
+                                          stream, capture.delegate)
                     capture.stream = stream
 
                     def started(error):
