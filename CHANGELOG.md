@@ -1,6 +1,11 @@
 # RemoteKey — Changelog
 
-Version history, newest first. The current version is **v1.13.5** (build 63).
+Version history, newest first. The current version is **v1.14.0** (build 64).
+
+## v1.14.0 — Owner text overlay for viewers (2026-12-13)
+
+- After logging in on the web page, a **"Teks untuk penonton"** box appears. Whatever the owner types shows **live as an overlay on every viewer's screen** (including fullscreen), synced as they type, with a clear button. Read-only viewers see the text but cannot change it — the relay drops overlay updates from anyone not logged in. The latest text is kept on the relay so late joiners see it immediately.
+- Relay/page update only; Mac server and iPhone app unchanged.
 
 ## v1.13.5 — AirPods microphone format handled (2026-12-13)
 
