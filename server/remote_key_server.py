@@ -1208,42 +1208,64 @@ def _sync_mac_mic():
 
 
 # --- v1.13.3: helper proses anak untuk capture audio+mic --------
-_AUDIO_HELPER = {"proc": None, "restarts": 0}
+# v1.14.2: DUA proses anak terpisah — audio sistem
+# (ScreenCaptureKit/replayd) dan mic (AVAudioEngine). Laporan
+# crash pemilik 2026-12-13 02:42: keduanya start bersamaan di
+# satu proses saat AirPods aktif -> replayd "Resurrection of an
+# object" di dispatch_source_create, sementara thread utama
+# sedang inisialisasi inputNode AirPods. Dipisah, race itu
+# hilang dan crash satu jalur tidak mematikan jalur lain.
+_AUDIO_HELPERS = {
+    "audio": {"proc": None, "restarts": 0},
+    "mic": {"proc": None, "restarts": 0},
+}
 _AUDIO_HELPER_LOCK = threading.Lock()
 
 
 def _start_audio_helper():
+    for kind in ("mic", "audio"):
+        _start_one_helper(kind)
+
+
+def _start_one_helper(kind):
+    state = _AUDIO_HELPERS[kind]
     with _AUDIO_HELPER_LOCK:
-        proc = _AUDIO_HELPER["proc"]
+        proc = state["proc"]
         if proc is not None and proc.poll() is None:
             return
         try:
             proc = subprocess.Popen(
                 [sys.executable, os.path.abspath(__file__),
-                 "--audio-helper"],
+                 "--audio-helper", kind],
                 stdout=subprocess.PIPE, stderr=None)
         except Exception as exc:  # noqa: BLE001
-            print(f"[audio-helper] gagal start: {exc}", flush=True)
+            print(f"[audio-helper:{kind}] gagal start: {exc}",
+                  flush=True)
             return
-        _AUDIO_HELPER["proc"] = proc
-        print("[audio-helper] proses capture suara start", flush=True)
-        threading.Thread(target=_audio_helper_reader, args=(proc,),
-                         daemon=True).start()
+        state["proc"] = proc
+        print(f"[audio-helper:{kind}] proses capture start",
+              flush=True)
+        threading.Thread(target=_audio_helper_reader,
+                         args=(kind, proc), daemon=True).start()
 
 
 def _stop_audio_helper():
+    procs = []
     with _AUDIO_HELPER_LOCK:
-        proc = _AUDIO_HELPER["proc"]
-        _AUDIO_HELPER["proc"] = None
-        _AUDIO_HELPER["restarts"] = 0
-    if proc is not None and proc.poll() is None:
-        try:
-            proc.terminate()
-        except Exception:  # noqa: BLE001
-            pass
+        for state in _AUDIO_HELPERS.values():
+            if state["proc"] is not None:
+                procs.append(state["proc"])
+            state["proc"] = None
+            state["restarts"] = 0
+    for proc in procs:
+        if proc.poll() is None:
+            try:
+                proc.terminate()
+            except Exception:  # noqa: BLE001
+                pass
 
 
-def _audio_helper_reader(proc):
+def _audio_helper_reader(kind, proc):
     """Baca frame PCM dari helper: tag 1 byte + panjang 4 byte."""
     import base64
     import struct
@@ -1273,24 +1295,26 @@ def _audio_helper_reader(proc):
     except Exception:  # noqa: BLE001
         pass
     code = proc.poll()
-    print(f"[audio-helper] proses capture berhenti (code={code})",
-          flush=True)
+    print(f"[audio-helper:{kind}] proses capture berhenti "
+          f"(code={code})", flush=True)
+    state = _AUDIO_HELPERS[kind]
     with _AUDIO_HELPER_LOCK:
-        if _AUDIO_HELPER["proc"] is proc:
-            _AUDIO_HELPER["proc"] = None
-    if _MAC_AUDIO["senders"] and _AUDIO_HELPER["restarts"] < 3:
-        _AUDIO_HELPER["restarts"] += 1
-        print("[audio-helper] restart capture "
-              f"({_AUDIO_HELPER['restarts']}/3)…", flush=True)
+        if state["proc"] is proc:
+            state["proc"] = None
+    if _MAC_AUDIO["senders"] and state["restarts"] < 3:
+        state["restarts"] += 1
+        print(f"[audio-helper:{kind}] restart capture "
+              f"({state['restarts']}/3)…", flush=True)
         time.sleep(2)
         if _MAC_AUDIO["senders"]:
-            _start_audio_helper()
+            _start_one_helper(kind)
 
 
-def audio_helper_main():
-    """Mode --audio-helper: capture audio sistem + mic, tulis
-    frame PCM ke stdout. Log tetap ke stderr (masuk log server).
-    Crash di sini tidak membunuh server utama."""
+def audio_helper_main(kind="audio"):
+    """Mode --audio-helper <audio|mic>: satu jalur capture saja
+    per proses, frame PCM ke stdout. Log ke stderr (masuk log
+    server). Crash di sini tidak membunuh server utama maupun
+    jalur suara satunya."""
     import struct
     write_lock = threading.Lock()
     out = sys.stdout.buffer
@@ -1305,10 +1329,11 @@ def audio_helper_main():
                     os._exit(0)
         return write
 
-    audio = _MacAudioCapture(make_writer(b"A"))
-    mic = _MacMicCapture(make_writer(b"M"))
-    audio.start()
-    mic.start()
+    if kind == "mic":
+        capture = _MacMicCapture(make_writer(b"M"))
+    else:
+        capture = _MacAudioCapture(make_writer(b"A"))
+    capture.start()
     try:
         from Foundation import NSDate, NSRunLoop
         run_loop = NSRunLoop.currentRunLoop()
@@ -2436,6 +2461,8 @@ def main():
 
 if __name__ == "__main__":
     if "--audio-helper" in sys.argv:
-        audio_helper_main()
+        idx = sys.argv.index("--audio-helper")
+        kind = sys.argv[idx + 1] if idx + 1 < len(sys.argv) else "audio"
+        audio_helper_main(kind if kind in ("audio", "mic") else "audio")
     else:
         main()
