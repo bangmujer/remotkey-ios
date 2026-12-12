@@ -1,6 +1,11 @@
 # RemoteKey — Changelog
 
-Version history, newest first. The current version is **v1.13.1** (build 59).
+Version history, newest first. The current version is **v1.13.2** (build 60).
+
+## v1.13.2 — Mac system audio capture fixed (2026-12-13)
+
+- **Root cause from the owner's Mac log:** `[mac-mic] mic Mac jalan` and `[voice] speaker Mac siap` — microphone-to-viewers and voice-to-Mac-speakers both work. But Mac *system* audio never started: every attempt died with "Delegate is overriding existing Objective-C class" (the ScreenCaptureKit delegate class was redefined on each start, which pyobjc forbids) and "setup gagal: CMTimeMake" (`Quartz.CMTimeMake` does not exist in this pyobjc). Fix: the delegate class is defined once and reused; the `minimumFrameInterval` setting is dropped (default is fine for audio-only).
+- Mac server update required; relay/page unchanged.
 
 ## v1.13.1 — Mac microphone (AirPods/headset) to web viewers (2026-12-13)
 
