@@ -1,6 +1,11 @@
 # RemoteKey — Changelog
 
-Version history, newest first. The current version is **v1.15.0** (build 67).
+Version history, newest first. The current version is **v1.16.0** (build 68).
+
+## v1.16.0 — Terminal from the phone, on the Mac (2026-12-20)
+
+- After logging in, a **Terminal Mac** card appears on the web page: type a command on the phone, it runs on the Mac (`zsh -lc`, 120 s timeout, output capped), and the output returns to the page. The command and its captured output are also shown in a Terminal window on the Mac itself (single execution — the Mac window displays the captured result, it does not run the command twice). `cd` persists between commands. Read-only viewers never see the card and the relay drops `terminal_cmd` from anyone not logged in; `terminal_out` goes to logged-in controllers only.
+- Mac server update required; relay/page already live on the VPS.
 
 ## v1.15.0 — Owner Voice / Live Stream switches (2026-12-13)
 
