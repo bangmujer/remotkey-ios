@@ -130,6 +130,20 @@
     <div class="hint">Hanya yang login yang bisa mengubah teks ini.</div>
   </div>
 
+  <div class="card" id="termCard" style="display:none;margin-top:12px">
+    <h2>Terminal Mac</h2>
+    <pre id="termOut" style="background:#000;color:#7ee787;border-radius:9px;padding:10px;height:260px;overflow:auto;font-size:13px;white-space:pre-wrap;word-break:break-word;margin:0 0 8px">Terminal siap. Perintah jalan di Mac, output muncul di sini dan di jendela Terminal Mac.</pre>
+    <div class="row" style="margin-top:0">
+      <input id="termInput" placeholder="perintah… mis. ls -la"
+        autocapitalize="off" autocomplete="off" autocorrect="off"
+        spellcheck="false"
+        style="flex:1;min-width:200px;background:#2c2c2e;color:#eee;border:0;border-radius:9px;padding:10px;font-size:15px;font-family:monospace">
+      <button class="primary" id="termRun">Jalankan</button>
+      <button id="termClear">Bersihkan</button>
+    </div>
+    <div class="hint">Hanya yang login. cd persisten antar perintah.</div>
+  </div>
+
   <div class="row">
     <div class="card">
       <h2>Trackpad</h2>
@@ -215,6 +229,17 @@ $('streamToggle').onclick = () => {
                              stream: !streamEnabled }));
   }
 };
+function runTerm() {
+  const cmd = $('termInput').value.trim();
+  if (!cmd || !ws || ws.readyState !== 1) return;
+  ws.send(JSON.stringify({ type: 'terminal_cmd', cmd }));
+  $('termInput').value = '';
+}
+$('termRun').onclick = runTerm;
+$('termInput').addEventListener('keydown', e => {
+  if (e.key === 'Enter') runTerm();
+});
+$('termClear').onclick = () => { $('termOut').textContent = ''; };
 $('overlayClear').onclick = () => {
   $('overlayInput').value = '';
   sendOverlay();
@@ -230,6 +255,7 @@ function refreshBadges() {
   $('modeBadge').className = 'badge ' + (authed ? 'ctl' : 'ro');
   $('loginBox').style.display = authed ? 'none' : '';
   $('overlayCard').style.display = authed ? '' : 'none';
+  $('termCard').style.display = authed ? '' : 'none';
   $('ownerToggles').style.display = authed ? '' : 'none';
   $('voiceToggle').textContent = 'Voice: ' + (voiceEnabled ? 'ON' : 'OFF');
   $('streamToggle').textContent =
@@ -277,6 +303,12 @@ function connect() {
       }
     } else if (m.type === 'mac_audio' || m.type === 'mac_mic' || m.type === 'voice') {
       playPcmChunk(m.data);
+    } else if (m.type === 'terminal_out') {
+      const el = $('termOut');
+      el.textContent += '\n' + (m.cwd || '~') + ' $ ' + (m.cmd || '') +
+        '\n' + (m.output || '') +
+        (m.code ? '[exit ' + m.code + ']\n' : '');
+      el.scrollTop = el.scrollHeight;
     } else if (m.type === 'clipboard') {
       $('textBox').value = m.text || '';
       notice(m.text ? 'Clipboard Mac diambil ke kotak teks.' : 'Clipboard Mac kosong.');
