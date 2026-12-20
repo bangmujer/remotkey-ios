@@ -1344,6 +1344,68 @@ def audio_helper_main(kind="audio"):
         pass
 
 
+_TERMINAL_CWD = {"path": os.path.expanduser("~")}
+
+
+def run_terminal_cmd(cmd, send_json):
+    """Jalankan satu perintah shell di Mac, kirim outputnya."""
+    import shlex
+    cwd = _TERMINAL_CWD["path"]
+    # cd persisten antar perintah.
+    stripped = cmd.strip()
+    if stripped == "cd" or stripped.startswith("cd "):
+        target = stripped[2:].strip() or "~"
+        target = os.path.expanduser(target.strip('"\''))
+        if not os.path.isabs(target):
+            target = os.path.normpath(os.path.join(cwd, target))
+        if os.path.isdir(target):
+            _TERMINAL_CWD["path"] = target
+            out, code = "", 0
+        else:
+            out, code = f"cd: tidak ada folder: {target}", 1
+        _terminal_reply(cmd, out, code, send_json)
+        return
+    try:
+        proc = subprocess.run(
+            ["/bin/zsh", "-lc", cmd], cwd=cwd,
+            capture_output=True, text=True, timeout=120)
+        out = (proc.stdout or "") + (proc.stderr or "")
+        code = proc.returncode
+    except subprocess.TimeoutExpired as exc:
+        out = ((exc.stdout or b"").decode("utf-8", "replace")
+               if isinstance(exc.stdout, bytes) else (exc.stdout or ""))
+        out += "\n[timeout 120 detik]"
+        code = 124
+    except Exception as exc:  # noqa: BLE001
+        out, code = f"gagal menjalankan: {exc}", 1
+    if len(out) > 60000:
+        out = out[:60000] + "\n…(output dipotong)"
+    _terminal_reply(cmd, out, code, send_json)
+
+
+def _terminal_reply(cmd, out, code, send_json):
+    cwd = _TERMINAL_CWD["path"]
+    send_json({"type": "terminal_out", "cmd": cmd, "output": out,
+               "code": code, "cwd": cwd})
+    # Tampilkan juga di jendela Terminal Mac (sekali jalan saja:
+    # yang ditampilkan hasil tangkapan, bukan eksekusi kedua).
+    try:
+        import shlex
+        text = f"$ {cmd}\n{out}"
+        env = dict(os.environ)
+        env["RK_TERM_TEXT"] = "printf %s " + shlex.quote(text)
+        subprocess.Popen(
+            ["osascript", "-e",
+             'tell application "Terminal" to activate',
+             "-e",
+             'tell application "Terminal" to do script '
+             '(system attribute "RK_TERM_TEXT")'],
+            env=env, stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL)
+    except Exception:  # noqa: BLE001
+        pass
+
+
 def do_power(action):
     """lock / sleep / restart / shutdown. Returns error string or None."""
     try:
@@ -2070,6 +2132,16 @@ def handle_client(conn, addr, injector, saved_token, pair_code):
                 set_mac_audio_enabled(id(conn),
                                       stream_state["enabled"],
                                       send_json)
+            elif mtype == "terminal_cmd":
+                # v1.16.0: terminal dari HP/web (login saja, relay
+                # yang menegakkan). Perintah jalan di Mac ini,
+                # output balik ke pengirim, dan perintah+output
+                # juga ditampilkan di jendela Terminal Mac.
+                cmd = str(msg.get("cmd", ""))[:4000]
+                if cmd.strip():
+                    threading.Thread(
+                        target=run_terminal_cmd,
+                        args=(cmd, send_json), daemon=True).start()
             elif mtype == "voice":
                 # v1.13.0: suara dari halaman web -> speaker Mac.
                 if isinstance(msg.get("data"), str):
