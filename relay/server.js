@@ -183,7 +183,7 @@ const CONTROL_TYPES = new Set([
   'screenshot', 'power', 'launch', 'kill_front', 'clipboard_get',
   'clipboard_set', 'text_focus', 'media', 'screen_tap',
   'screen_move', 'file_get', 'file_begin', 'file_chunk', 'file_end',
-  'file_ack', 'file_error', 'debug',
+  'file_ack', 'file_error', 'debug', 'terminal_cmd',
 ]);
 function fromWeb(client, raw) {
   let msg;
